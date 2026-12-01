@@ -22,13 +22,13 @@ import { DEFAULT_SITE_DATA } from "../utils/data";
         </div>
         <h1 class="text-2xl sm:text-3xl font-bold text-heading-1">Connect Your Supabase Backend</h1>
         <p class="text-heading-3 text-sm leading-relaxed">
-          Your admin dashboard is ready. Connect your Supabase project to unlock authentication, database persistence, image uploads, and lead management:
+          Your admin dashboard is ready, but the build does not have your Supabase environment variables yet:
         </p>
+        <div id="admin-env-status" class="flex flex-wrap gap-2 text-xs font-mono"></div>
         <ol class="list-decimal list-inside space-y-2.5 text-sm text-heading-2 bg-body p-5 rounded-2xl border border-box-border">
-          <li>Create a project in <strong>Supabase</strong> and open <strong>SQL Editor</strong>.</li>
-          <li>Run the full schema from <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">supabase/schema.sql</code>.</li>
-          <li>Copy <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">.env.example</code> to <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">.env</code> and fill in <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">PUBLIC_SUPABASE_URL</code> and <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">PUBLIC_SUPABASE_ANON_KEY</code>.</li>
-          <li>Create an admin user in <strong>Supabase Authentication &rarr; Users</strong>, then restart the dev server.</li>
+          <li><strong>Localhost:</strong> Copy <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">.env.example</code> to <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">.env</code>, fill in <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">PUBLIC_SUPABASE_URL</code> and <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">PUBLIC_SUPABASE_ANON_KEY</code>, and restart <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">npm run dev</code>.</li>
+          <li><strong>Vercel Production:</strong> Add both <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">PUBLIC_SUPABASE_URL</code> and <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">PUBLIC_SUPABASE_ANON_KEY</code> in <strong>Vercel &rarr; Settings &rarr; Environment Variables</strong> (for Production), then trigger a <strong>Redeploy</strong>.</li>
+          <li>Run <code class="px-1.5 py-0.5 rounded bg-box-bg border border-box-border">supabase/schema.sql</code> in Supabase SQL Editor and create an admin user in <strong>Authentication &rarr; Users</strong>.</li>
         </ol>
       </div>
     </section>

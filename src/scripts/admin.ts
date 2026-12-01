@@ -1758,10 +1758,23 @@ function showLoginShell() {
 }
 
 async function bootstrapAdmin() {
-  const { configured } = getSupabaseConfig();
+  const { url, anonKey, configured } = getSupabaseConfig();
   if (!configured) {
     setupView.classList.remove("hidden");
     setupView.classList.add("flex");
+    const envStatusEl = document.getElementById("admin-env-status");
+    if (envStatusEl) {
+      const hasUrl = Boolean(url && !url.includes("your-project-id"));
+      const hasKey = Boolean(anonKey && !anonKey.includes("your-supabase-anon-key"));
+      envStatusEl.innerHTML = `
+        <span class="px-3 py-1 rounded-lg border ${hasUrl ? "border-emerald-500/40 text-emerald-500 bg-emerald-500/10" : "border-red-500/40 text-red-500 bg-red-500/10"}">
+          PUBLIC_SUPABASE_URL: ${hasUrl ? "Set" : "Missing"}
+        </span>
+        <span class="px-3 py-1 rounded-lg border ${hasKey ? "border-emerald-500/40 text-emerald-500 bg-emerald-500/10" : "border-red-500/40 text-red-500 bg-red-500/10"}">
+          PUBLIC_SUPABASE_ANON_KEY: ${hasKey ? "Set" : "Missing"}
+        </span>
+      `;
+    }
     return;
   }
 

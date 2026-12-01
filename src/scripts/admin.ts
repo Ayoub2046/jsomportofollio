@@ -4,9 +4,12 @@ import {
   type AboutCardItem,
   type BrandItem,
   type FeatureItem,
+  type FooterNavGroup,
   type LeadItem,
+  type NavItem,
   type ProjectItem,
   type ServiceItem,
+  type SocialLink,
   type StatItem,
 } from "../utils/data";
 
@@ -21,7 +24,48 @@ type TabId =
   | "features"
   | "cta_footer";
 
+const TAB_META: Record<TabId, { title: string; subtitle: string }> = {
+  overview: {
+    title: "Overview & Leads",
+    subtitle: "Monitor site sections and respond to incoming visitor inquiries.",
+  },
+  settings: {
+    title: "Site & Navbar Settings",
+    subtitle: "Manage brand identity, logo, navigation links, SEO, and section headings.",
+  },
+  hero: {
+    title: "Hero & Statistics",
+    subtitle: "Customize the main hero banner, email capture copy, and key metrics.",
+  },
+  brands: {
+    title: "Trusted Brands",
+    subtitle: "Manage partner logos displayed in the trusted companies strip.",
+  },
+  services: {
+    title: "Services",
+    subtitle: "Create, edit, reorder, or toggle service offerings.",
+  },
+  projects: {
+    title: "Projects Portfolio",
+    subtitle: "Showcase featured builds with categories, thumbnails, tags, and links.",
+  },
+  about: {
+    title: "About Us",
+    subtitle: "Edit your company story, banner image, and Mission/Vision cards.",
+  },
+  features: {
+    title: "Features",
+    subtitle: "Manage feature descriptions, illustration, and checklist highlights.",
+  },
+  cta_footer: {
+    title: "CTA & Footer",
+    subtitle: "Configure the call-to-action banner, social links, and footer navigation.",
+  },
+};
+
 let activeTab: TabId = "overview";
+let leadFilter: "all" | "new" | "contacted" | "archived" = "all";
+
 let state: {
   settings: typeof DEFAULT_SITE_DATA.settings;
   hero: typeof DEFAULT_SITE_DATA.hero;
@@ -47,6 +91,12 @@ const dashboardView = document.getElementById("admin-dashboard-view")!;
 const logoutBtn = document.getElementById("admin-logout-btn")!;
 const panel = document.getElementById("admin-panel")!;
 const toastEl = document.getElementById("admin-toast")!;
+const pageTitleEl = document.getElementById("admin-page-title")!;
+const breadcrumbEl = document.getElementById("admin-breadcrumb")!;
+const userEmailEl = document.getElementById("admin-user-email")!;
+const leadsBadgeEl = document.getElementById("sidebar-leads-badge")!;
+const sidebarEl = document.getElementById("admin-sidebar")!;
+const sidebarBackdrop = document.getElementById("admin-sidebar-backdrop")!;
 
 function esc(val: unknown): string {
   return String(val ?? "")
@@ -58,28 +108,52 @@ function esc(val: unknown): string {
 }
 
 function showToast(message: string, isError = false) {
-  toastEl.textContent = message;
-  toastEl.classList.remove("hidden", "border-red-500", "text-red-500", "border-primary");
+  toastEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${isError ? "bg-red-500" : "bg-emerald-500"}"></span><span>${esc(message)}</span>`;
+  toastEl.classList.remove("hidden", "border-red-500/50", "text-red-500", "border-primary/40");
+  toastEl.classList.add("flex");
   if (isError) {
-    toastEl.classList.add("border-red-500", "text-red-500");
+    toastEl.classList.add("border-red-500/50", "text-red-500");
   } else {
-    toastEl.classList.add("border-primary");
+    toastEl.classList.add("border-primary/40");
   }
   setTimeout(() => {
     toastEl.classList.add("hidden");
+    toastEl.classList.remove("flex");
   }, 3200);
 }
 
 const inputCls =
-  "w-full px-3.5 py-2.5 rounded-xl border border-box-border bg-body text-heading-1 text-sm outline-none focus:border-primary";
-const labelCls = "block text-xs font-semibold uppercase tracking-wide text-heading-3 mb-1.5";
-const cardCls = "rounded-3xl border border-box-border bg-box-bg p-6 shadow-lg shadow-box-shadow space-y-5";
+  "w-full px-3.5 py-2.5 rounded-xl border border-box-border bg-body text-heading-1 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition";
+const labelCls = "block text-xs font-semibold uppercase tracking-wider text-heading-3 mb-1.5";
+const cardCls = "rounded-2xl border border-box-border bg-box-bg p-6 sm:p-7 shadow-sm space-y-6";
+const cardHeaderCls = "pb-4 border-b border-box-border flex flex-wrap items-center justify-between gap-4";
 const btnPrimary =
-  "px-5 py-2.5 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer";
+  "inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-sm shadow-primary/25 cursor-pointer";
 const btnSecondary =
-  "px-4 py-2 rounded-full border border-box-border bg-body text-heading-1 text-xs font-semibold hover:border-primary transition cursor-pointer";
+  "inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-box-border bg-body text-heading-1 text-xs font-semibold hover:border-primary transition cursor-pointer";
 const btnDanger =
-  "px-3.5 py-1.5 rounded-full border border-red-500/40 text-red-500 text-xs font-semibold hover:bg-red-500/10 transition cursor-pointer";
+  "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-red-500/30 text-red-500 text-xs font-semibold hover:bg-red-500/10 transition cursor-pointer";
+
+function sectionBanner(meta: { title: string; subtitle: string }) {
+  return `
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="text-2xl font-bold text-heading-1 tracking-tight">${esc(meta.title)}</h2>
+        <p class="text-sm text-heading-3 mt-1">${esc(meta.subtitle)}</p>
+      </div>
+    </div>
+  `;
+}
+
+function toggleMobileSidebar(open: boolean) {
+  if (open) {
+    sidebarEl.classList.remove("-translate-x-full");
+    sidebarBackdrop.classList.remove("hidden");
+  } else {
+    sidebarEl.classList.add("-translate-x-full");
+    sidebarBackdrop.classList.add("hidden");
+  }
+}
 
 async function uploadImageToStorage(file: File, folder: string): Promise<string | null> {
   const supabase = getSupabaseClient();
@@ -148,15 +222,30 @@ async function loadAllAdminData() {
     leads: (leadsRes.data as LeadItem[]) || [],
   };
 
+  const unread = state.leads.filter((l) => l.status === "new").length;
+  if (unread > 0) {
+    leadsBadgeEl.textContent = String(unread);
+    leadsBadgeEl.classList.remove("hidden");
+  } else {
+    leadsBadgeEl.classList.add("hidden");
+  }
+
   renderActiveTab();
 }
 
 function renderActiveTab() {
+  const meta = TAB_META[activeTab];
+  pageTitleEl.textContent = meta.title;
+  breadcrumbEl.textContent = meta.title;
+
   document.querySelectorAll<HTMLButtonElement>(".admin-tab-btn").forEach((btn) => {
     const isThis = btn.dataset.tab === activeTab;
-    btn.classList.toggle("bg-primary", isThis);
+    btn.classList.toggle("bg-[#6027ff]", isThis);
     btn.classList.toggle("text-white", isThis);
-    btn.classList.toggle("text-heading-2", !isThis);
+    btn.classList.toggle("shadow-md", isThis);
+    btn.classList.toggle("shadow-[#6027ff]/30", isThis);
+    btn.classList.toggle("text-[#eef0f4]/75", !isThis);
+    btn.classList.toggle("hover:bg-white/5", !isThis);
   });
 
   switch (activeTab) {
@@ -197,55 +286,125 @@ function bindImageUploaders() {
       if (!file) return;
       const targetName = fileInput.dataset.uploadTarget!;
       const folder = fileInput.dataset.uploadFolder || "uploads";
+      const previewId = fileInput.dataset.previewId;
       const url = await uploadImageToStorage(file, folder);
       if (url) {
-        const textInput = fileInput
-          .closest("form, div")
-          ?.parentElement?.querySelector<HTMLInputElement>(`input[name="${targetName}"]`);
+        const container = fileInput.closest("form") || panel;
+        const textInput = container.querySelector<HTMLInputElement>(`input[name="${targetName}"]`);
         if (textInput) textInput.value = url;
+        if (previewId) {
+          const img = container.querySelector<HTMLImageElement>(`[data-img-preview="${previewId}"]`);
+          if (img) img.src = url;
+        }
       }
       fileInput.value = "";
+    });
+  });
+
+  panel.querySelectorAll<HTMLInputElement>("[data-preview-input]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const previewId = inp.dataset.previewInput!;
+      const container = inp.closest("form") || panel;
+      const img = container.querySelector<HTMLImageElement>(`[data-img-preview="${previewId}"]`);
+      if (img && inp.value.trim()) img.src = inp.value.trim();
     });
   });
 }
 
 function renderOverview() {
   const newLeadsCount = state.leads.filter((l) => l.status === "new").length;
+  const filteredLeads =
+    leadFilter === "all"
+      ? state.leads
+      : state.leads.filter((l) => l.status === leadFilter);
+
+  const statusBadge = (st: string) => {
+    if (st === "new") return "bg-primary/15 text-primary border-primary/25";
+    if (st === "contacted") return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25";
+    return "bg-body text-heading-3 border-box-border";
+  };
+
   panel.innerHTML = `
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="${cardCls}">
-        <p class="text-xs font-semibold uppercase text-heading-3">Services</p>
-        <p class="text-3xl font-bold text-heading-1">${state.services.length}</p>
-      </div>
-      <div class="${cardCls}">
-        <p class="text-xs font-semibold uppercase text-heading-3">Projects</p>
-        <p class="text-3xl font-bold text-heading-1">${state.projects.length}</p>
-      </div>
-      <div class="${cardCls}">
-        <p class="text-xs font-semibold uppercase text-heading-3">Brands</p>
-        <p class="text-3xl font-bold text-heading-1">${state.brands.length}</p>
-      </div>
-      <div class="${cardCls}">
-        <p class="text-xs font-semibold uppercase text-heading-3">New Leads</p>
-        <p class="text-3xl font-bold text-primary">${newLeadsCount}</p>
+    ${sectionBanner(TAB_META.overview)}
+
+    <!-- KPI Metric Cards -->
+    <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">
+      <button data-jump-tab="services" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/50 transition cursor-pointer group">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Active Services</span>
+          <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg>
+          </span>
+        </div>
+        <div class="mt-3 text-3xl font-bold text-heading-1">${state.services.length}</div>
+        <div class="mt-1 text-xs text-heading-3">Manage offerings &rarr;</div>
+      </button>
+
+      <button data-jump-tab="projects" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/50 transition cursor-pointer group">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Projects</span>
+          <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" /></svg>
+          </span>
+        </div>
+        <div class="mt-3 text-3xl font-bold text-heading-1">${state.projects.length}</div>
+        <div class="mt-1 text-xs text-heading-3">Manage portfolio &rarr;</div>
+      </button>
+
+      <button data-jump-tab="brands" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/50 transition cursor-pointer group">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Trusted Brands</span>
+          <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21" /></svg>
+          </span>
+        </div>
+        <div class="mt-3 text-3xl font-bold text-heading-1">${state.brands.length}</div>
+        <div class="mt-1 text-xs text-heading-3">Manage logos &rarr;</div>
+      </button>
+
+      <div class="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 to-box-bg p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-primary">New Leads</span>
+          <span class="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" /></svg>
+          </span>
+        </div>
+        <div class="mt-3 text-3xl font-bold text-heading-1">${newLeadsCount}</div>
+        <div class="mt-1 text-xs text-heading-3">${state.leads.length} total inquiries</div>
       </div>
     </div>
 
+    <!-- Leads Inbox -->
     <div class="${cardCls}">
-      <div class="flex items-center justify-between gap-4 flex-wrap">
+      <div class="${cardHeaderCls}">
         <div>
-          <h2 class="text-xl font-bold text-heading-1">Incoming Leads & Inquiries</h2>
-          <p class="text-sm text-heading-3">Submitted from your Hero email box and Contact modal.</p>
+          <h3 class="text-lg font-bold text-heading-1">Incoming Leads & Inquiries</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Submitted from the Hero email form and Contact modal.</p>
         </div>
-        <button id="refresh-leads-btn" class="${btnSecondary}">Refresh</button>
+        <div class="flex flex-wrap items-center gap-2">
+          ${(["all", "new", "contacted", "archived"] as const)
+            .map(
+              (f) => `
+            <button data-lead-filter="${f}" class="px-3 py-1.5 rounded-lg text-xs font-semibold capitalize border transition cursor-pointer ${
+              leadFilter === f
+                ? "bg-primary text-white border-primary"
+                : "bg-body text-heading-2 border-box-border hover:border-primary"
+            }">${f}</button>`
+            )
+            .join("")}
+        </div>
       </div>
+
       ${
-        state.leads.length === 0
-          ? `<p class="text-sm text-heading-3 py-6">No leads submitted yet.</p>`
-          : `<div class="overflow-x-auto">
+        filteredLeads.length === 0
+          ? `<div class="py-12 text-center space-y-2">
+               <p class="text-sm font-semibold text-heading-2">No leads in this view</p>
+               <p class="text-xs text-heading-3">Visitor submissions from your live website will appear here automatically.</p>
+             </div>`
+          : `<div class="overflow-x-auto -mx-2 px-2">
               <table class="w-full text-left text-sm border-collapse">
                 <thead>
-                  <tr class="border-b border-box-border text-xs uppercase text-heading-3">
+                  <tr class="border-b border-box-border text-[11px] font-semibold uppercase tracking-wider text-heading-3">
                     <th class="py-3 pr-4">Contact</th>
                     <th class="py-3 pr-4">Message</th>
                     <th class="py-3 pr-4">Source</th>
@@ -254,25 +413,27 @@ function renderOverview() {
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-box-border">
-                  ${state.leads
+                  ${filteredLeads
                     .map(
                       (lead) => `
-                    <tr>
-                      <td class="py-3 pr-4">
+                    <tr class="hover:bg-body/60 transition">
+                      <td class="py-3.5 pr-4">
                         <div class="font-semibold text-heading-1">${esc(lead.email)}</div>
-                        ${lead.name ? `<div class="text-xs text-heading-3">${esc(lead.name)}</div>` : ""}
-                        <div class="text-[11px] text-heading-3">${new Date(lead.created_at).toLocaleString()}</div>
+                        ${lead.name ? `<div class="text-xs text-heading-2 mt-0.5">${esc(lead.name)}</div>` : ""}
+                        <div class="text-[11px] text-heading-3 mt-0.5">${new Date(lead.created_at).toLocaleString()}</div>
                       </td>
-                      <td class="py-3 pr-4 max-w-xs text-heading-3">${esc(lead.message || "—")}</td>
-                      <td class="py-3 pr-4"><span class="px-2.5 py-1 rounded-full text-xs bg-body border border-box-border">${esc(lead.source)}</span></td>
-                      <td class="py-3 pr-4">
-                        <select data-lead-status="${lead.id}" class="px-2.5 py-1 rounded-lg border border-box-border bg-body text-xs font-semibold">
+                      <td class="py-3.5 pr-4 max-w-sm text-xs text-heading-3 leading-relaxed">${esc(lead.message || "Email signup only")}</td>
+                      <td class="py-3.5 pr-4">
+                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-body border border-box-border">${esc(lead.source)}</span>
+                      </td>
+                      <td class="py-3.5 pr-4">
+                        <select data-lead-status="${lead.id}" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold outline-none ${statusBadge(lead.status)}">
                           <option value="new" ${lead.status === "new" ? "selected" : ""}>New</option>
                           <option value="contacted" ${lead.status === "contacted" ? "selected" : ""}>Contacted</option>
                           <option value="archived" ${lead.status === "archived" ? "selected" : ""}>Archived</option>
                         </select>
                       </td>
-                      <td class="py-3 text-right">
+                      <td class="py-3.5 text-right">
                         <button data-delete-lead="${lead.id}" class="${btnDanger}">Delete</button>
                       </td>
                     </tr>`
@@ -285,14 +446,28 @@ function renderOverview() {
     </div>
   `;
 
-  document.getElementById("refresh-leads-btn")?.addEventListener("click", loadAllAdminData);
+  panel.querySelectorAll<HTMLButtonElement>("[data-jump-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeTab = btn.dataset.jumpTab as TabId;
+      renderActiveTab();
+    });
+  });
+
+  panel.querySelectorAll<HTMLButtonElement>("[data-lead-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      leadFilter = btn.dataset.leadFilter as typeof leadFilter;
+      renderOverview();
+    });
+  });
 
   panel.querySelectorAll<HTMLSelectElement>("[data-lead-status]").forEach((sel) => {
     sel.addEventListener("change", async () => {
       const supabase = getSupabaseClient();
       if (!supabase) return;
-      const id = sel.dataset.leadStatus!;
-      const { error } = await supabase.from("leads").update({ status: sel.value }).eq("id", id);
+      const { error } = await supabase
+        .from("leads")
+        .update({ status: sel.value })
+        .eq("id", sel.dataset.leadStatus!);
       if (error) return showToast(error.message, true);
       showToast("Lead status updated");
       await loadAllAdminData();
@@ -313,95 +488,161 @@ function renderOverview() {
 
 function renderSettings() {
   const s = state.settings;
+  let navItems: NavItem[] = Array.isArray(s.nav_items) ? structuredClone(s.nav_items) : [];
+
+  const renderNavRows = () => {
+    const list = document.getElementById("nav-links-builder");
+    if (!list) return;
+    list.innerHTML = navItems
+      .map(
+        (item, idx) => `
+      <div class="grid sm:grid-cols-12 gap-3 items-center p-3 rounded-xl bg-body border border-box-border">
+        <div class="sm:col-span-5">
+          <input data-nav-idx="${idx}" data-nav-field="text" value="${esc(item.text)}" placeholder="Label (e.g. Projects)" class="${inputCls}" />
+        </div>
+        <div class="sm:col-span-5">
+          <input data-nav-idx="${idx}" data-nav-field="href" value="${esc(item.href)}" placeholder="Link (e.g. #projects)" class="${inputCls}" />
+        </div>
+        <div class="sm:col-span-2 flex justify-end">
+          <button type="button" data-remove-nav="${idx}" class="${btnDanger}">Remove</button>
+        </div>
+      </div>`
+      )
+      .join("");
+
+    list.querySelectorAll<HTMLInputElement>("[data-nav-field]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const i = Number(inp.dataset.navIdx);
+        const f = inp.dataset.navField as "text" | "href";
+        if (navItems[i]) navItems[i][f] = inp.value;
+      });
+    });
+
+    list.querySelectorAll<HTMLButtonElement>("[data-remove-nav]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        navItems.splice(Number(btn.dataset.removeNav), 1);
+        renderNavRows();
+      });
+    });
+  };
+
   panel.innerHTML = `
-    <form id="settings-form" class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Site Settings, Logo & Navbar</h2>
-      <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label class="${labelCls}">Brand Name</label>
-          <input name="brand_name" value="${esc(s.brand_name)}" class="${inputCls}" required />
+    ${sectionBanner(TAB_META.settings)}
+
+    <form id="settings-form" class="space-y-6">
+      <div class="${cardCls}">
+        <div class="${cardHeaderCls}">
+          <div>
+            <h3 class="text-lg font-bold text-heading-1">Brand Identity & Logo</h3>
+            <p class="text-xs text-heading-3 mt-0.5">Shown in the Navbar, Footer, and browser tab.</p>
+          </div>
+          <button type="submit" class="${btnPrimary}">Save All Settings</button>
         </div>
-        <div>
-          <label class="${labelCls}">Site Title</label>
-          <input name="site_title" value="${esc(s.site_title)}" class="${inputCls}" required />
-        </div>
-        <div>
-          <label class="${labelCls}">Logo URL</label>
-          <div class="flex gap-2">
-            <input name="logo_url" value="${esc(s.logo_url)}" class="${inputCls}" required />
-            <label class="${btnSecondary} shrink-0 flex items-center">
-              Upload <input type="file" accept="image/*" data-upload-target="logo_url" data-upload-folder="branding" class="hidden" />
+
+        <div class="grid md:grid-cols-12 gap-6 items-start">
+          <div class="md:col-span-3 flex flex-col items-center p-5 rounded-2xl bg-body border border-box-border gap-3">
+            <img data-img-preview="logo" src="${esc(s.logo_url)}" alt="Logo preview" class="w-20 h-20 rounded-full object-cover border-2 border-primary/30 shadow-md" />
+            <label class="${btnSecondary} w-full">
+              Upload Logo
+              <input type="file" accept="image/*" data-upload-target="logo_url" data-upload-folder="branding" data-preview-id="logo" class="hidden" />
             </label>
           </div>
-        </div>
-        <div>
-          <label class="${labelCls}">Contact Email</label>
-          <input name="contact_email" value="${esc(s.contact_email)}" class="${inputCls}" />
+
+          <div class="md:col-span-9 grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="${labelCls}">Brand Name</label>
+              <input name="brand_name" value="${esc(s.brand_name)}" class="${inputCls}" required />
+            </div>
+            <div>
+              <label class="${labelCls}">Site Title</label>
+              <input name="site_title" value="${esc(s.site_title)}" class="${inputCls}" required />
+            </div>
+            <div>
+              <label class="${labelCls}">Logo Image URL</label>
+              <input name="logo_url" data-preview-input="logo" value="${esc(s.logo_url)}" class="${inputCls}" required />
+            </div>
+            <div>
+              <label class="${labelCls}">Contact Email</label>
+              <input name="contact_email" value="${esc(s.contact_email)}" class="${inputCls}" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="${labelCls}">SEO Meta Description</label>
+              <input name="meta_description" value="${esc(s.meta_description)}" class="${inputCls}" />
+            </div>
+          </div>
         </div>
       </div>
 
-      <div>
-        <label class="${labelCls}">SEO Meta Description</label>
-        <input name="meta_description" value="${esc(s.meta_description)}" class="${inputCls}" />
-      </div>
+      <div class="${cardCls}">
+        <div class="${cardHeaderCls}">
+          <div>
+            <h3 class="text-lg font-bold text-heading-1">Navigation Menu & Header CTA</h3>
+            <p class="text-xs text-heading-3 mt-0.5">Add, edit, or remove top navbar links without touching code.</p>
+          </div>
+          <button type="button" id="add-nav-item-btn" class="${btnSecondary}">+ Add Link</button>
+        </div>
 
-      <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label class="${labelCls}">Navbar CTA Button Text</label>
-          <input name="nav_cta_text" value="${esc(s.nav_cta_text)}" class="${inputCls}" />
-        </div>
-        <div>
-          <label class="${labelCls}">Navbar CTA Link</label>
-          <input name="nav_cta_href" value="${esc(s.nav_cta_href)}" class="${inputCls}" />
-        </div>
-      </div>
+        <div id="nav-links-builder" class="space-y-3"></div>
 
-      <div>
-        <label class="${labelCls}">Navbar Menu Links (JSON array of {text, href})</label>
-        <textarea name="nav_items" rows="4" class="${inputCls} font-mono text-xs">${esc(JSON.stringify(s.nav_items, null, 2))}</textarea>
-      </div>
-
-      <h3 class="text-base font-bold text-heading-1 pt-2">Section Headings</h3>
-      <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label class="${labelCls}">Brands Section Title</label>
-          <input name="brands_title" value="${esc(s.brands_title)}" class="${inputCls}" />
-        </div>
-        <div>
-          <label class="${labelCls}">Services Section Title</label>
-          <input name="services_title" value="${esc(s.services_title)}" class="${inputCls}" />
-        </div>
-        <div class="sm:col-span-2">
-          <label class="${labelCls}">Services Section Subtitle</label>
-          <input name="services_subtitle" value="${esc(s.services_subtitle)}" class="${inputCls}" />
-        </div>
-        <div>
-          <label class="${labelCls}">Projects Section Title</label>
-          <input name="projects_title" value="${esc(s.projects_title)}" class="${inputCls}" />
-        </div>
-        <div>
-          <label class="${labelCls}">Projects Section Subtitle</label>
-          <input name="projects_subtitle" value="${esc(s.projects_subtitle)}" class="${inputCls}" />
+        <div class="grid sm:grid-cols-2 gap-4 pt-2 border-t border-box-border">
+          <div>
+            <label class="${labelCls}">Header CTA Button Text</label>
+            <input name="nav_cta_text" value="${esc(s.nav_cta_text)}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Header CTA Target Link</label>
+            <input name="nav_cta_href" value="${esc(s.nav_cta_href)}" class="${inputCls}" />
+          </div>
         </div>
       </div>
 
-      <button type="submit" class="${btnPrimary}">Save Site Settings</button>
+      <div class="${cardCls}">
+        <div class="${cardHeaderCls}">
+          <div>
+            <h3 class="text-lg font-bold text-heading-1">Section Titles & Subtitles</h3>
+            <p class="text-xs text-heading-3 mt-0.5">Headings for Brands, Services, and Projects sections.</p>
+          </div>
+          <button type="submit" class="${btnPrimary}">Save All Settings</button>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="${labelCls}">Brands Section Title</label>
+            <input name="brands_title" value="${esc(s.brands_title)}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Services Title</label>
+            <input name="services_title" value="${esc(s.services_title)}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Services Subtitle</label>
+            <input name="services_subtitle" value="${esc(s.services_subtitle)}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Projects Title</label>
+            <input name="projects_title" value="${esc(s.projects_title)}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Projects Subtitle</label>
+            <input name="projects_subtitle" value="${esc(s.projects_subtitle)}" class="${inputCls}" />
+          </div>
+        </div>
+      </div>
     </form>
   `;
 
+  renderNavRows();
   bindImageUploaders();
+
+  document.getElementById("add-nav-item-btn")?.addEventListener("click", () => {
+    navItems.push({ text: "New Link", href: "#" });
+    renderNavRows();
+  });
 
   document.getElementById("settings-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const supabase = getSupabaseClient();
     if (!supabase) return;
     const fd = new FormData(e.target as HTMLFormElement);
-    let navItems = s.nav_items;
-    try {
-      navItems = JSON.parse(String(fd.get("nav_items") || "[]"));
-    } catch {
-      return showToast("Invalid JSON in Navbar Menu Links", true);
-    }
 
     const payload = {
       id: 1,
@@ -412,7 +653,7 @@ function renderSettings() {
       meta_description: String(fd.get("meta_description") || ""),
       nav_cta_text: String(fd.get("nav_cta_text") || ""),
       nav_cta_href: String(fd.get("nav_cta_href") || ""),
-      nav_items: navItems,
+      nav_items: navItems.filter((n) => n.text.trim() !== ""),
       brands_title: String(fd.get("brands_title") || ""),
       services_title: String(fd.get("services_title") || ""),
       services_subtitle: String(fd.get("services_subtitle") || ""),
@@ -431,73 +672,107 @@ function renderSettings() {
 function renderHeroAndStats() {
   const h = state.hero;
   panel.innerHTML = `
+    ${sectionBanner(TAB_META.hero)}
+
     <form id="hero-form" class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Hero Section</h2>
-      <div class="grid sm:grid-cols-3 gap-4">
+      <div class="${cardHeaderCls}">
         <div>
-          <label class="${labelCls}">Headline Prefix</label>
-          <input name="headline_prefix" value="${esc(h.headline_prefix)}" class="${inputCls}" required />
+          <h3 class="text-lg font-bold text-heading-1">Hero Banner Content</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Main above-the-fold headline, lead form, and visual.</p>
         </div>
-        <div>
-          <label class="${labelCls}">Highlighted Word</label>
-          <input name="headline_highlight" value="${esc(h.headline_highlight)}" class="${inputCls}" required />
-        </div>
-        <div>
-          <label class="${labelCls}">Headline Suffix</label>
-          <input name="headline_suffix" value="${esc(h.headline_suffix)}" class="${inputCls}" required />
-        </div>
+        <button type="submit" class="${btnPrimary}">Save Hero Section</button>
       </div>
-      <div>
-        <label class="${labelCls}">Description</label>
-        <textarea name="description" rows="3" class="${inputCls}" required>${esc(h.description)}</textarea>
-      </div>
-      <div class="grid sm:grid-cols-3 gap-4">
-        <div>
-          <label class="${labelCls}">Email Placeholder</label>
-          <input name="email_placeholder" value="${esc(h.email_placeholder)}" class="${inputCls}" />
-        </div>
-        <div>
-          <label class="${labelCls}">Button Text</label>
-          <input name="cta_button_text" value="${esc(h.cta_button_text)}" class="${inputCls}" />
-        </div>
-        <div>
-          <label class="${labelCls}">Hero Image URL</label>
-          <div class="flex gap-2">
-            <input name="hero_image_url" value="${esc(h.hero_image_url)}" class="${inputCls}" />
-            <label class="${btnSecondary} shrink-0 flex items-center">
-              Upload <input type="file" accept="image/*" data-upload-target="hero_image_url" data-upload-folder="hero" class="hidden" />
-            </label>
+
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 space-y-4">
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label class="${labelCls}">Headline Prefix</label>
+              <input name="headline_prefix" value="${esc(h.headline_prefix)}" class="${inputCls}" required />
+            </div>
+            <div>
+              <label class="${labelCls}">Highlighted Word</label>
+              <input name="headline_highlight" value="${esc(h.headline_highlight)}" class="${inputCls}" required />
+            </div>
+            <div>
+              <label class="${labelCls}">Headline Suffix</label>
+              <input name="headline_suffix" value="${esc(h.headline_suffix)}" class="${inputCls}" required />
+            </div>
+          </div>
+          <div>
+            <label class="${labelCls}">Description</label>
+            <textarea name="description" rows="3" class="${inputCls}" required>${esc(h.description)}</textarea>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="${labelCls}">Email Input Placeholder</label>
+              <input name="email_placeholder" value="${esc(h.email_placeholder)}" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${labelCls}">CTA Button Label</label>
+              <input name="cta_button_text" value="${esc(h.cta_button_text)}" class="${inputCls}" />
+            </div>
           </div>
         </div>
+
+        <div class="lg:col-span-4 space-y-3 p-4 rounded-2xl bg-body border border-box-border">
+          <label class="${labelCls}">Hero Image</label>
+          <img data-img-preview="hero" src="${esc(h.hero_image_url)}" alt="Hero preview" class="w-full aspect-[4/3] object-cover rounded-xl border border-box-border" />
+          <input name="hero_image_url" data-preview-input="hero" value="${esc(h.hero_image_url)}" class="${inputCls}" />
+          <label class="${btnSecondary} w-full">
+            Upload New Image
+            <input type="file" accept="image/*" data-upload-target="hero_image_url" data-upload-folder="hero" data-preview-id="hero" class="hidden" />
+          </label>
+        </div>
       </div>
-      <button type="submit" class="${btnPrimary}">Save Hero Section</button>
     </form>
 
     <div class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Stats / By Numbers</h2>
-      <form id="add-stat-form" class="grid sm:grid-cols-4 gap-3 items-end">
+      <div class="${cardHeaderCls}">
         <div>
-          <label class="${labelCls}">Value (e.g. 200+)</label>
+          <h3 class="text-lg font-bold text-heading-1">Stats / By Numbers Bar</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Key metrics displayed directly beneath the hero section.</p>
+        </div>
+      </div>
+
+      <form id="add-stat-form" class="grid sm:grid-cols-12 gap-3 items-end p-4 rounded-2xl bg-body border border-box-border">
+        <div class="sm:col-span-3">
+          <label class="${labelCls}">Value</label>
           <input name="value" required class="${inputCls}" placeholder="50+" />
         </div>
-        <div class="sm:col-span-2">
-          <label class="${labelCls}">Label</label>
+        <div class="sm:col-span-6">
+          <label class="${labelCls}">Metric Label</label>
           <input name="label" required class="${inputCls}" placeholder="Completed Projects" />
         </div>
-        <button type="submit" class="${btnPrimary}">Add Stat</button>
+        <div class="sm:col-span-3">
+          <button type="submit" class="${btnPrimary} w-full">+ Add Stat</button>
+        </div>
       </form>
 
-      <div class="space-y-3 pt-2">
+      <div class="grid sm:grid-cols-2 gap-4">
         ${state.stats
           .map(
             (st) => `
-          <form data-edit-stat="${st.id}" class="grid sm:grid-cols-5 gap-3 items-center p-3 rounded-2xl bg-body border border-box-border">
-            <input name="value" value="${esc(st.value)}" class="${inputCls}" />
-            <input name="label" value="${esc(st.label)}" class="${inputCls} sm:col-span-2" />
-            <input name="sort_order" type="number" value="${st.sort_order}" class="${inputCls}" />
-            <div class="flex gap-2 justify-end">
-              <button type="submit" class="${btnSecondary}">Save</button>
-              <button type="button" data-delete-row="stats:${st.id}" class="${btnDanger}">Delete</button>
+          <form data-edit-stat="${st.id}" class="p-4 rounded-2xl bg-body border border-box-border space-y-3">
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="${labelCls}">Value</label>
+                <input name="value" value="${esc(st.value)}" class="${inputCls} font-bold" />
+              </div>
+              <div class="col-span-2">
+                <label class="${labelCls}">Label</label>
+                <input name="label" value="${esc(st.label)}" class="${inputCls}" />
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-heading-3">Order:</span>
+                <input name="sort_order" type="number" value="${st.sort_order}" class="w-16 px-2.5 py-1.5 rounded-lg border border-box-border bg-box-bg text-xs text-heading-1" />
+              </div>
+              <div class="flex gap-2">
+                <button type="submit" class="${btnSecondary}">Save</button>
+                <button type="button" data-delete-row="stats:${st.id}" class="${btnDanger}">Delete</button>
+              </div>
             </div>
           </form>`
           )
@@ -568,42 +843,60 @@ function renderHeroAndStats() {
 
 function renderBrands() {
   panel.innerHTML = `
+    ${sectionBanner(TAB_META.brands)}
+
     <div class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Add Trusted Brand</h2>
-      <form id="add-brand-form" class="grid sm:grid-cols-4 gap-3 items-end">
-        <div>
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Add Trusted Brand</h3>
+      </div>
+      <form id="add-brand-form" class="grid sm:grid-cols-12 gap-4 items-end">
+        <div class="sm:col-span-3">
           <label class="${labelCls}">Brand Name</label>
           <input name="name" required class="${inputCls}" placeholder="Acme Corp" />
         </div>
-        <div>
+        <div class="sm:col-span-4">
           <label class="${labelCls}">Logo URL</label>
           <div class="flex gap-2">
             <input name="logo_url" required class="${inputCls}" placeholder="/logos/spotify.png" />
-            <label class="${btnSecondary} shrink-0 flex items-center">
+            <label class="${btnSecondary} shrink-0">
               Upload <input type="file" accept="image/*" data-upload-target="logo_url" data-upload-folder="brands" class="hidden" />
             </label>
           </div>
         </div>
-        <div>
+        <div class="sm:col-span-3">
           <label class="${labelCls}">Website URL</label>
           <input name="website_url" value="#" class="${inputCls}" />
         </div>
-        <button type="submit" class="${btnPrimary}">Add Brand</button>
+        <div class="sm:col-span-2">
+          <button type="submit" class="${btnPrimary} w-full">+ Add</button>
+        </div>
       </form>
     </div>
 
     <div class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Manage Brands (${state.brands.length})</h2>
-      <div class="space-y-3">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Partner Logos (${state.brands.length})</h3>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         ${state.brands
           .map(
             (b) => `
-          <form data-edit-brand="${b.id}" class="grid sm:grid-cols-6 gap-3 items-center p-3 rounded-2xl bg-body border border-box-border">
-            <input name="name" value="${esc(b.name)}" class="${inputCls}" />
-            <input name="logo_url" value="${esc(b.logo_url)}" class="${inputCls} sm:col-span-2" />
-            <input name="website_url" value="${esc(b.website_url)}" class="${inputCls}" />
-            <input name="sort_order" type="number" value="${b.sort_order}" class="${inputCls}" />
-            <div class="flex gap-2 justify-end">
+          <form data-edit-brand="${b.id}" class="p-4 rounded-2xl bg-body border border-box-border space-y-3">
+            <div class="h-16 rounded-xl bg-box-bg border border-box-border flex items-center justify-center p-3">
+              <img data-img-preview="brand-${b.id}" src="${esc(b.logo_url)}" alt="${esc(b.name)}" class="max-h-10 w-auto object-contain" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input name="name" value="${esc(b.name)}" class="${inputCls} col-span-2" placeholder="Name" />
+              <input name="sort_order" type="number" value="${b.sort_order}" class="${inputCls}" title="Order" />
+            </div>
+            <div class="flex gap-2">
+              <input name="logo_url" data-preview-input="brand-${b.id}" value="${esc(b.logo_url)}" class="${inputCls}" placeholder="Logo URL" />
+              <label class="${btnSecondary} shrink-0">
+                Up <input type="file" accept="image/*" data-upload-target="logo_url" data-upload-folder="brands" data-preview-id="brand-${b.id}" class="hidden" />
+              </label>
+            </div>
+            <input name="website_url" value="${esc(b.website_url)}" class="${inputCls}" placeholder="Website URL" />
+            <div class="flex justify-end gap-2 pt-1">
               <button type="submit" class="${btnSecondary}">Save</button>
               <button type="button" data-delete-row="brands:${b.id}" class="${btnDanger}">Delete</button>
             </div>
@@ -657,11 +950,15 @@ function renderBrands() {
 
 function renderServices() {
   panel.innerHTML = `
+    ${sectionBanner(TAB_META.services)}
+
     <div class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Add New Service</h2>
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Add New Service</h3>
+      </div>
       <form id="add-service-form" class="space-y-4">
-        <div class="grid sm:grid-cols-2 gap-4">
-          <div>
+        <div class="grid sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
             <label class="${labelCls}">Service Title</label>
             <input name="title" required class="${inputCls}" placeholder="Cloud Architecture" />
           </div>
@@ -672,37 +969,50 @@ function renderServices() {
         </div>
         <div>
           <label class="${labelCls}">Description</label>
-          <textarea name="description" rows="2" required class="${inputCls}"></textarea>
+          <textarea name="description" rows="2" required class="${inputCls}" placeholder="Describe what this service delivers..."></textarea>
         </div>
         <div>
-          <label class="${labelCls}">Icon SVG</label>
+          <label class="${labelCls}">Icon SVG Markup</label>
           <textarea name="icon_svg" rows="2" class="${inputCls} font-mono text-xs">${esc(DEFAULT_SITE_DATA.services[0].icon_svg)}</textarea>
         </div>
-        <button type="submit" class="${btnPrimary}">Add Service</button>
+        <button type="submit" class="${btnPrimary}">+ Add Service</button>
       </form>
     </div>
 
     <div class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Manage Services (${state.services.length})</h2>
-      <div class="space-y-4">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">All Services (${state.services.length})</h3>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-5">
         ${state.services
           .map(
             (srv) => `
-          <form data-edit-service="${srv.id}" class="p-4 rounded-2xl bg-body border border-box-border space-y-3">
-            <div class="grid sm:grid-cols-3 gap-3">
-              <input name="title" value="${esc(srv.title)}" class="${inputCls} sm:col-span-2" required />
-              <input name="sort_order" type="number" value="${srv.sort_order}" class="${inputCls}" />
+          <form data-edit-service="${srv.id}" class="p-5 rounded-2xl bg-body border border-box-border space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-box-bg border border-box-border text-primary flex items-center justify-center shrink-0">
+                  ${srv.icon_svg}
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${srv.is_active ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-box-bg text-heading-3"}">
+                  ${srv.is_active ? "Visible" : "Hidden"}
+                </span>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" name="is_active" ${srv.is_active ? "checked" : ""} class="accent-[#6027ff]" /> Active
+              </label>
+            </div>
+            <div class="grid grid-cols-4 gap-3">
+              <input name="title" value="${esc(srv.title)}" class="${inputCls} col-span-3 font-semibold" required />
+              <input name="sort_order" type="number" value="${srv.sort_order}" class="${inputCls}" title="Sort Order" />
             </div>
             <textarea name="description" rows="2" class="${inputCls}" required>${esc(srv.description)}</textarea>
-            <textarea name="icon_svg" rows="2" class="${inputCls} font-mono text-xs">${esc(srv.icon_svg)}</textarea>
-            <div class="flex items-center justify-between">
-              <label class="inline-flex items-center gap-2 text-xs font-semibold">
-                <input type="checkbox" name="is_active" ${srv.is_active ? "checked" : ""} /> Active
-              </label>
-              <div class="flex gap-2">
-                <button type="submit" class="${btnSecondary}">Save Changes</button>
-                <button type="button" data-delete-row="services:${srv.id}" class="${btnDanger}">Delete</button>
-              </div>
+            <details class="text-xs">
+              <summary class="cursor-pointer font-semibold text-heading-3 hover:text-primary">Edit Icon SVG</summary>
+              <textarea name="icon_svg" rows="3" class="${inputCls} font-mono text-xs mt-2">${esc(srv.icon_svg)}</textarea>
+            </details>
+            <div class="flex justify-end gap-2 pt-2 border-t border-box-border">
+              <button type="submit" class="${btnSecondary}">Save Changes</button>
+              <button type="button" data-delete-row="services:${srv.id}" class="${btnDanger}">Delete</button>
             </div>
           </form>`
           )
@@ -754,8 +1064,12 @@ function renderServices() {
 
 function renderProjects() {
   panel.innerHTML = `
+    ${sectionBanner(TAB_META.projects)}
+
     <div class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Add New Project</h2>
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Add New Project</h3>
+      </div>
       <form id="add-project-form" class="space-y-4">
         <div class="grid sm:grid-cols-3 gap-4">
           <div>
@@ -773,14 +1087,14 @@ function renderProjects() {
         </div>
         <div>
           <label class="${labelCls}">Description</label>
-          <textarea name="description" rows="2" required class="${inputCls}"></textarea>
+          <textarea name="description" rows="2" required class="${inputCls}" placeholder="Key outcomes, tech stack, and client impact..."></textarea>
         </div>
         <div class="grid sm:grid-cols-3 gap-4">
           <div>
             <label class="${labelCls}">Thumbnail Image URL</label>
             <div class="flex gap-2">
               <input name="image_url" value="/images/image1.webp" class="${inputCls}" />
-              <label class="${btnSecondary} shrink-0 flex items-center">
+              <label class="${btnSecondary} shrink-0">
                 Upload <input type="file" accept="image/*" data-upload-target="image_url" data-upload-folder="projects" class="hidden" />
               </label>
             </div>
@@ -791,49 +1105,66 @@ function renderProjects() {
           </div>
           <div>
             <label class="${labelCls}">GitHub URL</label>
-            <input name="github_url" class="${inputCls}" placeholder="https://github.com/Jsomtech/..." />
+            <input name="github_url" class="${inputCls}" placeholder="https://github.com/..." />
           </div>
         </div>
-        <div class="flex items-center gap-6">
-          <label class="inline-flex items-center gap-2 text-xs font-semibold">
-            <input type="checkbox" name="is_featured" checked /> Featured Badge
+        <div class="flex items-center justify-between pt-2">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input type="checkbox" name="is_featured" checked class="accent-[#6027ff]" /> Mark as Featured Project
           </label>
-          <button type="submit" class="${btnPrimary}">Add Project</button>
+          <button type="submit" class="${btnPrimary}">+ Add Project</button>
         </div>
       </form>
     </div>
 
     <div class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Manage Projects (${state.projects.length})</h2>
-      <div class="space-y-4">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Portfolio Projects (${state.projects.length})</h3>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-5">
         ${state.projects
           .map(
             (p) => `
-          <form data-edit-project="${p.id}" class="p-4 rounded-2xl bg-body border border-box-border space-y-3">
-            <div class="grid sm:grid-cols-4 gap-3">
-              <input name="title" value="${esc(p.title)}" class="${inputCls}" required />
-              <input name="category" value="${esc(p.category)}" class="${inputCls}" required />
-              <input name="tags" value="${esc((p.tags || []).join(", "))}" class="${inputCls}" placeholder="Tags..." />
-              <input name="sort_order" type="number" value="${p.sort_order}" class="${inputCls}" />
+          <form data-edit-project="${p.id}" class="p-5 rounded-2xl bg-body border border-box-border space-y-4">
+            <div class="flex gap-4 items-center">
+              <img data-img-preview="proj-${p.id}" src="${esc(p.image_url)}" alt="${esc(p.title)}" class="w-24 h-16 rounded-xl object-cover border border-box-border shrink-0" />
+              <div class="flex-1 min-w-0 grid grid-cols-2 gap-2">
+                <input name="title" value="${esc(p.title)}" class="${inputCls} col-span-2 font-semibold" required />
+                <input name="category" value="${esc(p.category)}" class="${inputCls}" required />
+                <input name="sort_order" type="number" value="${p.sort_order}" class="${inputCls}" title="Sort Order" />
+              </div>
             </div>
             <textarea name="description" rows="2" class="${inputCls}" required>${esc(p.description)}</textarea>
-            <div class="grid sm:grid-cols-3 gap-3">
-              <div class="flex gap-2">
-                <input name="image_url" value="${esc(p.image_url)}" class="${inputCls}" />
-                <label class="${btnSecondary} shrink-0 flex items-center">
-                  Upload <input type="file" accept="image/*" data-upload-target="image_url" data-upload-folder="projects" class="hidden" />
-                </label>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="${labelCls}">Tags</label>
+                <input name="tags" value="${esc((p.tags || []).join(", "))}" class="${inputCls}" placeholder="Tags..." />
               </div>
-              <input name="live_url" value="${esc(p.live_url)}" class="${inputCls}" placeholder="Live URL" />
-              <input name="github_url" value="${esc(p.github_url)}" class="${inputCls}" placeholder="GitHub URL" />
+              <div>
+                <label class="${labelCls}">Image URL</label>
+                <div class="flex gap-2">
+                  <input name="image_url" data-preview-input="proj-${p.id}" value="${esc(p.image_url)}" class="${inputCls}" />
+                  <label class="${btnSecondary} shrink-0">
+                    Up <input type="file" accept="image/*" data-upload-target="image_url" data-upload-folder="projects" data-preview-id="proj-${p.id}" class="hidden" />
+                  </label>
+                </div>
+              </div>
+              <div>
+                <label class="${labelCls}">Live URL</label>
+                <input name="live_url" value="${esc(p.live_url)}" class="${inputCls}" placeholder="https://..." />
+              </div>
+              <div>
+                <label class="${labelCls}">GitHub URL</label>
+                <input name="github_url" value="${esc(p.github_url)}" class="${inputCls}" placeholder="https://github.com/..." />
+              </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-box-border">
               <div class="flex gap-4">
-                <label class="inline-flex items-center gap-2 text-xs font-semibold">
-                  <input type="checkbox" name="is_featured" ${p.is_featured ? "checked" : ""} /> Featured
+                <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                  <input type="checkbox" name="is_featured" ${p.is_featured ? "checked" : ""} class="accent-[#6027ff]" /> Featured
                 </label>
-                <label class="inline-flex items-center gap-2 text-xs font-semibold">
-                  <input type="checkbox" name="is_active" ${p.is_active ? "checked" : ""} /> Active
+                <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                  <input type="checkbox" name="is_active" ${p.is_active ? "checked" : ""} class="accent-[#6027ff]" /> Active
                 </label>
               </div>
               <div class="flex gap-2">
@@ -912,50 +1243,63 @@ function renderProjects() {
 function renderAbout() {
   const a = state.about;
   panel.innerHTML = `
+    ${sectionBanner(TAB_META.about)}
+
     <form id="about-form" class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">About Us Section</h2>
-      <div>
-        <label class="${labelCls}">Title</label>
-        <input name="title" value="${esc(a.title)}" class="${inputCls}" required />
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">About Us Content</h3>
+        <button type="submit" class="${btnPrimary}">Save About Section</button>
       </div>
-      <div>
-        <label class="${labelCls}">Description</label>
-        <textarea name="description" rows="3" class="${inputCls}" required>${esc(a.description)}</textarea>
-      </div>
-      <div>
-        <label class="${labelCls}">Image URL</label>
-        <div class="flex gap-2">
-          <input name="image_url" value="${esc(a.image_url)}" class="${inputCls}" />
-          <label class="${btnSecondary} shrink-0 flex items-center">
-            Upload <input type="file" accept="image/*" data-upload-target="image_url" data-upload-folder="about" class="hidden" />
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 space-y-4">
+          <div>
+            <label class="${labelCls}">Section Title</label>
+            <input name="title" value="${esc(a.title)}" class="${inputCls}" required />
+          </div>
+          <div>
+            <label class="${labelCls}">Description</label>
+            <textarea name="description" rows="4" class="${inputCls}" required>${esc(a.description)}</textarea>
+          </div>
+        </div>
+        <div class="lg:col-span-4 space-y-3 p-4 rounded-2xl bg-body border border-box-border">
+          <label class="${labelCls}">About Illustration</label>
+          <img data-img-preview="about" src="${esc(a.image_url)}" alt="About preview" class="w-full aspect-[4/3] object-contain rounded-xl bg-box-bg border border-box-border p-2" />
+          <input name="image_url" data-preview-input="about" value="${esc(a.image_url)}" class="${inputCls}" />
+          <label class="${btnSecondary} w-full">
+            Upload Image
+            <input type="file" accept="image/*" data-upload-target="image_url" data-upload-folder="about" data-preview-id="about" class="hidden" />
           </label>
         </div>
       </div>
-      <button type="submit" class="${btnPrimary}">Save About Section</button>
     </form>
 
     <div class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">About Cards (Mission, Vision, etc.)</h2>
-      <form id="add-about-card-form" class="grid sm:grid-cols-3 gap-3 items-end">
-        <div>
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">About Info Cards (Mission, Vision, Values)</h3>
+      </div>
+      <form id="add-about-card-form" class="grid sm:grid-cols-12 gap-3 items-end p-4 rounded-2xl bg-body border border-box-border">
+        <div class="sm:col-span-3">
           <label class="${labelCls}">Title</label>
           <input name="title" required class="${inputCls}" placeholder="Values" />
         </div>
-        <div>
+        <div class="sm:col-span-7">
           <label class="${labelCls}">Description</label>
-          <input name="description" required class="${inputCls}" />
+          <input name="description" required class="${inputCls}" placeholder="Short summary..." />
         </div>
-        <button type="submit" class="${btnPrimary}">Add Card</button>
+        <div class="sm:col-span-2">
+          <button type="submit" class="${btnPrimary} w-full">+ Add</button>
+        </div>
       </form>
-      <div class="space-y-3 pt-2">
+      <div class="grid sm:grid-cols-2 gap-4">
         ${state.aboutCards
           .map(
             (c) => `
-          <form data-edit-about-card="${c.id}" class="p-3 rounded-2xl bg-body border border-box-border space-y-2">
-            <div class="grid sm:grid-cols-3 gap-3">
-              <input name="title" value="${esc(c.title)}" class="${inputCls}" required />
-              <input name="description" value="${esc(c.description)}" class="${inputCls} sm:col-span-2" required />
+          <form data-edit-about-card="${c.id}" class="p-4 rounded-2xl bg-body border border-box-border space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-box-bg border border-box-border text-primary flex items-center justify-center shrink-0">${c.icon_svg}</div>
+              <input name="title" value="${esc(c.title)}" class="${inputCls} font-semibold" required />
             </div>
+            <textarea name="description" rows="2" class="${inputCls}" required>${esc(c.description)}</textarea>
             <div class="flex gap-2 justify-end">
               <button type="submit" class="${btnSecondary}">Save</button>
               <button type="button" data-delete-row="about_cards:${c.id}" class="${btnDanger}">Delete</button>
@@ -1026,45 +1370,56 @@ function renderAbout() {
 function renderFeatures() {
   const f = state.features;
   panel.innerHTML = `
+    ${sectionBanner(TAB_META.features)}
+
     <form id="features-form" class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Features Section</h2>
-      <div>
-        <label class="${labelCls}">Title</label>
-        <input name="title" value="${esc(f.title)}" class="${inputCls}" required />
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Features Section Copy & Visual</h3>
+        <button type="submit" class="${btnPrimary}">Save Features Section</button>
       </div>
-      <div>
-        <label class="${labelCls}">Primary Paragraph</label>
-        <textarea name="description_primary" rows="2" class="${inputCls}">${esc(f.description_primary)}</textarea>
-      </div>
-      <div>
-        <label class="${labelCls}">Secondary Paragraph</label>
-        <textarea name="description_secondary" rows="2" class="${inputCls}">${esc(f.description_secondary)}</textarea>
-      </div>
-      <div>
-        <label class="${labelCls}">Illustration Image URL</label>
-        <div class="flex gap-2">
-          <input name="image_url" value="${esc(f.image_url)}" class="${inputCls}" />
-          <label class="${btnSecondary} shrink-0 flex items-center">
-            Upload <input type="file" accept="image/*" data-upload-target="image_url" data-upload-folder="features" class="hidden" />
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 space-y-4">
+          <div>
+            <label class="${labelCls}">Title</label>
+            <input name="title" value="${esc(f.title)}" class="${inputCls}" required />
+          </div>
+          <div>
+            <label class="${labelCls}">Primary Paragraph</label>
+            <textarea name="description_primary" rows="2" class="${inputCls}">${esc(f.description_primary)}</textarea>
+          </div>
+          <div>
+            <label class="${labelCls}">Secondary Paragraph</label>
+            <textarea name="description_secondary" rows="2" class="${inputCls}">${esc(f.description_secondary)}</textarea>
+          </div>
+        </div>
+        <div class="lg:col-span-4 space-y-3 p-4 rounded-2xl bg-body border border-box-border">
+          <label class="${labelCls}">Features Illustration</label>
+          <img data-img-preview="features" src="${esc(f.image_url)}" alt="Features preview" class="w-full aspect-[4/3] object-contain rounded-xl bg-box-bg border border-box-border p-2" />
+          <input name="image_url" data-preview-input="features" value="${esc(f.image_url)}" class="${inputCls}" />
+          <label class="${btnSecondary} w-full">
+            Upload Image
+            <input type="file" accept="image/*" data-upload-target="image_url" data-upload-folder="features" data-preview-id="features" class="hidden" />
           </label>
         </div>
       </div>
-      <button type="submit" class="${btnPrimary}">Save Features Section</button>
     </form>
 
     <div class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Feature Checklist Items</h2>
-      <form id="add-feature-item-form" class="flex gap-3">
-        <input name="text" required class="${inputCls}" placeholder="New feature bullet point..." />
-        <button type="submit" class="${btnPrimary} shrink-0">Add Item</button>
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Checklist Highlights (${state.featureItems.length})</h3>
+      </div>
+      <form id="add-feature-item-form" class="flex flex-col sm:flex-row gap-3 p-4 rounded-2xl bg-body border border-box-border">
+        <input name="text" required class="${inputCls} flex-1" placeholder="Add a new checkmark highlight..." />
+        <button type="submit" class="${btnPrimary} shrink-0">+ Add Item</button>
       </form>
       <div class="space-y-3">
         ${state.featureItems
           .map(
             (item) => `
-          <form data-edit-feature-item="${item.id}" class="flex flex-wrap sm:flex-nowrap gap-3 items-center p-3 rounded-2xl bg-body border border-box-border">
+          <form data-edit-feature-item="${item.id}" class="flex flex-wrap sm:flex-nowrap gap-3 items-center p-3.5 rounded-2xl bg-body border border-box-border">
+            <span class="w-7 h-7 rounded-full bg-primary/15 text-primary font-bold text-xs flex items-center justify-center shrink-0">&checkmark;</span>
             <input name="text" value="${esc(item.text)}" class="${inputCls} flex-1" required />
-            <input name="sort_order" type="number" value="${item.sort_order}" class="${inputCls} w-20" />
+            <input name="sort_order" type="number" value="${item.sort_order}" class="${inputCls} w-20" title="Order" />
             <button type="submit" class="${btnSecondary}">Save</button>
             <button type="button" data-delete-row="feature_items:${item.id}" class="${btnDanger}">Delete</button>
           </form>`
@@ -1132,9 +1487,122 @@ function renderFeatures() {
 function renderCtaFooter() {
   const c = state.cta;
   const ft = state.footer;
+  let socialLinks: SocialLink[] = Array.isArray(ft.social_links) ? structuredClone(ft.social_links) : [];
+  let navGroups: FooterNavGroup[] = Array.isArray(ft.nav_groups) ? structuredClone(ft.nav_groups) : [];
+
+  const renderSocialRows = () => {
+    const el = document.getElementById("social-links-builder");
+    if (!el) return;
+    el.innerHTML = socialLinks
+      .map(
+        (s, idx) => `
+      <div class="grid sm:grid-cols-12 gap-3 items-center p-3 rounded-xl bg-body border border-box-border">
+        <div class="sm:col-span-4">
+          <select data-social-idx="${idx}" data-social-field="platform" class="${inputCls}">
+            ${["github", "linkedin", "twitter", "facebook"]
+              .map((p) => `<option value="${p}" ${s.platform.toLowerCase() === p ? "selected" : ""}>${p.toUpperCase()}</option>`)
+              .join("")}
+          </select>
+        </div>
+        <div class="sm:col-span-6">
+          <input data-social-idx="${idx}" data-social-field="url" value="${esc(s.url)}" placeholder="https://..." class="${inputCls}" />
+        </div>
+        <div class="sm:col-span-2 flex justify-end">
+          <button type="button" data-remove-social="${idx}" class="${btnDanger}">Remove</button>
+        </div>
+      </div>`
+      )
+      .join("");
+
+    el.querySelectorAll<HTMLSelectElement | HTMLInputElement>("[data-social-field]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const i = Number(inp.dataset.socialIdx);
+        const f = inp.dataset.socialField as "platform" | "url";
+        if (socialLinks[i]) socialLinks[i][f] = inp.value;
+      });
+    });
+
+    el.querySelectorAll<HTMLButtonElement>("[data-remove-social]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        socialLinks.splice(Number(btn.dataset.removeSocial), 1);
+        renderSocialRows();
+      });
+    });
+  };
+
+  const renderFooterGroups = () => {
+    const el = document.getElementById("footer-groups-builder");
+    if (!el) return;
+    el.innerHTML = navGroups
+      .map(
+        (grp, gIdx) => `
+      <div class="p-4 rounded-2xl bg-body border border-box-border space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <input data-grp-title="${gIdx}" value="${esc(grp.title)}" class="${inputCls} font-semibold max-w-xs" placeholder="Column Title" />
+          <button type="button" data-add-grp-item="${gIdx}" class="${btnSecondary}">+ Add Link</button>
+        </div>
+        <div class="space-y-2">
+          ${grp.items
+            .map(
+              (it, iIdx) => `
+            <div class="grid sm:grid-cols-12 gap-2 items-center">
+              <input data-grp-idx="${gIdx}" data-item-idx="${iIdx}" data-item-field="itemText" value="${esc(it.itemText)}" class="${inputCls} sm:col-span-5" placeholder="Link Text" />
+              <input data-grp-idx="${gIdx}" data-item-idx="${iIdx}" data-item-field="itemLink" value="${esc(it.itemLink)}" class="${inputCls} sm:col-span-5" placeholder="/path or #section" />
+              <div class="sm:col-span-2 flex justify-end">
+                <button type="button" data-remove-grp-item="${gIdx}:${iIdx}" class="${btnDanger}">Del</button>
+              </div>
+            </div>`
+            )
+            .join("")}
+        </div>
+      </div>`
+      )
+      .join("");
+
+    el.querySelectorAll<HTMLInputElement>("[data-grp-title]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const gi = Number(inp.dataset.grpTitle);
+        if (navGroups[gi]) navGroups[gi].title = inp.value;
+      });
+    });
+
+    el.querySelectorAll<HTMLInputElement>("[data-item-field]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const gi = Number(inp.dataset.grpIdx);
+        const ii = Number(inp.dataset.itemIdx);
+        const f = inp.dataset.itemField as "itemText" | "itemLink";
+        if (navGroups[gi]?.items[ii]) navGroups[gi].items[ii][f] = inp.value;
+      });
+    });
+
+    el.querySelectorAll<HTMLButtonElement>("[data-add-grp-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const gi = Number(btn.dataset.addGrpItem);
+        navGroups[gi]?.items.push({ itemText: "New Link", itemLink: "#" });
+        renderFooterGroups();
+      });
+    });
+
+    el.querySelectorAll<HTMLButtonElement>("[data-remove-grp-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [gi, ii] = (btn.dataset.removeGrpItem || "").split(":").map(Number);
+        navGroups[gi]?.items.splice(ii, 1);
+        renderFooterGroups();
+      });
+    });
+  };
+
   panel.innerHTML = `
+    ${sectionBanner(TAB_META.cta_footer)}
+
     <form id="cta-form" class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Call To Action (CTA) Section</h2>
+      <div class="${cardHeaderCls}">
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Call To Action (CTA) Banner</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Bottom conversion banner above the footer.</p>
+        </div>
+        <button type="submit" class="${btnPrimary}">Save CTA Section</button>
+      </div>
       <div class="grid sm:grid-cols-3 gap-4">
         <div>
           <label class="${labelCls}">Headline Prefix</label>
@@ -1159,19 +1627,26 @@ function renderCtaFooter() {
           <input name="button_text" value="${esc(c.button_text)}" class="${inputCls}" />
         </div>
         <div>
-          <label class="${labelCls}">Button Link (#contact opens modal)</label>
+          <label class="${labelCls}">Button Link (#contact opens inquiry modal)</label>
           <input name="button_link" value="${esc(c.button_link)}" class="${inputCls}" />
         </div>
       </div>
-      <button type="submit" class="${btnPrimary}">Save CTA Section</button>
     </form>
 
     <form id="footer-form" class="${cardCls}">
-      <h2 class="text-xl font-bold text-heading-1">Footer Section</h2>
+      <div class="${cardHeaderCls}">
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Footer & Social Links</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Manage footer bio, copyright, social URLs, and link columns visually.</p>
+        </div>
+        <button type="submit" class="${btnPrimary}">Save Footer Section</button>
+      </div>
+
       <div>
         <label class="${labelCls}">Footer Description</label>
         <textarea name="description" rows="2" class="${inputCls}">${esc(ft.description)}</textarea>
       </div>
+
       <div class="grid sm:grid-cols-3 gap-4">
         <div>
           <label class="${labelCls}">Copyright Text</label>
@@ -1186,17 +1661,29 @@ function renderCtaFooter() {
           <input name="credits_url" value="${esc(ft.credits_url)}" class="${inputCls}" />
         </div>
       </div>
-      <div>
-        <label class="${labelCls}">Social Links (JSON)</label>
-        <textarea name="social_links" rows="4" class="${inputCls} font-mono text-xs">${esc(JSON.stringify(ft.social_links, null, 2))}</textarea>
+
+      <div class="space-y-3 pt-2 border-t border-box-border">
+        <div class="flex items-center justify-between">
+          <label class="${labelCls} mb-0">Social Links</label>
+          <button type="button" id="add-social-btn" class="${btnSecondary}">+ Add Social</button>
+        </div>
+        <div id="social-links-builder" class="space-y-2.5"></div>
       </div>
-      <div>
-        <label class="${labelCls}">Footer Navigation Groups (JSON)</label>
-        <textarea name="nav_groups" rows="8" class="${inputCls} font-mono text-xs">${esc(JSON.stringify(ft.nav_groups, null, 2))}</textarea>
+
+      <div class="space-y-3 pt-2 border-t border-box-border">
+        <label class="${labelCls}">Footer Navigation Columns</label>
+        <div id="footer-groups-builder" class="grid md:grid-cols-2 gap-4"></div>
       </div>
-      <button type="submit" class="${btnPrimary}">Save Footer Section</button>
     </form>
   `;
+
+  renderSocialRows();
+  renderFooterGroups();
+
+  document.getElementById("add-social-btn")?.addEventListener("click", () => {
+    socialLinks.push({ platform: "github", url: "https://github.com/" });
+    renderSocialRows();
+  });
 
   document.getElementById("cta-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1223,14 +1710,6 @@ function renderCtaFooter() {
     const supabase = getSupabaseClient();
     if (!supabase) return;
     const fd = new FormData(e.target as HTMLFormElement);
-    let socialLinks = ft.social_links;
-    let navGroups = ft.nav_groups;
-    try {
-      socialLinks = JSON.parse(String(fd.get("social_links") || "[]"));
-      navGroups = JSON.parse(String(fd.get("nav_groups") || "[]"));
-    } catch {
-      return showToast("Invalid JSON in Footer Links", true);
-    }
 
     const { error } = await supabase.from("footer_section").upsert({
       id: 1,
@@ -1238,7 +1717,7 @@ function renderCtaFooter() {
       copyright_text: String(fd.get("copyright_text") || ""),
       credits_text: String(fd.get("credits_text") || ""),
       credits_url: String(fd.get("credits_url") || ""),
-      social_links: socialLinks,
+      social_links: socialLinks.filter((s) => s.url.trim() !== ""),
       nav_groups: navGroups,
       updated_at: new Date().toISOString(),
     });
@@ -1263,10 +1742,26 @@ function bindDeleteButtons() {
   });
 }
 
+function showAuthenticatedShell(email: string | undefined) {
+  loginView.classList.add("hidden");
+  loginView.classList.remove("flex");
+  dashboardView.classList.remove("hidden");
+  dashboardView.classList.add("flex");
+  userEmailEl.textContent = email || "Admin";
+}
+
+function showLoginShell() {
+  dashboardView.classList.add("hidden");
+  dashboardView.classList.remove("flex");
+  loginView.classList.remove("hidden");
+  loginView.classList.add("flex");
+}
+
 async function bootstrapAdmin() {
   const { configured } = getSupabaseConfig();
   if (!configured) {
     setupView.classList.remove("hidden");
+    setupView.classList.add("flex");
     return;
   }
 
@@ -1275,14 +1770,10 @@ async function bootstrapAdmin() {
 
   const { data } = await supabase.auth.getSession();
   if (data.session) {
-    loginView.classList.add("hidden");
-    dashboardView.classList.remove("hidden");
-    logoutBtn.classList.remove("hidden");
+    showAuthenticatedShell(data.session.user.email);
     await loadAllAdminData();
   } else {
-    dashboardView.classList.add("hidden");
-    logoutBtn.classList.add("hidden");
-    loginView.classList.remove("hidden");
+    showLoginShell();
   }
 
   document.getElementById("admin-login-form")?.addEventListener("submit", async (e) => {
@@ -1292,28 +1783,34 @@ async function bootstrapAdmin() {
     const fd = new FormData(e.target as HTMLFormElement);
     const email = String(fd.get("email") || "");
     const password = String(fd.get("password") || "");
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       errEl.textContent = error.message;
       errEl.classList.remove("hidden");
       return;
     }
-    loginView.classList.add("hidden");
-    dashboardView.classList.remove("hidden");
-    logoutBtn.classList.remove("hidden");
+    showAuthenticatedShell(authData.user?.email);
     await loadAllAdminData();
   });
 
   logoutBtn.addEventListener("click", async () => {
     await supabase.auth.signOut();
-    dashboardView.classList.add("hidden");
-    logoutBtn.classList.add("hidden");
-    loginView.classList.remove("hidden");
+    showLoginShell();
   });
+
+  document.getElementById("admin-refresh-btn")?.addEventListener("click", async () => {
+    await loadAllAdminData();
+    showToast("Data synced from Supabase");
+  });
+
+  document.getElementById("admin-open-sidebar")?.addEventListener("click", () => toggleMobileSidebar(true));
+  document.getElementById("admin-close-sidebar")?.addEventListener("click", () => toggleMobileSidebar(false));
+  sidebarBackdrop.addEventListener("click", () => toggleMobileSidebar(false));
 
   document.querySelectorAll<HTMLButtonElement>(".admin-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeTab = (btn.dataset.tab as TabId) || "overview";
+      toggleMobileSidebar(false);
       renderActiveTab();
     });
   });

@@ -284,6 +284,44 @@ create policy "Admin update leads" on public.leads for update to authenticated u
 drop policy if exists "Admin delete leads" on public.leads;
 create policy "Admin delete leads" on public.leads for delete to authenticated using (true);
 
+-- Explicit table & schema privileges (required by PostgREST alongside RLS)
+grant usage on schema public to anon, authenticated;
+
+grant select on
+  public.site_settings,
+  public.hero_section,
+  public.stats,
+  public.brands,
+  public.services,
+  public.projects,
+  public.about_section,
+  public.about_cards,
+  public.features_section,
+  public.feature_items,
+  public.cta_section,
+  public.footer_section
+to anon;
+
+grant insert on public.leads to anon;
+
+grant select, insert, update, delete on
+  public.site_settings,
+  public.hero_section,
+  public.stats,
+  public.brands,
+  public.services,
+  public.projects,
+  public.about_section,
+  public.about_cards,
+  public.features_section,
+  public.feature_items,
+  public.cta_section,
+  public.footer_section,
+  public.leads
+to authenticated;
+
+grant usage, select on all sequences in schema public to anon, authenticated;
+
 -- -----------------------------------------------------------------------------
 -- 13. STORAGE BUCKET FOR MEDIA UPLOADS
 -- -----------------------------------------------------------------------------

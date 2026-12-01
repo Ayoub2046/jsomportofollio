@@ -1,0 +1,34 @@
+---
+import Service from "../cards/Service.astro";
+import Container from "../shared/Container.astro";
+import Paragraph from "../shared/Paragraph.astro";
+import Title from "../shared/Title.astro";
+import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+
+export interface Props {
+    siteData?: FullSiteData;
+}
+
+const { siteData = DEFAULT_SITE_DATA } = Astro.props;
+const { settings, services } = siteData;
+---
+
+<section id="services">
+    <Container className="space-y-10 md:space-y-12">
+        <div class="text-center max-w-3xl mx-auto space-y-4">
+            <Title>
+                <span data-services-title>{settings.services_title}</span>
+            </Title>
+            <Paragraph>
+                <span data-services-subtitle>{settings.services_subtitle}</span>
+            </Paragraph>
+        </div>
+        <div data-services-grid class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+            {
+                services.map((service) => (
+                    <Service title={service.title} description={service.description} icon={service.icon_svg} />
+                ))
+            }
+        </div>
+    </Container>
+</section>

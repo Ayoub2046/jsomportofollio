@@ -1,0 +1,89 @@
+---
+import Button from "../shared/Button.astro";
+import Container from "../shared/Container.astro";
+import Paragraph from "../shared/Paragraph.astro";
+import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+
+export interface Props {
+  siteData?: FullSiteData;
+}
+
+const { siteData = DEFAULT_SITE_DATA } = Astro.props;
+const { cta } = siteData;
+---
+
+<section id="cta" class="pb-20">
+  <Container>
+    <div
+      class="w-full relative py-8 md:py-10 px-6 md:px-8 rounded-2xl bg-gradient-to-tr from-white to-[#eef0f4] dark:from-[#000000] dark:to-[#130c2d]/70 border border-box-border"
+    >
+      <div class="absolute right-0 top-0 h-full w-full flex justify-end pointer-events-none">
+        <div class="w-28 h-28 overflow-auto flex rounded-xl relative blur-2xl">
+          <span class="absolute w-16 h-16 -top-1 -right-1 bg-[#6027ff] rounded-md rotate-45"></span>
+          <span class="absolute w-16 h-16 -bottom-1 -right-1 bg-[#8f67ff] rounded-md rotate-45"></span>
+          <span class="absolute w-16 h-16 -bottom-1 -left-1 bg-primary rounded-md rotate-45"></span>
+        </div>
+      </div>
+
+      <div class="absolute left-0 bottom-0 h-full w-full flex items-end pointer-events-none">
+        <div class="w-28 h-28 overflow-auto flex rounded-xl relative blur-2xl">
+          <span class="absolute w-16 h-16 -top-1 -right-1 bg-[#6027ff] rounded-md rotate-45"></span>
+          <span class="absolute w-16 h-16 -bottom-1 -right-1 bg-[#8f67ff] rounded-md rotate-45"></span>
+          <span class="absolute w-16 h-16 -bottom-1 -left-1 bg-primary rounded-md rotate-45"></span>
+        </div>
+      </div>
+
+      <div class="mx-auto text-center max-w-xl md:max-w-2xl relative">
+        <h1
+          class="text-3xl/tight sm:text-4xl/tight md:text-5xl/tight
+          font-bold text-heading-1"
+        >
+          <span data-cta-prefix>{cta.headline_prefix}</span>{" "}
+          <span data-cta-highlight class="text-transparent bg-clip-text bg-gradient-to-br from-[#6027ff] from-20% via-primary via-50% to-[#130c2d] dark:to-[#eef0f4]">{cta.headline_highlight}</span>{" "}
+          <span data-cta-suffix>{cta.headline_suffix}</span>
+        </h1>
+        <Paragraph className={"pt-10"}>
+          <span data-cta-description>{cta.description}</span>
+        </Paragraph>
+        <div class="mx-auto max-w-md sm:max-w-xl pt-10">
+          <a data-cta-action href={cta.button_link || "#contact"} class="inline-block">
+            <Button variant={"primary"}>
+              <span data-cta-button-text class="text-white relative z-[5]">{cta.button_text}</span>
+            </Button>
+          </a>
+        </div>
+      </div>
+    </div>
+  </Container>
+
+  <!-- Contact Modal triggered by #contact CTA -->
+  <div id="contact-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#130c2d]/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-box-bg border border-box-border shadow-2xl p-6 sm:p-8 relative">
+      <button type="button" data-close-contact-modal class="absolute top-5 right-5 text-heading-3 hover:text-heading-1 p-1 cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+      <h2 class="text-2xl font-bold text-heading-1">Start a Project with Jsomtech</h2>
+      <p class="mt-2 text-sm text-heading-3">Send us your details and we will respond promptly.</p>
+      <form data-contact-modal-form class="mt-6 space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-heading-2 mb-1">Your Name</label>
+          <input type="text" name="name" required placeholder="Jane Doe" class="w-full px-4 py-3 rounded-xl border border-box-border bg-body text-heading-1 outline-none focus:border-primary" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-heading-2 mb-1">Email Address</label>
+          <input type="email" name="email" required placeholder="jane@company.com" class="w-full px-4 py-3 rounded-xl border border-box-border bg-body text-heading-1 outline-none focus:border-primary" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-heading-2 mb-1">Project Details</label>
+          <textarea name="message" rows="3" required placeholder="Tell us about your website, app, or campaign..." class="w-full px-4 py-3 rounded-xl border border-box-border bg-body text-heading-1 outline-none focus:border-primary"></textarea>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition cursor-pointer">
+          Send Message
+        </button>
+        <p data-contact-modal-status class="text-sm font-medium hidden"></p>
+      </form>
+    </div>
+  </div>
+</section>

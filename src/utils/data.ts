@@ -1,0 +1,420 @@
+export interface NavItem {
+  text: string;
+  href: string;
+}
+
+export interface SiteSettings {
+  id: number;
+  brand_name: string;
+  logo_url: string;
+  site_title: string;
+  meta_description: string;
+  nav_items: NavItem[];
+  nav_cta_text: string;
+  nav_cta_href: string;
+  brands_title: string;
+  services_title: string;
+  services_subtitle: string;
+  projects_title: string;
+  projects_subtitle: string;
+  contact_email: string;
+}
+
+export interface HeroSection {
+  id: number;
+  headline_prefix: string;
+  headline_highlight: string;
+  headline_suffix: string;
+  description: string;
+  email_placeholder: string;
+  cta_button_text: string;
+  hero_image_url: string;
+}
+
+export interface StatItem {
+  id: string;
+  value: string;
+  label: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface BrandItem {
+  id: string;
+  name: string;
+  logo_url: string;
+  website_url: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface ServiceItem {
+  id: string;
+  title: string;
+  description: string;
+  icon_svg: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface ProjectItem {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  image_url: string;
+  live_url: string;
+  github_url: string;
+  tags: string[];
+  is_featured: boolean;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface AboutSection {
+  id: number;
+  title: string;
+  description: string;
+  image_url: string;
+}
+
+export interface AboutCardItem {
+  id: string;
+  title: string;
+  description: string;
+  icon_svg: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface FeaturesSection {
+  id: number;
+  title: string;
+  description_primary: string;
+  description_secondary: string;
+  image_url: string;
+}
+
+export interface FeatureItem {
+  id: string;
+  text: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface CtaSection {
+  id: number;
+  headline_prefix: string;
+  headline_highlight: string;
+  headline_suffix: string;
+  description: string;
+  button_text: string;
+  button_link: string;
+}
+
+export interface SocialLink {
+  platform: string;
+  url: string;
+}
+
+export interface FooterNavGroup {
+  title: string;
+  items: { itemText: string; itemLink: string }[];
+}
+
+export interface FooterSection {
+  id: number;
+  description: string;
+  copyright_text: string;
+  credits_text: string;
+  credits_url: string;
+  social_links: SocialLink[];
+  nav_groups: FooterNavGroup[];
+}
+
+export interface LeadItem {
+  id: string;
+  email: string;
+  name: string;
+  message: string;
+  source: string;
+  status: "new" | "contacted" | "archived";
+  created_at: string;
+}
+
+export interface FullSiteData {
+  settings: SiteSettings;
+  hero: HeroSection;
+  stats: StatItem[];
+  brands: BrandItem[];
+  services: ServiceItem[];
+  projects: ProjectItem[];
+  about: AboutSection;
+  aboutCards: AboutCardItem[];
+  features: FeaturesSection;
+  featureItems: FeatureItem[];
+  cta: CtaSection;
+  footer: FooterSection;
+}
+
+export const DEFAULT_SITE_DATA: FullSiteData = {
+  settings: {
+    id: 1,
+    brand_name: "Jsomtech",
+    logo_url: "/images/jsomtech-logo.jpg",
+    site_title: "Welcome to Jsomtech",
+    meta_description:
+      "Jsomtech - Digital Solutions, Web Development & Marketing Agency",
+    nav_items: [
+      { text: "Home", href: "#" },
+      { text: "Services", href: "#services" },
+      { text: "Projects", href: "#projects" },
+      { text: "About us", href: "#about-us" },
+      { text: "Features", href: "#features" },
+    ],
+    nav_cta_text: "Get Started",
+    nav_cta_href: "#cta",
+    brands_title: "Trusted by companies like",
+    services_title: "What we offer",
+    services_subtitle:
+      "We deliver modern digital engineering, design, and strategic marketing tailored to grow your brand.",
+    projects_title: "Our Featured Projects",
+    projects_subtitle:
+      "Explore selected platforms, websites, and digital products crafted by Jsomtech.",
+    contact_email: "contact@jsomtech.com",
+  },
+  hero: {
+    id: 1,
+    headline_prefix: "Digital Solutions &",
+    headline_highlight: "Marketing",
+    headline_suffix: "Built for Growth.",
+    description:
+      "Jsomtech builds high-converting digital products, scalable web platforms, and strategic marketing campaigns that accelerate your business.",
+    email_placeholder: "johndoe@gmail.com",
+    cta_button_text: "Get Started",
+    hero_image_url: "/images/image1.webp",
+  },
+  stats: [
+    { id: "stat-1", value: "12+", label: "Created projects", sort_order: 1, is_active: true },
+    { id: "stat-2", value: "200+", label: "Projects", sort_order: 2, is_active: true },
+    { id: "stat-3", value: "120", label: "Happy Client", sort_order: 3, is_active: true },
+    { id: "stat-4", value: "5+", label: "Years", sort_order: 4, is_active: true },
+  ],
+  brands: [
+    { id: "brand-1", name: "Spotify", logo_url: "/logos/spotify.png", website_url: "#", sort_order: 1, is_active: true },
+    { id: "brand-2", name: "Slack", logo_url: "/logos/slack.png", website_url: "#", sort_order: 2, is_active: true },
+    { id: "brand-3", name: "PayPal", logo_url: "/logos/paypallogo.png", website_url: "#", sort_order: 3, is_active: true },
+    { id: "brand-4", name: "Spotify", logo_url: "/logos/spotify.png", website_url: "#", sort_order: 4, is_active: true },
+    { id: "brand-5", name: "Slack", logo_url: "/logos/slack.png", website_url: "#", sort_order: 5, is_active: true },
+    { id: "brand-6", name: "PayPal", logo_url: "/logos/paypallogo.png", website_url: "#", sort_order: 6, is_active: true },
+  ],
+  services: [
+    {
+      id: "srv-1",
+      title: "Web & App Development",
+      description:
+        "High-speed, responsive websites and full-stack web applications engineered with modern frameworks and scalable backends.",
+      icon_svg: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" /></svg>`,
+      sort_order: 1,
+      is_active: true,
+    },
+    {
+      id: "srv-2",
+      title: "Social Media Marketing",
+      description:
+        "Data-driven social media campaigns designed to grow audience engagement, brand authority, and qualified conversions.",
+      icon_svg: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" /></svg>`,
+      sort_order: 2,
+      is_active: true,
+    },
+    {
+      id: "srv-3",
+      title: "UI/UX & Brand Design",
+      description:
+        "Clean, conversion-focused interfaces and cohesive visual identities tailored to stand out in competitive markets.",
+      icon_svg: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42" /></svg>`,
+      sort_order: 3,
+      is_active: true,
+    },
+    {
+      id: "srv-4",
+      title: "SEO & Growth Strategy",
+      description:
+        "Technical SEO audits, keyword architecture, and organic content strategies that rank and drive sustainable traffic.",
+      icon_svg: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" /></svg>`,
+      sort_order: 4,
+      is_active: true,
+    },
+    {
+      id: "srv-5",
+      title: "Cloud & Backend Systems",
+      description:
+        "Secure Supabase & API architectures with authentication, real-time dashboards, and automated workflows.",
+      icon_svg: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375" /></svg>`,
+      sort_order: 5,
+      is_active: true,
+    },
+    {
+      id: "srv-6",
+      title: "Email & Funnel Automation",
+      description:
+        "Automated customer journeys, newsletter flows, and lead-nurturing pipelines that maximize lifetime value.",
+      icon_svg: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" /></svg>`,
+      sort_order: 6,
+      is_active: true,
+    },
+  ],
+  projects: [
+    {
+      id: "proj-1",
+      title: "Jsomtech Commerce Suite",
+      category: "Web Application",
+      description:
+        "Full-stack e-commerce and analytics platform with real-time inventory management, Stripe checkout, and custom admin portal.",
+      image_url: "/images/image1.webp",
+      live_url: "https://github.com/Jsomtech",
+      github_url: "https://github.com/Jsomtech",
+      tags: ["Astro", "Supabase", "Tailwind CSS"],
+      is_featured: true,
+      sort_order: 1,
+      is_active: true,
+    },
+    {
+      id: "proj-2",
+      title: "Pulse Marketing CRM",
+      category: "SaaS Dashboard",
+      description:
+        "Automated client lead pipeline and campaign performance tracker built for fast-growing digital teams.",
+      image_url: "/images/dev-with-c-1.webp",
+      live_url: "https://github.com/Jsomtech",
+      github_url: "https://github.com/Jsomtech",
+      tags: ["TypeScript", "PostgreSQL", "Auth"],
+      is_featured: true,
+      sort_order: 2,
+      is_active: true,
+    },
+    {
+      id: "proj-3",
+      title: "Nova Brand & Growth Portal",
+      category: "Brand & SEO",
+      description:
+        "High-converting agency showcase and SEO landing system achieving 99+ Lighthouse performance scores.",
+      image_url: "/images/dev-with-c.webp",
+      live_url: "https://github.com/Jsomtech",
+      github_url: "https://github.com/Jsomtech",
+      tags: ["SEO", "Performance", "UI/UX"],
+      is_featured: true,
+      sort_order: 3,
+      is_active: true,
+    },
+  ],
+  about: {
+    id: 1,
+    title: "We help drive your business forward faster",
+    description:
+      "At Jsomtech, we combine engineering precision with creative digital strategy. From custom web applications to high-impact brand campaigns, we build experiences that convert and scale.",
+    image_url: "/images/dev-with-c-1.webp",
+  },
+  aboutCards: [
+    {
+      id: "abt-1",
+      title: "Mission",
+      description:
+        "Empower businesses with reliable engineering and bold digital strategies that deliver measurable results.",
+      icon_svg: `<svg xmlns="http://www.w3.org/2000/svg" width="30" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 sm:w-5 sm:h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>`,
+      sort_order: 1,
+      is_active: true,
+    },
+    {
+      id: "abt-2",
+      title: "Vision",
+      description:
+        "To be the trusted technology and growth partner for ambitious startups and modern brands worldwide.",
+      icon_svg: `<svg xmlns="http://www.w3.org/2000/svg" width="30" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 sm:w-5 sm:h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>`,
+      sort_order: 2,
+      is_active: true,
+    },
+  ],
+  features: {
+    id: 1,
+    title: "We provide Important Features for Digital Growth",
+    description_primary:
+      "Every Jsomtech solution is engineered for speed, search visibility, and seamless user conversion across all devices.",
+    description_secondary:
+      "We back every launch with analytics, continuous optimization, and clean maintainable architecture.",
+    image_url: "/images/dev-with-c.webp",
+  },
+  featureItems: [
+    { id: "feat-1", text: "Web site Analysis & Technical Audits", sort_order: 1, is_active: true },
+    { id: "feat-2", text: "Speed & Core Web Vitals Optimization", sort_order: 2, is_active: true },
+    { id: "feat-3", text: "Full-Stack Supabase & Admin Management", sort_order: 3, is_active: true },
+    { id: "feat-4", text: "SEO & Content Optimization", sort_order: 4, is_active: true },
+  ],
+  cta: {
+    id: 1,
+    headline_prefix: "Quick Start your",
+    headline_highlight: "Strategic Digital",
+    headline_suffix: "Transformation",
+    description:
+      "Ready to launch your next web platform, product, or marketing campaign with Jsomtech? Let us bring your vision to life.",
+    button_text: "Get In Touch",
+    button_link: "#contact",
+  },
+  footer: {
+    id: 1,
+    description:
+      "Jsomtech is a modern technology & digital marketing studio crafting high-performing web apps, brands, and growth systems.",
+    copyright_text: "Jsomtech. All rights reserved",
+    credits_text: "Jsomtech Studio",
+    credits_url: "https://github.com/Jsomtech",
+    social_links: [
+      { platform: "facebook", url: "#" },
+      { platform: "linkedin", url: "#" },
+      { platform: "twitter", url: "#" },
+      { platform: "github", url: "https://github.com/Jsomtech" },
+    ],
+    nav_groups: [
+      {
+        title: "Company",
+        items: [
+          { itemText: "About", itemLink: "#about-us" },
+          { itemText: "Projects", itemLink: "#projects" },
+          { itemText: "Services", itemLink: "#services" },
+          { itemText: "Features", itemLink: "#features" },
+        ],
+      },
+      {
+        title: "Solutions",
+        items: [
+          { itemText: "Web Engineering", itemLink: "#services" },
+          { itemText: "Digital Marketing", itemLink: "#services" },
+          { itemText: "UI/UX Design", itemLink: "#projects" },
+          { itemText: "Analytics", itemLink: "#features" },
+        ],
+      },
+      {
+        title: "Support",
+        items: [
+          { itemText: "Get Started", itemLink: "#cta" },
+          { itemText: "Admin Portal", itemLink: "/admin" },
+          { itemText: "FAQ", itemLink: "#features" },
+          { itemText: "Contact", itemLink: "#cta" },
+        ],
+      },
+      {
+        title: "Resources",
+        items: [
+          { itemText: "GitHub", itemLink: "https://github.com/Jsomtech" },
+          { itemText: "Privacy", itemLink: "#" },
+          { itemText: "Terms", itemLink: "#" },
+        ],
+      },
+    ],
+  },
+};
+
+export const services = DEFAULT_SITE_DATA.services.map((s) => ({
+  title: s.title,
+  description: s.description,
+  icon: s.icon_svg,
+}));

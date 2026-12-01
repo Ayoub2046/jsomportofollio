@@ -1,0 +1,86 @@
+---
+import Project from "../cards/Project.astro";
+import Container from "../shared/Container.astro";
+import Paragraph from "../shared/Paragraph.astro";
+import Title from "../shared/Title.astro";
+import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+
+export interface Props {
+  siteData?: FullSiteData;
+}
+
+const { siteData = DEFAULT_SITE_DATA } = Astro.props;
+const { settings, projects } = siteData;
+const categories = ["All", ...Array.from(new Set(projects.map((p) => p.category)))];
+---
+
+<section id="projects">
+  <Container className="space-y-10 md:space-y-12">
+    <div class="text-center max-w-3xl mx-auto space-y-4">
+      <Title>
+        <span data-projects-title>{settings.projects_title}</span>
+      </Title>
+      <Paragraph>
+        <span data-projects-subtitle>{settings.projects_subtitle}</span>
+      </Paragraph>
+    </div>
+
+    <div data-projects-filters class="flex flex-wrap justify-center gap-2.5">
+      {categories.map((cat, idx) => (
+        <button
+          type="button"
+          data-filter-category={cat}
+          class={`px-4 py-2 rounded-full text-sm font-semibold border transition cursor-pointer ${
+            idx === 0
+              ? "bg-primary text-white border-primary"
+              : "bg-box-bg text-heading-2 border-box-border hover:border-primary"
+          }`}
+        >
+          {cat}
+        </button>
+      ))}
+    </div>
+
+    <div data-projects-grid class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+      {projects.map((project) => (
+        <Project
+          title={project.title}
+          category={project.category}
+          description={project.description}
+          image_url={project.image_url}
+          live_url={project.live_url}
+          github_url={project.github_url}
+          tags={project.tags}
+          is_featured={project.is_featured}
+        />
+      ))}
+    </div>
+  </Container>
+</section>
+
+<script>
+  const filterContainer = document.querySelector("[data-projects-filters]");
+  if (filterContainer) {
+    filterContainer.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest("[data-filter-category]") as HTMLButtonElement | null;
+      if (!btn) return;
+      const selected = btn.getAttribute("data-filter-category") || "All";
+
+      filterContainer.querySelectorAll("[data-filter-category]").forEach((el) => {
+        el.classList.remove("bg-primary", "text-white", "border-primary");
+        el.classList.add("bg-box-bg", "text-heading-2", "border-box-border");
+      });
+      btn.classList.add("bg-primary", "text-white", "border-primary");
+      btn.classList.remove("bg-box-bg", "text-heading-2", "border-box-border");
+
+      document.querySelectorAll("[data-project-card]").forEach((card) => {
+        const cat = card.getAttribute("data-category");
+        if (selected === "All" || cat === selected) {
+          card.classList.remove("hidden");
+        } else {
+          card.classList.add("hidden");
+        }
+      });
+    });
+  }
+</script>

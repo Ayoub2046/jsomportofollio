@@ -4,6 +4,7 @@ import {
   submitLead,
 } from "../lib/supabase";
 import type { FullSiteData } from "../utils/data";
+import { refreshImageAnimations } from "./animations";
 
 function escapeHtml(str: string): string {
   return String(str)
@@ -98,8 +99,8 @@ function applyLiveData(data: FullSiteData) {
   if (brandsList && brands.length > 0) {
     brandsList.innerHTML = brands
       .map(
-        (b) =>
-          `<a href="${escapeHtml(b.website_url || "#")}" ${b.website_url?.startsWith("http") ? 'target="_blank" rel="noopener noreferrer"' : ""} class="p-4 sm:p-5 rounded-xl bg-box-bg border border-box-border group shadow-sm shadow-box-shadow"><img src="${escapeHtml(b.logo_url)}" width="100" height="60" alt="${escapeHtml(b.name)}" class="h-7 sm:h-10 w-auto ease-linear duration-300 grayscale group-hover:!grayscale-0 group-hover:scale-105" /></a>`
+        (b, idx) =>
+          `<a href="${escapeHtml(b.website_url || "#")}" ${b.website_url?.startsWith("http") ? 'target="_blank" rel="noopener noreferrer"' : ""} data-animate-image data-animate-delay="${idx * 60}" class="img-reveal p-4 sm:p-5 rounded-xl bg-box-bg border border-box-border group shadow-sm shadow-box-shadow hover:-translate-y-1 transition duration-300"><img src="${escapeHtml(b.logo_url)}" width="100" height="60" alt="${escapeHtml(b.name)}" class="h-7 sm:h-10 w-auto ease-linear duration-300 grayscale group-hover:!grayscale-0 group-hover:scale-105" /></a>`
       )
       .join("");
   }
@@ -148,7 +149,7 @@ function applyLiveData(data: FullSiteData) {
     projectsGrid.innerHTML = projects
       .map(
         (p) => `
-      <article data-project-card data-category="${escapeHtml(p.category)}" class="p-5 sm:p-6 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow relative overflow-hidden flex flex-col group">
+      <article data-project-card data-category="${escapeHtml(p.category)}" data-animate-image class="img-reveal p-5 sm:p-6 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow relative overflow-hidden flex flex-col group hover:-translate-y-1 transition duration-300">
         <div class="relative rounded-2xl overflow-hidden bg-[#eef0f4] dark:bg-[#130c2d] aspect-[16/10] border border-box-border">
           <img src="${escapeHtml(p.image_url || "/images/image1.webp")}" alt="${escapeHtml(p.title)}" class="w-full h-full object-cover ease-linear duration-300 group-hover:scale-105" loading="lazy" />
           <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-primary text-white shadow-sm">${escapeHtml(p.category)}</span>
@@ -377,6 +378,7 @@ async function init() {
   if (getSupabaseConfig().configured) {
     const liveData = await fetchFullSiteData();
     applyLiveData(liveData);
+    refreshImageAnimations();
   }
 }
 

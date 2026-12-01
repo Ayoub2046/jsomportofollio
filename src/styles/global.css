@@ -60,3 +60,65 @@ body {
   visibility: visible;
   display: flex;
 }
+
+/* Portfolio Image Animations (Idle + Scroll Reveal + Parallax) */
+@keyframes jsomFloat {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes jsomFloatGentle {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.012);
+  }
+}
+
+.img-float {
+  animation: jsomFloat 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.img-float-gentle {
+  animation: jsomFloatGentle 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.img-reveal {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0) scale(0.97);
+  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.img-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+[data-parallax-wrapper] {
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .img-float,
+  .img-float-gentle {
+    animation: none;
+  }
+  .img-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  [data-parallax-wrapper] {
+    transform: none;
+  }
+}

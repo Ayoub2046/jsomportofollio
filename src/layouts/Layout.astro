@@ -27,11 +27,11 @@ const {
     <meta name="description" content={siteData.settings.meta_description} />
     <meta name="robots" content={hideChrome ? "noindex, nofollow" : "index, follow"} />
     <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
-    {!hideChrome && <link rel="canonical" href="https://jsomtech.com/" />}
+    {!hideChrome && <link rel="canonical" href="https://www.jsomtech.com/" />}
     {!hideChrome && (
       <>
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://jsomtech.com/" />
+        <meta property="og:url" content="https://www.jsomtech.com/" />
         <meta property="og:title" content={`${siteData.settings.brand_name} - ${title}`} />
         <meta property="og:description" content={siteData.settings.meta_description} />
         <meta property="og:image" content={siteData.settings.logo_url || "/images/jsomtech-logo.jpg"} />

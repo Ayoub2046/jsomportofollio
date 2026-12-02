@@ -25,6 +25,18 @@ const {
     <link rel="icon" type="image/jpeg" href={siteData.settings.logo_url || "/images/jsomtech-logo.jpg"} />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={siteData.settings.meta_description} />
+    <meta name="robots" content={hideChrome ? "noindex, nofollow" : "index, follow"} />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+    {!hideChrome && <link rel="canonical" href="https://jsomtech.com/" />}
+    {!hideChrome && (
+      <>
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://jsomtech.com/" />
+        <meta property="og:title" content={`${siteData.settings.brand_name} - ${title}`} />
+        <meta property="og:description" content={siteData.settings.meta_description} />
+        <meta property="og:image" content={siteData.settings.logo_url || "/images/jsomtech-logo.jpg"} />
+      </>
+    )}
     <title>{siteData.settings.brand_name} - {title}</title>
     <link
       href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700&display=swap"

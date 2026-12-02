@@ -8,36 +8,88 @@ export interface Props {
   title: string;
   siteData?: FullSiteData;
   hideChrome?: boolean;
+  noIndex?: boolean;
 }
 
 const {
   title,
   siteData = DEFAULT_SITE_DATA,
   hideChrome = false,
+  noIndex = false,
 } = Astro.props;
+
+const siteUrl = "https://www.jsomtech.com";
+const shouldNoIndex = hideChrome || noIndex;
+const rawLogo = siteData.settings.logo_url || "/images/jsomtech-logo.jpg";
+const absoluteLogo = rawLogo.startsWith("http")
+  ? rawLogo
+  : `${siteUrl}${rawLogo.startsWith("/") ? rawLogo : `/${rawLogo}`}`;
+const fullTitle = `${siteData.settings.brand_name} - ${title}`;
+
+const sameAsLinks = (siteData.footer.social_links || [])
+  .map((s) => s.url)
+  .filter((u) => u && u.startsWith("http"));
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ProfessionalService",
+      "@id": `${siteUrl}/#organization`,
+      name: siteData.settings.brand_name,
+      url: `${siteUrl}/`,
+      logo: absoluteLogo,
+      image: absoluteLogo,
+      description: siteData.settings.meta_description,
+      email: siteData.settings.contact_email,
+      ...(sameAsLinks.length > 0 ? { sameAs: sameAsLinks } : {}),
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      url: `${siteUrl}/`,
+      name: siteData.settings.brand_name,
+      description: siteData.settings.meta_description,
+      publisher: { "@id": `${siteUrl}/#organization` },
+    },
+  ],
+};
 ---
 
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/jpeg" href={siteData.settings.logo_url || "/images/jsomtech-logo.jpg"} />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#6027ff" />
+    <link rel="icon" type="image/jpeg" href={rawLogo} />
+    <link rel="apple-touch-icon" href={rawLogo} />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={siteData.settings.meta_description} />
-    <meta name="robots" content={hideChrome ? "noindex, nofollow" : "index, follow"} />
+    <meta name="keywords" content="Jsomtech, web development, digital marketing, SEO, UI/UX design, SaaS, software agency, portfolio" />
+    <meta name="author" content={siteData.settings.brand_name} />
+    <meta name="robots" content={shouldNoIndex ? "noindex, nofollow" : "index, follow, max-image-preview:large"} />
     <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
-    {!hideChrome && <link rel="canonical" href="https://www.jsomtech.com/" />}
-    {!hideChrome && (
+    {!shouldNoIndex && <link rel="canonical" href={`${siteUrl}/`} />}
+    {!shouldNoIndex && (
       <>
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://www.jsomtech.com/" />
-        <meta property="og:title" content={`${siteData.settings.brand_name} - ${title}`} />
+        <meta property="og:site_name" content={siteData.settings.brand_name} />
+        <meta property="og:locale" content="en_US" />
+        <meta property="og:url" content={`${siteUrl}/`} />
+        <meta property="og:title" content={fullTitle} />
         <meta property="og:description" content={siteData.settings.meta_description} />
-        <meta property="og:image" content={siteData.settings.logo_url || "/images/jsomtech-logo.jpg"} />
+        <meta property="og:image" content={absoluteLogo} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={fullTitle} />
+        <meta name="twitter:description" content={siteData.settings.meta_description} />
+        <meta name="twitter:image" content={absoluteLogo} />
+        <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
       </>
     )}
-    <title>{siteData.settings.brand_name} - {title}</title>
+    <title>{fullTitle}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"

@@ -155,20 +155,50 @@ function toggleMobileSidebar(open: boolean) {
   }
 }
 
+async function compressImageToWebp(file: File, folder: string): Promise<{ blob: Blob; ext: string }> {
+  if (file.type === "image/svg+xml") return { blob: file, ext: "svg" };
+  const maxWidth =
+    folder === "hero" ? 960 : folder === "brands" || folder === "branding" ? 240 : 840;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return { blob: file, ext: file.name.split(".").pop() || "png" };
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/webp", 0.84)
+    );
+    if (blob && blob.size < file.size) {
+      return { blob, ext: "webp" };
+    }
+  } catch {}
+  return { blob: file, ext: file.name.split(".").pop() || "png" };
+}
+
 async function uploadImageToStorage(file: File, folder: string): Promise<string | null> {
   const supabase = getSupabaseClient();
   if (!supabase) return null;
-  const ext = file.name.split(".").pop() || "png";
+  const { blob, ext } = await compressImageToWebp(file, folder);
   const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const { error } = await supabase.storage
     .from("site-assets")
-    .upload(path, file, { upsert: true });
+    .upload(path, blob, {
+      upsert: true,
+      contentType: ext === "webp" ? "image/webp" : file.type || undefined,
+      cacheControl: "31536000",
+    });
   if (error) {
     showToast(`Upload failed: ${error.message}`, true);
     return null;
   }
   const { data } = supabase.storage.from("site-assets").getPublicUrl(path);
-  showToast("Image uploaded to Supabase Storage");
+  showToast("Optimized WebP image uploaded to Supabase Storage");
   return data.publicUrl;
 }
 

@@ -47,8 +47,12 @@ const socialIcons: Record<string, string> = {
                 <div class="h-full">
                     <a href="#" class="relative flex items-center gap-3">
                         <img
-                            src={settings.logo_url || "/images/jsomtech-logo.jpg"}
+                            src={settings.logo_url || "/images/jsomtech-logo.webp"}
                             alt={`${settings.brand_name} logo`}
+                            width="36"
+                            height="36"
+                            loading="lazy"
+                            decoding="async"
                             data-site-logo
                             class="w-9 h-9 rounded-full object-cover border border-box-border shadow-sm"
                         />
@@ -64,8 +68,8 @@ const socialIcons: Record<string, string> = {
                 <!-- social links -->
                 <div data-footer-socials class="min-h-max flex items-center gap-4 text-heading-3 mt-8">
                     {footer.social_links.map((s) => (
-                        <a href={s.url} target={s.url.startsWith("http") ? "_blank" : undefined} rel={s.url.startsWith("http") ? "noopener noreferrer" : undefined} class="transition hover:text-primary hover:scale-105">
-                            <Fragment set:html={socialIcons[s.platform.toLowerCase()] || socialIcons.github} />
+                        <a href={s.url} aria-label={`${s.platform} profile`} target={s.url.startsWith("http") ? "_blank" : undefined} rel={s.url.startsWith("http") ? "noopener noreferrer" : undefined} class="transition hover:text-primary hover:scale-105">
+                            <span aria-hidden="true"><Fragment set:html={socialIcons[s.platform.toLowerCase()] || socialIcons.github} /></span>
                             <span class="sr-only">{s.platform}</span>
                         </a>
                     ))}

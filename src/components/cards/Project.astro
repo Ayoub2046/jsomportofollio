@@ -33,9 +33,13 @@ const {
   <div class="relative rounded-2xl overflow-hidden bg-[#eef0f4] dark:bg-[#130c2d] aspect-[16/10] border border-box-border">
     <img
       src={image_url || "/images/image1.webp"}
-      alt={title}
+      alt={`${title} - ${category} project preview`}
+      width="720"
+      height="450"
+      sizes="(max-width: 639px) 90vw, (max-width: 1023px) 45vw, 30vw"
       class="w-full h-full object-cover ease-linear duration-300 group-hover:scale-105"
       loading="lazy"
+      decoding="async"
     />
     <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-primary text-white shadow-sm">
       {category}
@@ -48,9 +52,9 @@ const {
   </div>
 
   <div class="mt-6 space-y-3 relative flex-1 flex flex-col">
-    <h2 class="text-lg md:text-xl font-semibold text-heading-2">
+    <h3 class="text-lg md:text-xl font-semibold text-heading-2">
       {title}
-    </h2>
+    </h3>
     <Paragraph className="text-sm md:text-base flex-1">
       {description}
     </Paragraph>

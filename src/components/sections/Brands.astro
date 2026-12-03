@@ -20,8 +20,8 @@ const { settings, brands } = siteData;
         </div>
         <div data-brands-list class="flex justify-center flex-wrap gap-4">
             {brands.map((brand, idx) => (
-                <a href={brand.website_url || "#"} target={brand.website_url?.startsWith("http") ? "_blank" : undefined} rel={brand.website_url?.startsWith("http") ? "noopener noreferrer" : undefined} data-animate-image data-animate-delay={String(idx * 60)} class="img-reveal p-4 sm:p-5 rounded-xl bg-box-bg border border-box-border group shadow-sm shadow-box-shadow hover:-translate-y-1 transition duration-300">
-                    <img src={brand.logo_url} width="100" height="60" alt={brand.name} class="h-7 sm:h-10 w-auto ease-linear duration-300 grayscale group-hover:!grayscale-0 group-hover:scale-105" />
+                <a href={brand.website_url || "#"} aria-label={brand.name} target={brand.website_url?.startsWith("http") ? "_blank" : undefined} rel={brand.website_url?.startsWith("http") ? "noopener noreferrer" : undefined} data-animate-image data-animate-delay={String(idx * 60)} class="img-reveal p-4 sm:p-5 rounded-xl bg-box-bg border border-box-border group shadow-sm shadow-box-shadow hover:-translate-y-1 transition duration-300">
+                    <img src={brand.logo_url} width="160" height="160" loading="lazy" decoding="async" alt={brand.name} class="h-7 sm:h-10 w-auto ease-linear duration-300 grayscale group-hover:!grayscale-0 group-hover:scale-105" />
                 </a>
             ))}
         </div>

@@ -161,7 +161,7 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
   settings: {
     id: 1,
     brand_name: "Jsomtech",
-    logo_url: "/images/jsomtech-logo.jpg",
+    logo_url: "/images/jsomtech-logo.webp",
     site_title: "Welcome to Jsomtech",
     meta_description:
       "Jsomtech - Digital Solutions, Web Development & Marketing Agency",
@@ -412,6 +412,16 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
     ],
   },
 };
+
+export function hashSiteData(data: FullSiteData): string {
+  const str = JSON.stringify(data);
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
 
 export const services = DEFAULT_SITE_DATA.services.map((s) => ({
   title: s.title,

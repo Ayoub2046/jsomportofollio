@@ -1,0 +1,106 @@
+import { DEFAULT_SITE_DATA, type FullSiteData } from "../utils/data";
+
+const envUrl = (import.meta.env.PUBLIC_SUPABASE_URL as string | undefined || "").trim().replace(/\/+$/, "");
+const envKey = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined || "").trim();
+
+export function isSupabaseRestConfigured(): boolean {
+  return Boolean(
+    envUrl &&
+      envKey &&
+      !envUrl.includes("your-project-id") &&
+      !envKey.includes("your-supabase-anon-key")
+  );
+}
+
+async function restGet<T>(table: string, query: string): Promise<T | null> {
+  const res = await fetch(`${envUrl}/rest/v1/${table}?${query}`, {
+    headers: {
+      apikey: envKey,
+      Authorization: `Bearer ${envKey}`,
+    },
+  });
+  if (!res.ok) return null;
+  return (await res.json()) as T;
+}
+
+export async function fetchFullSiteDataRest(): Promise<FullSiteData> {
+  if (!isSupabaseRestConfigured()) return DEFAULT_SITE_DATA;
+  try {
+    const [
+      settingsArr,
+      heroArr,
+      stats,
+      brands,
+      services,
+      projects,
+      aboutArr,
+      aboutCards,
+      featuresArr,
+      featureItems,
+      ctaArr,
+      footerArr,
+    ] = await Promise.all([
+      restGet<typeof DEFAULT_SITE_DATA.settings[]>("site_settings", "id=eq.1&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.hero[]>("hero_section", "id=eq.1&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.stats>("stats", "is_active=eq.true&order=sort_order.asc&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.brands>("brands", "is_active=eq.true&order=sort_order.asc&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.services>("services", "is_active=eq.true&order=sort_order.asc&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.projects>("projects", "is_active=eq.true&order=sort_order.asc&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.about[]>("about_section", "id=eq.1&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.aboutCards>("about_cards", "is_active=eq.true&order=sort_order.asc&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.features[]>("features_section", "id=eq.1&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.featureItems>("feature_items", "is_active=eq.true&order=sort_order.asc&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.cta[]>("cta_section", "id=eq.1&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.footer[]>("footer_section", "id=eq.1&select=*"),
+    ]);
+
+    return {
+      settings: settingsArr?.[0] ? { ...DEFAULT_SITE_DATA.settings, ...settingsArr[0] } : DEFAULT_SITE_DATA.settings,
+      hero: heroArr?.[0] ? { ...DEFAULT_SITE_DATA.hero, ...heroArr[0] } : DEFAULT_SITE_DATA.hero,
+      stats: stats && stats.length > 0 ? stats : DEFAULT_SITE_DATA.stats,
+      brands: brands && brands.length > 0 ? brands : DEFAULT_SITE_DATA.brands,
+      services: services && services.length > 0 ? services : DEFAULT_SITE_DATA.services,
+      projects: projects && projects.length > 0 ? projects : DEFAULT_SITE_DATA.projects,
+      about: aboutArr?.[0] ? { ...DEFAULT_SITE_DATA.about, ...aboutArr[0] } : DEFAULT_SITE_DATA.about,
+      aboutCards: aboutCards && aboutCards.length > 0 ? aboutCards : DEFAULT_SITE_DATA.aboutCards,
+      features: featuresArr?.[0] ? { ...DEFAULT_SITE_DATA.features, ...featuresArr[0] } : DEFAULT_SITE_DATA.features,
+      featureItems: featureItems && featureItems.length > 0 ? featureItems : DEFAULT_SITE_DATA.featureItems,
+      cta: ctaArr?.[0] ? { ...DEFAULT_SITE_DATA.cta, ...ctaArr[0] } : DEFAULT_SITE_DATA.cta,
+      footer: footerArr?.[0] ? { ...DEFAULT_SITE_DATA.footer, ...footerArr[0] } : DEFAULT_SITE_DATA.footer,
+    };
+  } catch {
+    return DEFAULT_SITE_DATA;
+  }
+}
+
+export async function submitLeadRest(payload: {
+  email: string;
+  name?: string;
+  message?: string;
+  source?: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseRestConfigured()) {
+    return { ok: false, error: "Supabase is not configured yet. Add your credentials in .env." };
+  }
+  const res = await fetch(`${envUrl}/rest/v1/leads`, {
+    method: "POST",
+    headers: {
+      apikey: envKey,
+      Authorization: `Bearer ${envKey}`,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify({
+      email: payload.email.trim(),
+      name: (payload.name || "").trim(),
+      message: (payload.message || "").trim(),
+      source: payload.source || "hero_form",
+      status: "new",
+    }),
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => res.statusText);
+    return { ok: false, error: txt || "Submission failed." };
+  }
+  return { ok: true };
+}

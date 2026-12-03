@@ -42,8 +42,8 @@ const { features, featureItems } = siteData;
                 <span class="absolute w-full aspect-[16/5] -skew-x-12 rounded-full bg-gradient-to-tr from-primary to-[#8f67ff] opacity-40 blur-2xl left-0 bottom-0 pointer-events-none"></span>
                 <div data-parallax-wrapper data-parallax-speed="0.05" class="w-full h-full relative">
                     <div data-animate-image class="img-reveal w-full h-full">
-                        <img data-features-image src={features.image_url} alt="Features illustration" 
-                        width="1240" height="1385"
+                        <img data-features-image src={features.image_url} alt={`${siteData.settings.brand_name} digital growth and optimization features`} 
+                        width="700" height="549" loading="lazy" decoding="async"
                         class="w-auto left-1/2 -translate-x-1/2 absolute bottom-0 max-h-full img-float-gentle" />
                     </div>
                 </div>

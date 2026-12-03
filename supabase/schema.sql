@@ -14,7 +14,7 @@ create extension if not exists "pgcrypto";
 create table if not exists public.site_settings (
   id integer primary key default 1 check (id = 1),
   brand_name text not null default 'Jsomtech',
-  logo_url text not null default '/images/jsomtech-logo.jpg',
+  logo_url text not null default '/images/jsomtech-logo.webp',
   site_title text not null default 'Welcome to Jsomtech',
   meta_description text not null default 'Jsomtech - Digital Solutions, Web Development & Marketing Agency',
   nav_items jsonb not null default '[

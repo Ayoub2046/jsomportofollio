@@ -10,7 +10,7 @@ export interface Props{
 const {title, navItems} = Astro.props
 ---
 
-<nav class="space-y-6">
+<nav aria-label={title} class="space-y-6">
     <h2 class="capitalze font-semibold text-heading-1 text-xl">
         {title}
     </h2>

@@ -20,11 +20,13 @@ const {
 
 const siteUrl = "https://www.jsomtech.com";
 const shouldNoIndex = hideChrome || noIndex;
-const rawLogo = siteData.settings.logo_url || "/images/jsomtech-logo.jpg";
+const rawLogo = siteData.settings.logo_url || "/images/jsomtech-logo.webp";
 const absoluteLogo = rawLogo.startsWith("http")
   ? rawLogo
   : `${siteUrl}${rawLogo.startsWith("/") ? rawLogo : `/${rawLogo}`}`;
 const fullTitle = `${siteData.settings.brand_name} - ${title}`;
+const heroImg = siteData.hero.hero_image_url || "/images/site/hero.webp";
+const isLocalOptimizedHero = heroImg === "/images/site/hero.webp";
 
 const sameAsLinks = (siteData.footer.social_links || [])
   .map((s) => s.url)
@@ -62,8 +64,8 @@ const jsonLd = {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#6027ff" />
-    <link rel="icon" type="image/jpeg" href={rawLogo} />
-    <link rel="apple-touch-icon" href={rawLogo} />
+    <link rel="icon" type="image/webp" href={rawLogo} />
+    <link rel="apple-touch-icon" href="/images/jsomtech-logo.jpg" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={siteData.settings.meta_description} />
     <meta name="keywords" content="Jsomtech, web development, digital marketing, SEO, UI/UX design, SaaS, software agency, portfolio" />
@@ -71,6 +73,20 @@ const jsonLd = {
     <meta name="robots" content={shouldNoIndex ? "noindex, nofollow" : "index, follow, max-image-preview:large"} />
     <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
     {!shouldNoIndex && <link rel="canonical" href={`${siteUrl}/`} />}
+    {!shouldNoIndex && (
+      isLocalOptimizedHero ? (
+        <link
+          rel="preload"
+          as="image"
+          href="/images/site/hero.webp"
+          imagesrcset="/images/site/hero-480.webp 480w, /images/site/hero.webp 680w"
+          imagesizes="(max-width: 1023px) 92vw, 48vw"
+          fetchpriority="high"
+        />
+      ) : (
+        <link rel="preload" as="image" href={heroImg} fetchpriority="high" />
+      )
+    )}
     {!shouldNoIndex && (
       <>
         <meta property="og:type" content="website" />
@@ -91,9 +107,17 @@ const jsonLd = {
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body class="overflow-hidden overflow-y-auto bg-body">
     {!hideChrome && <Navbar siteData={siteData} />}
@@ -149,34 +173,29 @@ const jsonLd = {
       "[data-nav-overlay]"
     ) as HTMLDivElement | null;
     if (toggleMenu && navbar && overlayNav) {
+      const closeNav = () => {
+        toggleMenu.setAttribute("data-open-nav", "false");
+        toggleMenu.setAttribute("aria-expanded", "false");
+        overlayNav.setAttribute("data-is-visible", "false");
+        document.body.classList.remove("!overflow-y-hidden");
+        navbar.style.height = "0px";
+      };
+
       toggleMenu.addEventListener("click", (e) => {
         e.preventDefault();
         if (toggleMenu.getAttribute("data-open-nav") === "false") {
           toggleMenu.setAttribute("data-open-nav", "true");
+          toggleMenu.setAttribute("aria-expanded", "true");
           overlayNav.setAttribute("data-is-visible", "true");
           document.body.classList.add("!overflow-y-hidden");
           navbar.style.height = `${navbar.scrollHeight}px`;
         } else {
-          toggleMenu.setAttribute("data-open-nav", "false");
-          overlayNav.setAttribute("data-is-visible", "false");
-          document.body.classList.remove("!overflow-y-hidden");
-          navbar.style.height = "0px";
+          closeNav();
         }
       });
 
-      navbar.addEventListener("click", () => {
-        toggleMenu.setAttribute("data-open-nav", "false");
-        overlayNav.setAttribute("data-is-visible", "false");
-        document.body.classList.remove("!overflow-y-hidden");
-        navbar.style.height = "0px";
-      });
-
-      overlayNav.addEventListener("click", () => {
-        toggleMenu.setAttribute("data-open-nav", "false");
-        overlayNav.setAttribute("data-is-visible", "false");
-        document.body.classList.remove("!overflow-y-hidden");
-        navbar.style.height = "0px";
-      });
+      navbar.addEventListener("click", closeNav);
+      overlayNav.addEventListener("click", closeNav);
     }
   </script>
 </html>

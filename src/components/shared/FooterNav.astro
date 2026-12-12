@@ -1,4 +1,6 @@
 ---
+import { resolveSiteHref } from "../../utils/routes";
+
 export interface Props{
     title:string,
     navItems:{
@@ -17,7 +19,7 @@ const {title, navItems} = Astro.props
     <ul class="space-y-3 font-medium md:text-lg text-heading-3">
         {navItems.map((navItem)=>(
             <li>
-                <a href={navItem.itemLink} class="transition hover:text-primary">
+                <a href={resolveSiteHref(navItem.itemLink)} class="transition hover:text-primary">
                     {navItem.itemText}
                 </a>
             </li>

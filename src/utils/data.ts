@@ -19,6 +19,8 @@ export interface SiteSettings {
   projects_subtitle: string;
   highlights_title: string;
   highlights_subtitle: string;
+  /** Optional Behance profile/portfolio URL used for Highlights "View Details" fallback. */
+  behance_url: string;
   contact_email: string;
 }
 
@@ -179,13 +181,13 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
     meta_description:
       "Jsomtech - Digital Solutions, Web Development & Marketing Agency",
     nav_items: [
-      { text: "Home", href: "#" },
-      { text: "Clients", href: "#clients" },
-      { text: "Services", href: "#services" },
-      { text: "Projects", href: "#projects" },
-      { text: "Highlights", href: "#highlights" },
-      { text: "About us", href: "#about-us" },
-      { text: "Features", href: "#features" },
+      { text: "Home", href: "/" },
+      { text: "Clients", href: "/clients" },
+      { text: "Services", href: "/services" },
+      { text: "Projects", href: "/projects" },
+      { text: "Highlights", href: "/highlights" },
+      { text: "About us", href: "/about-us" },
+      { text: "Features", href: "/features" },
     ],
     nav_cta_text: "Get Started",
     nav_cta_href: "#cta",
@@ -198,6 +200,7 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       "Explore selected platforms, websites, and digital products crafted by Jsomtech.",
     highlights_title: "Highlights",
     highlights_subtitle: "Our Latest Projects",
+    behance_url: "",
     contact_email: "contact@jsomtech.com",
   },
   hero: {

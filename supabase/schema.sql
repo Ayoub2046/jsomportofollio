@@ -18,14 +18,16 @@ create table if not exists public.site_settings (
   site_title text not null default 'Welcome to Jsomtech',
   meta_description text not null default 'Jsomtech - Digital Solutions, Web Development & Marketing Agency',
   nav_items jsonb not null default '[
-    {"text": "Home", "href": "#"},
-    {"text": "Services", "href": "#services"},
-    {"text": "Projects", "href": "#projects"},
-    {"text": "About us", "href": "#about-us"},
-    {"text": "Features", "href": "#features"}
+    {"text": "Home", "href": "/"},
+    {"text": "Clients", "href": "/clients"},
+    {"text": "Services", "href": "/services"},
+    {"text": "Projects", "href": "/projects"},
+    {"text": "Highlights", "href": "/highlights"},
+    {"text": "About us", "href": "/about-us"},
+    {"text": "Features", "href": "/features"}
   ]'::jsonb,
   nav_cta_text text not null default 'Get Started',
-  nav_cta_href text not null default '#cta',
+  nav_cta_href text not null default '/cta',
   brands_title text not null default 'Trusted by companies like',
   services_title text not null default 'What we offer',
   services_subtitle text not null default 'We deliver modern digital engineering, design, and strategic marketing tailored to grow your brand.',
@@ -38,6 +40,7 @@ create table if not exists public.site_settings (
 -- Added for Clients + Highlights sections (safe re-run on existing databases)
 alter table public.site_settings add column if not exists highlights_title text not null default 'Highlights';
 alter table public.site_settings add column if not exists highlights_subtitle text not null default 'Our Latest Projects';
+alter table public.site_settings add column if not exists behance_url text not null default '';
 
 -- -----------------------------------------------------------------------------
 -- 2. HERO SECTION

@@ -5,6 +5,7 @@ import {
   type BrandItem,
   type FeatureItem,
   type FooterNavGroup,
+  type HighlightItem,
   type LeadItem,
   type NavItem,
   type ProjectItem,
@@ -12,6 +13,7 @@ import {
   type SocialLink,
   type StatItem,
 } from "../utils/data";
+import { withRequiredNavItems } from "../utils/nav";
 
 type TabId =
   | "overview"
@@ -20,6 +22,7 @@ type TabId =
   | "brands"
   | "services"
   | "projects"
+  | "highlights"
   | "about"
   | "features"
   | "cta_footer";
@@ -49,6 +52,10 @@ const TAB_META: Record<TabId, { title: string; subtitle: string }> = {
     title: "Projects Portfolio",
     subtitle: "Showcase featured builds with categories, thumbnails, tags, and links.",
   },
+  highlights: {
+    title: "Highlights",
+    subtitle: "Manage highlight cards, images, categories, order, and Behance/View Details links.",
+  },
   about: {
     title: "About Us",
     subtitle: "Edit your company story, banner image, and Mission/Vision cards.",
@@ -73,6 +80,7 @@ let state: {
   brands: BrandItem[];
   services: ServiceItem[];
   projects: ProjectItem[];
+  highlights: HighlightItem[];
   about: typeof DEFAULT_SITE_DATA.about;
   aboutCards: AboutCardItem[];
   features: typeof DEFAULT_SITE_DATA.features;
@@ -213,6 +221,7 @@ async function loadAllAdminData() {
     brandsRes,
     servicesRes,
     projectsRes,
+    highlightsRes,
     aboutRes,
     aboutCardsRes,
     featuresRes,
@@ -227,6 +236,7 @@ async function loadAllAdminData() {
     supabase.from("brands").select("*").order("sort_order", { ascending: true }),
     supabase.from("services").select("*").order("sort_order", { ascending: true }),
     supabase.from("projects").select("*").order("sort_order", { ascending: true }),
+    supabase.from("highlights").select("*").order("sort_order", { ascending: true }),
     supabase.from("about_section").select("*").eq("id", 1).maybeSingle(),
     supabase.from("about_cards").select("*").order("sort_order", { ascending: true }),
     supabase.from("features_section").select("*").eq("id", 1).maybeSingle(),
@@ -243,6 +253,7 @@ async function loadAllAdminData() {
     brands: brandsRes.data || [],
     services: servicesRes.data || [],
     projects: projectsRes.data || [],
+    highlights: (highlightsRes.data as HighlightItem[]) || [],
     about: aboutRes.data || DEFAULT_SITE_DATA.about,
     aboutCards: aboutCardsRes.data || [],
     features: featuresRes.data || DEFAULT_SITE_DATA.features,
@@ -296,6 +307,9 @@ function renderActiveTab() {
       break;
     case "projects":
       renderProjects();
+      break;
+    case "highlights":
+      renderHighlights();
       break;
     case "about":
       renderAbout();
@@ -518,7 +532,9 @@ function renderOverview() {
 
 function renderSettings() {
   const s = state.settings;
-  let navItems: NavItem[] = Array.isArray(s.nav_items) ? structuredClone(s.nav_items) : [];
+  let navItems: NavItem[] = withRequiredNavItems(
+    Array.isArray(s.nav_items) ? structuredClone(s.nav_items) : []
+  );
 
   const renderNavRows = () => {
     const list = document.getElementById("nav-links-builder");
@@ -655,6 +671,19 @@ function renderSettings() {
             <label class="${labelCls}">Projects Subtitle</label>
             <input name="projects_subtitle" value="${esc(s.projects_subtitle)}" class="${inputCls}" />
           </div>
+          <div>
+            <label class="${labelCls}">Highlights Title</label>
+            <input name="highlights_title" value="${esc(s.highlights_title || "")}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Highlights Subtitle</label>
+            <input name="highlights_subtitle" value="${esc(s.highlights_subtitle || "")}" class="${inputCls}" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="${labelCls}">Behance Profile / Portfolio URL</label>
+            <input name="behance_url" value="${esc(s.behance_url || "")}" class="${inputCls}" placeholder="https://www.behance.net/your-account" />
+            <p class="text-[11px] text-heading-3 mt-1">Used for Highlights "View Details" when an item does not have its own link. You can also set a Behance project URL on each Highlight.</p>
+          </div>
         </div>
       </div>
     </form>
@@ -689,6 +718,9 @@ function renderSettings() {
       services_subtitle: String(fd.get("services_subtitle") || ""),
       projects_title: String(fd.get("projects_title") || ""),
       projects_subtitle: String(fd.get("projects_subtitle") || ""),
+      highlights_title: String(fd.get("highlights_title") || ""),
+      highlights_subtitle: String(fd.get("highlights_subtitle") || ""),
+      behance_url: String(fd.get("behance_url") || ""),
       updated_at: new Date().toISOString(),
     };
 
@@ -897,7 +929,10 @@ function renderBrands() {
           <label class="${labelCls}">Website URL</label>
           <input name="website_url" value="#" class="${inputCls}" />
         </div>
-        <div class="sm:col-span-2">
+        <div class="sm:col-span-2 flex items-center justify-between gap-2 pb-2">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input type="checkbox" name="is_active" checked class="accent-[#6027ff]" /> Active
+          </label>
           <button type="submit" class="${btnPrimary} w-full">+ Add</button>
         </div>
       </form>
@@ -926,9 +961,14 @@ function renderBrands() {
               </label>
             </div>
             <input name="website_url" value="${esc(b.website_url)}" class="${inputCls}" placeholder="Website URL" />
-            <div class="flex justify-end gap-2 pt-1">
-              <button type="submit" class="${btnSecondary}">Save</button>
-              <button type="button" data-delete-row="brands:${b.id}" class="${btnDanger}">Delete</button>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" name="is_active" ${b.is_active ? "checked" : ""} class="accent-[#6027ff]" /> Active
+              </label>
+              <div class="flex justify-end gap-2">
+                <button type="submit" class="${btnSecondary}">Save</button>
+                <button type="button" data-delete-row="brands:${b.id}" class="${btnDanger}">Delete</button>
+              </div>
             </div>
           </form>`
           )
@@ -944,12 +984,14 @@ function renderBrands() {
     e.preventDefault();
     const supabase = getSupabaseClient();
     if (!supabase) return;
-    const fd = new FormData(e.target as HTMLFormElement);
+    const form = e.target as HTMLFormElement;
+    const fd = new FormData(form);
     const { error } = await supabase.from("brands").insert({
       name: String(fd.get("name") || ""),
       logo_url: String(fd.get("logo_url") || ""),
       website_url: String(fd.get("website_url") || "#"),
       sort_order: state.brands.length + 1,
+      is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
     });
     if (error) return showToast(error.message, true);
     showToast("Client added!");
@@ -969,6 +1011,7 @@ function renderBrands() {
           logo_url: String(fd.get("logo_url") || ""),
           website_url: String(fd.get("website_url") || "#"),
           sort_order: Number(fd.get("sort_order") || 0),
+          is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
         })
         .eq("id", form.dataset.editBrand!);
       if (error) return showToast(error.message, true);
@@ -1265,6 +1308,148 @@ function renderProjects() {
         .eq("id", form.dataset.editProject!);
       if (error) return showToast(error.message, true);
       showToast("Project updated!");
+      await loadAllAdminData();
+    });
+  });
+}
+
+function renderHighlights() {
+  const highlights = state.highlights || [];
+
+  panel.innerHTML = `
+    ${sectionBanner(TAB_META.highlights)}
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Add Highlight</h3>
+        <p class="text-xs text-heading-3 mt-0.5">Upload an image and link to Behance, a project page, or any URL.</p>
+      </div>
+      <form id="add-highlight-form" class="space-y-4">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="${labelCls}">Title</label>
+            <input name="title" required class="${inputCls}" placeholder="Project or campaign name" />
+          </div>
+          <div>
+            <label class="${labelCls}">Category</label>
+            <input name="category" required class="${inputCls}" value="Branding Identity" placeholder="Branding Identity, Event Branding, SMM..." />
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-12 gap-4 items-end">
+          <div class="sm:col-span-5">
+            <label class="${labelCls}">Image URL</label>
+            <div class="flex gap-2">
+              <input name="image_url" value="/images/image1.webp" class="${inputCls}" />
+              <label class="${btnSecondary} shrink-0">
+                Upload <input type="file" accept="image/*" data-upload-target="image_url" data-upload-folder="highlights" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <div class="sm:col-span-5">
+            <label class="${labelCls}">View Details URL (Behance project or profile)</label>
+            <input name="link_url" class="${inputCls}" placeholder="https://www.behance.net/gallery/..." />
+          </div>
+          <div class="sm:col-span-1">
+            <label class="${labelCls}">Order</label>
+            <input name="sort_order" type="number" value="${highlights.length + 1}" class="${inputCls}" />
+          </div>
+          <div class="sm:col-span-1 flex items-center pb-3">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" name="is_active" checked class="accent-[#6027ff]" /> Active
+            </label>
+          </div>
+        </div>
+        <button type="submit" class="${btnPrimary}">+ Add Highlight</button>
+      </form>
+    </div>
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">All Highlights (${highlights.length})</h3>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-5">
+        ${highlights
+          .map(
+            (h) => `
+          <form data-edit-highlight="${h.id}" class="p-5 rounded-2xl bg-body border border-box-border space-y-4">
+            <div class="flex gap-4 items-center">
+              <img data-img-preview="highlight-${h.id}" src="${esc(h.image_url || "/images/image1.webp")}" alt="${esc(h.title)}" class="w-24 h-16 rounded-xl object-cover border border-box-border shrink-0" />
+              <div class="flex-1 min-w-0 grid grid-cols-2 gap-2">
+                <input name="title" value="${esc(h.title)}" class="${inputCls} col-span-2 font-semibold" required />
+                <input name="category" value="${esc(h.category)}" class="${inputCls}" required />
+                <input name="sort_order" type="number" value="${h.sort_order ?? 0}" class="${inputCls}" title="Sort Order" />
+              </div>
+            </div>
+            <div>
+              <label class="${labelCls}">Image URL</label>
+              <div class="flex gap-2">
+                <input name="image_url" data-preview-input="highlight-${h.id}" value="${esc(h.image_url)}" class="${inputCls}" />
+                <label class="${btnSecondary} shrink-0">
+                  Up <input type="file" accept="image/*" data-upload-target="image_url" data-upload-folder="highlights" data-preview-id="highlight-${h.id}" class="hidden" />
+                </label>
+              </div>
+            </div>
+            <div>
+              <label class="${labelCls}">View Details URL (Behance project or profile)</label>
+              <input name="link_url" value="${esc(h.link_url || "")}" class="${inputCls}" placeholder="https://www.behance.net/..." />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-box-border">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" name="is_active" ${h.is_active ? "checked" : ""} class="accent-[#6027ff]" /> Active / Visible
+              </label>
+              <div class="flex gap-2">
+                <button type="submit" class="${btnSecondary}">Save Changes</button>
+                <button type="button" data-delete-row="highlights:${h.id}" class="${btnDanger}">Delete</button>
+              </div>
+            </div>
+          </form>`
+          )
+          .join("")}
+      </div>
+    </div>
+  `;
+
+  bindImageUploaders();
+  bindDeleteButtons();
+
+  document.getElementById("add-highlight-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const form = e.target as HTMLFormElement;
+    const fd = new FormData(form);
+    const { error } = await supabase.from("highlights").insert({
+      title: String(fd.get("title") || ""),
+      category: String(fd.get("category") || "Branding Identity"),
+      image_url: String(fd.get("image_url") || "/images/image1.webp"),
+      link_url: String(fd.get("link_url") || ""),
+      sort_order: Number(fd.get("sort_order") || 0),
+      is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
+    });
+    if (error) return showToast(error.message, true);
+    showToast("Highlight added!");
+    await loadAllAdminData();
+  });
+
+  panel.querySelectorAll<HTMLFormElement>("[data-edit-highlight]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const supabase = getSupabaseClient();
+      if (!supabase) return;
+      const fd = new FormData(form);
+      const { error } = await supabase
+        .from("highlights")
+        .update({
+          title: String(fd.get("title") || ""),
+          category: String(fd.get("category") || ""),
+          image_url: String(fd.get("image_url") || ""),
+          link_url: String(fd.get("link_url") || ""),
+          sort_order: Number(fd.get("sort_order") || 0),
+          is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
+        })
+        .eq("id", form.dataset.editHighlight!);
+      if (error) return showToast(error.message, true);
+      showToast("Highlight updated!");
       await loadAllAdminData();
     });
   });

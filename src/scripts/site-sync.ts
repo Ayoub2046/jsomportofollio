@@ -4,6 +4,9 @@ import {
   submitLeadRest,
 } from "../lib/supabase-rest";
 import { hashSiteData, type FullSiteData } from "../utils/data";
+import { resolveHighlightLink } from "../utils/highlights";
+import { withRequiredNavItems } from "../utils/nav";
+import { resolveSiteHref } from "../utils/routes";
 import { refreshImageAnimations } from "./animations";
 
 function escapeHtml(str: string): string {
@@ -59,15 +62,15 @@ function applyLiveData(data: FullSiteData) {
 
   const navList = document.querySelector("[data-site-nav-list]");
   if (navList && Array.isArray(settings.nav_items)) {
-    navList.innerHTML = settings.nav_items
+    navList.innerHTML = withRequiredNavItems(settings.nav_items)
       .map(
         (item) =>
-          `<li><a href="${escapeHtml(item.href)}" class="duration-300 font-medium ease-linear hover:text-primary py-3">${escapeHtml(item.text)}</a></li>`
+          `<li><a href="${escapeHtml(resolveSiteHref(item.href))}" class="duration-300 font-medium ease-linear hover:text-primary py-3">${escapeHtml(item.text)}</a></li>`
       )
       .join("");
   }
   const navCta = document.querySelector<HTMLAnchorElement>("[data-nav-cta]");
-  if (navCta) navCta.href = settings.nav_cta_href;
+  if (navCta) navCta.href = resolveSiteHref(settings.nav_cta_href);
   setText("[data-nav-cta-text]", settings.nav_cta_text);
 
   setText("[data-hero-prefix]", hero.headline_prefix);
@@ -106,7 +109,7 @@ function applyLiveData(data: FullSiteData) {
     clientsList.innerHTML = brands
       .map(
         (b, idx) =>
-          `<a href="${escapeHtml(b.website_url || "#")}" aria-label="${escapeHtml(b.name)}" ${b.website_url?.startsWith("http") ? 'target="_blank" rel="noopener noreferrer"' : ""} data-animate-image data-animate-delay="${idx * 60}" class="img-reveal flex items-center justify-center p-4 sm:p-6 rounded-xl bg-box-bg border border-box-border shadow-sm shadow-box-shadow hover:-translate-y-1 transition duration-300"><img src="${escapeHtml(b.logo_url)}" width="160" height="60" loading="lazy" decoding="async" alt="${escapeHtml(b.name)}" class="max-h-10 sm:max-h-12 w-auto max-w-full object-contain ease-linear duration-300" /></a>`
+          `<a href="${escapeHtml(b.website_url || "#")}" aria-label="${escapeHtml(b.name)}" data-animate-image data-animate-delay="${idx * 60}" class="img-reveal flex min-h-[5.5rem] items-center justify-center rounded-2xl border border-box-border bg-body/60 p-4 shadow-sm shadow-box-shadow hover:-translate-y-1 hover:border-primary/50 transition duration-300"><img src="${escapeHtml(b.logo_url)}" width="160" height="60" loading="lazy" decoding="async" alt="${escapeHtml(b.name)}" class="max-h-12 w-auto max-w-full object-contain ease-linear duration-300" /></a>`
       )
       .join("");
   }
@@ -193,8 +196,9 @@ function applyLiveData(data: FullSiteData) {
   const highlightsGrid = document.querySelector("[data-highlights-grid]");
   if (highlightsGrid && highlights.length > 0) {
     highlightsGrid.innerHTML = highlights
-      .map(
-        (h, idx) => `
+      .map((h, idx) => {
+        const viewDetailsUrl = resolveHighlightLink(h.link_url, settings.behance_url);
+        return `
       <article data-animate-image data-animate-delay="${idx * 60}" class="img-reveal p-5 sm:p-6 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow relative overflow-hidden flex flex-col group hover:-translate-y-1 transition duration-300">
         <div class="relative rounded-2xl overflow-hidden bg-[#eef0f4] dark:bg-[#130c2d] aspect-[4/3] border border-box-border">
           <img src="${escapeHtml(h.image_url || "/images/image1.webp")}" width="720" height="540" sizes="(max-width: 639px) 90vw, (max-width: 1023px) 45vw, 30vw" alt="${escapeHtml(h.title)} - ${escapeHtml(h.category)} highlight" class="w-full h-full object-cover ease-linear duration-300 group-hover:scale-105" loading="lazy" decoding="async" />
@@ -202,14 +206,14 @@ function applyLiveData(data: FullSiteData) {
         <div class="mt-5 flex-1 flex flex-col relative">
           <p class="text-primary text-sm font-semibold">${escapeHtml(h.category)}</p>
           <h3 class="mt-2 text-lg md:text-xl font-semibold text-heading-2">${escapeHtml(h.title)}</h3>
-          <a href="${escapeHtml(h.link_url || "#")}" ${h.link_url?.startsWith("http") ? 'target="_blank" rel="noopener noreferrer"' : ""} class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+          <a href="${escapeHtml(viewDetailsUrl)}" class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
             <span>View Details</span>
             <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12h15m0 0l-6.75-6.75M19.5 12l-6.75 6.75" /></svg>
           </a>
         </div>
         <span class="absolute w-32 aspect-square -bottom-16 -right-16 bg-primary/10 rounded-full pointer-events-none"></span>
-      </article>`
-      )
+      </article>`;
+      })
       .join("");
   }
 
@@ -250,7 +254,7 @@ function applyLiveData(data: FullSiteData) {
   setText("[data-cta-description]", cta.description);
   setText("[data-cta-button-text]", cta.button_text);
   const ctaLink = document.querySelector<HTMLAnchorElement>("[data-cta-action]");
-  if (ctaLink) ctaLink.href = cta.button_link || "#contact";
+  if (ctaLink) ctaLink.href = resolveSiteHref(cta.button_link || "#contact");
 
   setText("[data-footer-description]", footer.description);
   setText("[data-footer-copyright]", footer.copyright_text);
@@ -278,7 +282,7 @@ function applyLiveData(data: FullSiteData) {
           `<nav aria-label="${escapeHtml(g.title)}" class="space-y-6"><h2 class="capitalize font-semibold text-heading-1 text-xl">${escapeHtml(g.title)}</h2><ul class="space-y-3 font-medium md:text-lg text-heading-3">${g.items
             .map(
               (item) =>
-                `<li><a href="${escapeHtml(item.itemLink)}" class="transition hover:text-primary">${escapeHtml(item.itemText)}</a></li>`
+                `<li><a href="${escapeHtml(resolveSiteHref(item.itemLink))}" class="transition hover:text-primary">${escapeHtml(item.itemText)}</a></li>`
             )
             .join("")}</ul></nav>`
       )

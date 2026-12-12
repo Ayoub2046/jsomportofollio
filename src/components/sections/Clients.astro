@@ -11,19 +11,26 @@ const { siteData = DEFAULT_SITE_DATA } = Astro.props;
 const { settings, brands } = siteData;
 ---
 
-<section id="clients">
-    <Container className="space-y-8 md:space-y-10">
-        <div class="text-center max-w-3xl mx-auto">
+<section id="clients" class="relative">
+    <Container className="space-y-8">
+        <div class="max-w-3xl mx-auto text-center">
+            <p class="text-primary text-sm font-semibold uppercase tracking-wider mb-3">Clients</p>
             <Title>
                 <span data-clients-title>{settings.brands_title}</span>
             </Title>
         </div>
-        <div data-clients-list class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-5">
-            {brands.map((client, idx) => (
-                <a href={client.website_url || "#"} aria-label={client.name} target={client.website_url?.startsWith("http") ? "_blank" : undefined} rel={client.website_url?.startsWith("http") ? "noopener noreferrer" : undefined} data-animate-image data-animate-delay={String(idx * 60)} class="img-reveal flex items-center justify-center p-4 sm:p-6 rounded-xl bg-box-bg border border-box-border shadow-sm shadow-box-shadow hover:-translate-y-1 transition duration-300">
-                    <img src={client.logo_url} width="160" height="60" loading="lazy" decoding="async" alt={client.name} class="max-h-10 sm:max-h-12 w-auto max-w-full object-contain ease-linear duration-300" />
-                </a>
-            ))}
+
+        <div class="rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow p-4 sm:p-5">
+            <div
+                data-clients-list
+                class="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3 sm:gap-4"
+            >
+                {brands.map((client, idx) => (
+                    <a href={client.website_url || "#"} aria-label={client.name} data-animate-image data-animate-delay={String(idx * 60)} class="img-reveal flex min-h-[5.5rem] items-center justify-center rounded-2xl border border-box-border bg-body/60 p-4 shadow-sm shadow-box-shadow hover:-translate-y-1 hover:border-primary/50 transition duration-300">
+                        <img src={client.logo_url} width="160" height="60" loading="lazy" decoding="async" alt={client.name} class="max-h-12 w-auto max-w-full object-contain ease-linear duration-300" />
+                    </a>
+                ))}
+            </div>
         </div>
     </Container>
 </section>

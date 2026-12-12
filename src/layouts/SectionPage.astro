@@ -1,0 +1,50 @@
+---
+import Layout from "./Layout.astro";
+import Hero from "../components/sections/Hero.astro";
+import Clients from "../components/sections/Clients.astro";
+import Services from "../components/sections/Services.astro";
+import Projects from "../components/sections/Projects.astro";
+import Highlights from "../components/sections/Highlights.astro";
+import AboutUs from "../components/sections/AboutUs.astro";
+import Features from "../components/sections/Features.astro";
+import CTA from "../components/sections/CTA.astro";
+import { fetchFullSiteData } from "../lib/supabase";
+import { hashSiteData } from "../utils/data";
+
+export interface Props {
+  title?: string;
+  section:
+    | "hero"
+    | "home"
+    | "clients"
+    | "services"
+    | "projects"
+    | "highlights"
+    | "about"
+    | "features"
+    | "cta";
+}
+
+const { title, section } = Astro.props;
+
+const siteData = await fetchFullSiteData();
+const siteHash = hashSiteData(siteData);
+---
+
+<Layout title={title || siteData.settings.site_title} siteData={siteData}>
+  <main data-site-hash={siteHash} class={`flex flex-col gap-y-16 md:gap-y-24 pb-20 min-h-screen overflow-hidden ${section === "hero" || section === "home" ? "" : "pt-32"}`}>
+    {(section === "hero" || section === "home") && <Hero siteData={siteData} />}
+    {(section === "home" || section === "clients") && <Clients siteData={siteData} />}
+    {section === "services" && <Services siteData={siteData} />}
+    {section === "projects" && <Projects siteData={siteData} />}
+    {section === "highlights" && <Highlights siteData={siteData} />}
+    {section === "about" && <AboutUs siteData={siteData} />}
+    {(section === "home" || section === "features") && <Features siteData={siteData} />}
+    {(section === "home" || section === "cta") && <CTA siteData={siteData} />}
+  </main>
+</Layout>
+
+<script>
+  import "../scripts/site-sync";
+  import "../scripts/animations";
+</script>

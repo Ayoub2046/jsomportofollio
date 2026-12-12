@@ -44,6 +44,7 @@ function applyLiveData(data: FullSiteData) {
     brands,
     services,
     projects,
+    highlights,
     about,
     aboutCards,
     features,
@@ -95,6 +96,17 @@ function applyLiveData(data: FullSiteData) {
       .map(
         (b, idx) =>
           `<a href="${escapeHtml(b.website_url || "#")}" aria-label="${escapeHtml(b.name)}" ${b.website_url?.startsWith("http") ? 'target="_blank" rel="noopener noreferrer"' : ""} data-animate-image data-animate-delay="${idx * 60}" class="img-reveal p-4 sm:p-5 rounded-xl bg-box-bg border border-box-border group shadow-sm shadow-box-shadow hover:-translate-y-1 transition duration-300"><img src="${escapeHtml(b.logo_url)}" width="160" height="160" loading="lazy" decoding="async" alt="${escapeHtml(b.name)}" class="h-7 sm:h-10 w-auto ease-linear duration-300 grayscale group-hover:!grayscale-0 group-hover:scale-105" /></a>`
+      )
+      .join("");
+  }
+
+  setText("[data-clients-title]", settings.brands_title);
+  const clientsList = document.querySelector("[data-clients-list]");
+  if (clientsList && brands.length > 0) {
+    clientsList.innerHTML = brands
+      .map(
+        (b, idx) =>
+          `<a href="${escapeHtml(b.website_url || "#")}" aria-label="${escapeHtml(b.name)}" ${b.website_url?.startsWith("http") ? 'target="_blank" rel="noopener noreferrer"' : ""} data-animate-image data-animate-delay="${idx * 60}" class="img-reveal flex items-center justify-center p-4 sm:p-6 rounded-xl bg-box-bg border border-box-border shadow-sm shadow-box-shadow hover:-translate-y-1 transition duration-300"><img src="${escapeHtml(b.logo_url)}" width="160" height="60" loading="lazy" decoding="async" alt="${escapeHtml(b.name)}" class="max-h-10 sm:max-h-12 w-auto max-w-full object-contain ease-linear duration-300" /></a>`
       )
       .join("");
   }
@@ -169,6 +181,31 @@ function applyLiveData(data: FullSiteData) {
                 : ""
             }
           </div>
+        </div>
+        <span class="absolute w-32 aspect-square -bottom-16 -right-16 bg-primary/10 rounded-full pointer-events-none"></span>
+      </article>`
+      )
+      .join("");
+  }
+
+  setText("[data-highlights-title]", settings.highlights_title);
+  setText("[data-highlights-subtitle]", settings.highlights_subtitle);
+  const highlightsGrid = document.querySelector("[data-highlights-grid]");
+  if (highlightsGrid && highlights.length > 0) {
+    highlightsGrid.innerHTML = highlights
+      .map(
+        (h, idx) => `
+      <article data-animate-image data-animate-delay="${idx * 60}" class="img-reveal p-5 sm:p-6 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow relative overflow-hidden flex flex-col group hover:-translate-y-1 transition duration-300">
+        <div class="relative rounded-2xl overflow-hidden bg-[#eef0f4] dark:bg-[#130c2d] aspect-[4/3] border border-box-border">
+          <img src="${escapeHtml(h.image_url || "/images/image1.webp")}" width="720" height="540" sizes="(max-width: 639px) 90vw, (max-width: 1023px) 45vw, 30vw" alt="${escapeHtml(h.title)} - ${escapeHtml(h.category)} highlight" class="w-full h-full object-cover ease-linear duration-300 group-hover:scale-105" loading="lazy" decoding="async" />
+        </div>
+        <div class="mt-5 flex-1 flex flex-col relative">
+          <p class="text-primary text-sm font-semibold">${escapeHtml(h.category)}</p>
+          <h3 class="mt-2 text-lg md:text-xl font-semibold text-heading-2">${escapeHtml(h.title)}</h3>
+          <a href="${escapeHtml(h.link_url || "#")}" ${h.link_url?.startsWith("http") ? 'target="_blank" rel="noopener noreferrer"' : ""} class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+            <span>View Details</span>
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12h15m0 0l-6.75-6.75M19.5 12l-6.75 6.75" /></svg>
+          </a>
         </div>
         <span class="absolute w-32 aspect-square -bottom-16 -right-16 bg-primary/10 rounded-full pointer-events-none"></span>
       </article>`

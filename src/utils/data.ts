@@ -17,6 +17,8 @@ export interface SiteSettings {
   services_subtitle: string;
   projects_title: string;
   projects_subtitle: string;
+  highlights_title: string;
+  highlights_subtitle: string;
   contact_email: string;
 }
 
@@ -44,6 +46,16 @@ export interface BrandItem {
   name: string;
   logo_url: string;
   website_url: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface HighlightItem {
+  id: string;
+  title: string;
+  category: string;
+  image_url: string;
+  link_url: string;
   sort_order: number;
   is_active: boolean;
 }
@@ -149,6 +161,7 @@ export interface FullSiteData {
   brands: BrandItem[];
   services: ServiceItem[];
   projects: ProjectItem[];
+  highlights: HighlightItem[];
   about: AboutSection;
   aboutCards: AboutCardItem[];
   features: FeaturesSection;
@@ -167,8 +180,10 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       "Jsomtech - Digital Solutions, Web Development & Marketing Agency",
     nav_items: [
       { text: "Home", href: "#" },
+      { text: "Clients", href: "#clients" },
       { text: "Services", href: "#services" },
       { text: "Projects", href: "#projects" },
+      { text: "Highlights", href: "#highlights" },
       { text: "About us", href: "#about-us" },
       { text: "Features", href: "#features" },
     ],
@@ -181,6 +196,8 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
     projects_title: "Our Featured Projects",
     projects_subtitle:
       "Explore selected platforms, websites, and digital products crafted by Jsomtech.",
+    highlights_title: "Highlights",
+    highlights_subtitle: "Our Latest Projects",
     contact_email: "contact@jsomtech.com",
   },
   hero: {
@@ -305,6 +322,89 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       tags: ["SEO", "Performance", "UI/UX"],
       is_featured: true,
       sort_order: 3,
+      is_active: true,
+    },
+  ],
+  highlights: [
+    {
+      id: "hl-1",
+      title: "Digital Brand Identity Refresh",
+      category: "Branding Identity",
+      image_url: "/images/image1.webp",
+      link_url: "#",
+      sort_order: 1,
+      is_active: true,
+    },
+    {
+      id: "hl-2",
+      title: "Annual Conference & Expo Branding",
+      category: "Event Branding",
+      image_url: "/images/dev-with-c.webp",
+      link_url: "#",
+      sort_order: 2,
+      is_active: true,
+    },
+    {
+      id: "hl-3",
+      title: "Social Media Growth Campaign",
+      category: "SMM",
+      image_url: "/images/dev-with-c-1.webp",
+      link_url: "#",
+      sort_order: 3,
+      is_active: true,
+    },
+    {
+      id: "hl-4",
+      title: "School Management Platform",
+      category: "Web Development",
+      image_url: "/images/image1.webp",
+      link_url: "#",
+      sort_order: 4,
+      is_active: true,
+    },
+    {
+      id: "hl-5",
+      title: "E-Commerce Storefront Redesign",
+      category: "Web Development",
+      image_url: "/images/dev-with-c.webp",
+      link_url: "#",
+      sort_order: 5,
+      is_active: true,
+    },
+    {
+      id: "hl-6",
+      title: "Fintech Mobile App Design",
+      category: "UI/UX Design",
+      image_url: "/images/dev-with-c-1.webp",
+      link_url: "#",
+      sort_order: 6,
+      is_active: true,
+    },
+    {
+      id: "hl-7",
+      title: "Restaurant Brand Launch",
+      category: "Branding Identity",
+      image_url: "/images/image1.webp",
+      link_url: "#",
+      sort_order: 7,
+      is_active: true,
+    },
+    {
+      id: "hl-8",
+      title: "Product Launch Event",
+      category: "Event Branding",
+      image_url: "/images/dev-with-c.webp",
+      link_url: "#",
+      sort_order: 8,
+      is_active: true,
+    },
+    {
+      id: "hl-9",
+      title: "Content Marketing Series",
+      category: "SMM",
+      image_url: "/images/dev-with-c-1.webp",
+      link_url: "#",
+      sort_order: 9,
       is_active: true,
     },
   ],

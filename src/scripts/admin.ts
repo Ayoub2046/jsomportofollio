@@ -38,8 +38,8 @@ const TAB_META: Record<TabId, { title: string; subtitle: string }> = {
     subtitle: "Customize the main hero banner, email capture copy, and key metrics.",
   },
   brands: {
-    title: "Trusted Brands",
-    subtitle: "Manage partner logos displayed in the trusted companies strip.",
+    title: "Clients",
+    subtitle: "Manage client logos displayed in the Clients section.",
   },
   services: {
     title: "Services",
@@ -383,7 +383,7 @@ function renderOverview() {
 
       <button data-jump-tab="brands" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/50 transition cursor-pointer group">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Trusted Brands</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Clients</span>
           <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21" /></svg>
           </span>
@@ -630,13 +630,13 @@ function renderSettings() {
         <div class="${cardHeaderCls}">
           <div>
             <h3 class="text-lg font-bold text-heading-1">Section Titles & Subtitles</h3>
-            <p class="text-xs text-heading-3 mt-0.5">Headings for Brands, Services, and Projects sections.</p>
+            <p class="text-xs text-heading-3 mt-0.5">Headings for Clients, Services, and Projects sections.</p>
           </div>
           <button type="submit" class="${btnPrimary}">Save All Settings</button>
         </div>
         <div class="grid sm:grid-cols-2 gap-4">
           <div class="sm:col-span-2">
-            <label class="${labelCls}">Brands Section Title</label>
+            <label class="${labelCls}">Clients Section Title</label>
             <input name="brands_title" value="${esc(s.brands_title)}" class="${inputCls}" />
           </div>
           <div>
@@ -877,11 +877,11 @@ function renderBrands() {
 
     <div class="${cardCls}">
       <div class="${cardHeaderCls}">
-        <h3 class="text-lg font-bold text-heading-1">Add Trusted Brand</h3>
+        <h3 class="text-lg font-bold text-heading-1">Add Client</h3>
       </div>
       <form id="add-brand-form" class="grid sm:grid-cols-12 gap-4 items-end">
         <div class="sm:col-span-3">
-          <label class="${labelCls}">Brand Name</label>
+          <label class="${labelCls}">Client Name</label>
           <input name="name" required class="${inputCls}" placeholder="Acme Corp" />
         </div>
         <div class="sm:col-span-4">
@@ -905,7 +905,7 @@ function renderBrands() {
 
     <div class="${cardCls}">
       <div class="${cardHeaderCls}">
-        <h3 class="text-lg font-bold text-heading-1">Partner Logos (${state.brands.length})</h3>
+        <h3 class="text-lg font-bold text-heading-1">Client Logos (${state.brands.length})</h3>
       </div>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         ${state.brands
@@ -952,7 +952,7 @@ function renderBrands() {
       sort_order: state.brands.length + 1,
     });
     if (error) return showToast(error.message, true);
-    showToast("Brand added!");
+    showToast("Client added!");
     await loadAllAdminData();
   });
 
@@ -972,7 +972,7 @@ function renderBrands() {
         })
         .eq("id", form.dataset.editBrand!);
       if (error) return showToast(error.message, true);
-      showToast("Brand updated!");
+      showToast("Client updated!");
       await loadAllAdminData();
     });
   });

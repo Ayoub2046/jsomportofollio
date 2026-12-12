@@ -35,6 +35,10 @@ create table if not exists public.site_settings (
   updated_at timestamptz not null default now()
 );
 
+-- Added for Clients + Highlights sections (safe re-run on existing databases)
+alter table public.site_settings add column if not exists highlights_title text not null default 'Highlights';
+alter table public.site_settings add column if not exists highlights_subtitle text not null default 'Our Latest Projects';
+
 -- -----------------------------------------------------------------------------
 -- 2. HERO SECTION
 -- -----------------------------------------------------------------------------
@@ -101,6 +105,20 @@ create table if not exists public.projects (
   github_url text not null default '',
   tags text[] not null default '{}',
   is_featured boolean not null default true,
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- -----------------------------------------------------------------------------
+-- 6b. HIGHLIGHTS (Featured work showcase — recent.so/highlights style)
+-- -----------------------------------------------------------------------------
+create table if not exists public.highlights (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  category text not null default 'Branding Identity',
+  image_url text not null default '/images/image1.webp',
+  link_url text not null default '',
   sort_order integer not null default 0,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
@@ -238,6 +256,7 @@ alter table public.stats enable row level security;
 alter table public.brands enable row level security;
 alter table public.services enable row level security;
 alter table public.projects enable row level security;
+alter table public.highlights enable row level security;
 alter table public.about_section enable row level security;
 alter table public.about_cards enable row level security;
 alter table public.features_section enable row level security;
@@ -252,7 +271,7 @@ declare
   tbl text;
   content_tables text[] := array[
     'site_settings', 'hero_section', 'stats', 'brands', 'services',
-    'projects', 'about_section', 'about_cards', 'features_section',
+    'projects', 'highlights', 'about_section', 'about_cards', 'features_section',
     'feature_items', 'cta_section', 'footer_section'
   ];
 begin
@@ -294,6 +313,7 @@ grant select on
   public.brands,
   public.services,
   public.projects,
+  public.highlights,
   public.about_section,
   public.about_cards,
   public.features_section,
@@ -311,6 +331,7 @@ grant select, insert, update, delete on
   public.brands,
   public.services,
   public.projects,
+  public.highlights,
   public.about_section,
   public.about_cards,
   public.features_section,
@@ -465,6 +486,21 @@ select * from (values
   )
 ) as v(title, category, description, image_url, live_url, github_url, tags, is_featured, sort_order)
 where not exists (select 1 from public.projects);
+
+-- Seed Highlights if empty
+insert into public.highlights (title, category, image_url, link_url, sort_order)
+select * from (values
+  ('Digital Brand Identity Refresh', 'Branding Identity', '/images/image1.webp', '#', 1),
+  ('Annual Conference & Expo Branding', 'Event Branding', '/images/dev-with-c.webp', '#', 2),
+  ('Social Media Growth Campaign', 'SMM', '/images/dev-with-c-1.webp', '#', 3),
+  ('School Management Platform', 'Web Development', '/images/image1.webp', '#', 4),
+  ('E-Commerce Storefront Redesign', 'Web Development', '/images/dev-with-c.webp', '#', 5),
+  ('Fintech Mobile App Design', 'UI/UX Design', '/images/dev-with-c-1.webp', '#', 6),
+  ('Restaurant Brand Launch', 'Branding Identity', '/images/image1.webp', '#', 7),
+  ('Product Launch Event', 'Event Branding', '/images/dev-with-c.webp', '#', 8),
+  ('Content Marketing Series', 'SMM', '/images/dev-with-c-1.webp', '#', 9)
+) as v(title, category, image_url, link_url, sort_order)
+where not exists (select 1 from public.highlights);
 
 -- Seed About Cards if empty
 insert into public.about_cards (title, description, icon_svg, sort_order)

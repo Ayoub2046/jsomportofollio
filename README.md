@@ -5,6 +5,8 @@ A modern agency and portfolio landing page built with **Astro**, **Tailwind CSS*
 ## Features
 - **Preserved Clean Layout** updated exclusively with the Jsomtech brand palette (`#6027ff`, `#130c2d`, `#000000`, `#eef0f4`) and logo.
 - **Projects Portfolio Section** with category filtering, tech tags, live demo & GitHub links.
+- **Clients Section** showing client logo images (reuses `brands` logos; title editable via `brands_title`).
+- **Highlights Section** featured-work grid (image, category, title, View Details link) styled after [recent.so/highlights](https://recent.so/highlights/), backed by a `highlights` table.
 - **Full Supabase Backend** (`supabase/schema.sql`) covering all sections, media uploads via Supabase Storage (`site-assets`), and visitor lead capture.
 - **Admin Dashboard (`/admin`)** protected by Supabase Auth to edit every section, manage services, projects, brands, stats, features, CTA, footer, and view incoming leads.
 

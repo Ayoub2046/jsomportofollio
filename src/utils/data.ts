@@ -19,6 +19,8 @@ export interface SiteSettings {
   projects_subtitle: string;
   highlights_title: string;
   highlights_subtitle: string;
+  testimonials_title: string;
+  testimonials_subtitle: string;
   /** Optional Behance profile/portfolio URL used for Highlights "View Details" fallback. */
   behance_url: string;
   contact_email: string;
@@ -58,6 +60,18 @@ export interface HighlightItem {
   category: string;
   image_url: string;
   link_url: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface TestimonialItem {
+  id: string;
+  client_name: string;
+  client_role: string;
+  quote: string;
+  rating: number;
+  service_tag: string;
+  avatar_url: string;
   sort_order: number;
   is_active: boolean;
 }
@@ -164,6 +178,7 @@ export interface FullSiteData {
   services: ServiceItem[];
   projects: ProjectItem[];
   highlights: HighlightItem[];
+  testimonials: TestimonialItem[];
   about: AboutSection;
   aboutCards: AboutCardItem[];
   features: FeaturesSection;
@@ -188,6 +203,7 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       { text: "Services", href: "/services" },
       { text: "Projects", href: "/projects" },
       { text: "Highlights", href: "/highlights" },
+      { text: "Testimonials", href: "/testimonials" },
       { text: "About us", href: "/about-us" },
       { text: "Features", href: "/features" },
     ],
@@ -202,6 +218,9 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       "Explore selected platforms, websites, and digital products crafted by Jsomtech.",
     highlights_title: "Highlights",
     highlights_subtitle: "Our Latest Projects",
+    testimonials_title: "What Our Clients Say",
+    testimonials_subtitle:
+      "Real feedback from founders, brands, and growing teams who partnered with Jsomtech.",
     behance_url: "",
     contact_email: DEFAULT_CONTACT_EMAIL,
   },
@@ -410,6 +429,44 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       image_url: "/images/dev-with-c-1.webp",
       link_url: "#",
       sort_order: 9,
+      is_active: true,
+    },
+  ],
+  testimonials: [
+    {
+      id: "test-1",
+      client_name: "Amina Warsame",
+      client_role: "Founder, HornMart Digital",
+      quote:
+        "Jsomtech rebuilt our entire online storefront and checkout experience. Page load speed improved dramatically and our monthly online orders doubled within six weeks.",
+      rating: 5,
+      service_tag: "Web & App Development",
+      avatar_url: "",
+      sort_order: 1,
+      is_active: true,
+    },
+    {
+      id: "test-2",
+      client_name: "Khalid Hassan",
+      client_role: "Managing Director, EduBridge Academy",
+      quote:
+        "From brand identity to our custom student portal and admin dashboard, the Jsomtech team delivered clean engineering, clear communication, and zero downtime.",
+      rating: 5,
+      service_tag: "Cloud & Backend Systems",
+      avatar_url: "",
+      sort_order: 2,
+      is_active: true,
+    },
+    {
+      id: "test-3",
+      client_name: "Sofia Lindqvist",
+      client_role: "Head of Growth, NordPulse Media",
+      quote:
+        "Their SEO architecture and social media campaigns brought consistent, high-intent leads every week. They feel like a dedicated in-house product and growth team.",
+      rating: 5,
+      service_tag: "SEO & Growth Strategy",
+      avatar_url: "",
+      sort_order: 3,
       is_active: true,
     },
   ],

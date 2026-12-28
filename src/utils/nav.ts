@@ -4,6 +4,7 @@ import { resolveSiteHref } from "./routes";
 export const REQUIRED_SECTION_NAV_ITEMS: NavItem[] = [
   { text: "Clients", href: "/clients" },
   { text: "Highlights", href: "/highlights" },
+  { text: "Testimonials", href: "/testimonials" },
 ];
 
 function hasNavItem(items: NavItem[], required: NavItem): boolean {

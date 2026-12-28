@@ -5,6 +5,7 @@ import Clients from "../components/sections/Clients.astro";
 import Services from "../components/sections/Services.astro";
 import Projects from "../components/sections/Projects.astro";
 import Highlights from "../components/sections/Highlights.astro";
+import Testimonials from "../components/sections/Testimonials.astro";
 import AboutUs from "../components/sections/AboutUs.astro";
 import Features from "../components/sections/Features.astro";
 import CTA from "../components/sections/CTA.astro";
@@ -20,6 +21,7 @@ export interface Props {
     | "services"
     | "projects"
     | "highlights"
+    | "testimonials"
     | "about"
     | "features"
     | "cta";
@@ -40,6 +42,7 @@ const siteHash = hashSiteData(siteData);
     {section === "highlights" && <Highlights siteData={siteData} />}
     {section === "about" && <AboutUs siteData={siteData} />}
     {(section === "home" || section === "features") && <Features siteData={siteData} />}
+    {(section === "home" || section === "testimonials") && <Testimonials siteData={siteData} />}
     {(section === "home" || section === "cta") && <CTA siteData={siteData} />}
   </main>
 </Layout>

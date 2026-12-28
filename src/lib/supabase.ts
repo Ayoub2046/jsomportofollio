@@ -46,6 +46,7 @@ export async function fetchFullSiteData(): Promise<FullSiteData> {
       servicesRes,
       projectsRes,
       highlightsRes,
+      testimonialsRes,
       aboutRes,
       aboutCardsRes,
       featuresRes,
@@ -77,6 +78,11 @@ export async function fetchFullSiteData(): Promise<FullSiteData> {
         .order("sort_order", { ascending: true }),
       supabase
         .from("highlights")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("testimonials")
         .select("*")
         .eq("is_active", true)
         .order("sort_order", { ascending: true }),
@@ -123,6 +129,10 @@ export async function fetchFullSiteData(): Promise<FullSiteData> {
         highlightsRes.data && highlightsRes.data.length > 0
           ? highlightsRes.data
           : DEFAULT_SITE_DATA.highlights,
+      testimonials:
+        testimonialsRes.data && testimonialsRes.data.length > 0
+          ? testimonialsRes.data
+          : DEFAULT_SITE_DATA.testimonials,
       about: aboutRes.data
         ? { ...DEFAULT_SITE_DATA.about, ...aboutRes.data }
         : DEFAULT_SITE_DATA.about,

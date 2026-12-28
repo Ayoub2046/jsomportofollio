@@ -37,10 +37,12 @@ create table if not exists public.site_settings (
   updated_at timestamptz not null default now()
 );
 
--- Added for Clients + Highlights sections & default receiving email (safe re-run on existing databases)
+-- Added for Clients + Highlights + Testimonials sections & default receiving email (safe re-run on existing databases)
 alter table public.site_settings add column if not exists highlights_title text not null default 'Highlights';
 alter table public.site_settings add column if not exists highlights_subtitle text not null default 'Our Latest Projects';
 alter table public.site_settings add column if not exists behance_url text not null default '';
+alter table public.site_settings add column if not exists testimonials_title text not null default 'What Our Clients Say';
+alter table public.site_settings add column if not exists testimonials_subtitle text not null default 'Real feedback from founders, brands, and growing teams who partnered with Jsomtech.';
 alter table public.site_settings alter column contact_email set default 'info@jsomtech.com';
 update public.site_settings set contact_email = 'info@jsomtech.com' where id = 1 and (contact_email = 'contact@jsomtech.com' or btrim(contact_email) = '');
 
@@ -124,6 +126,22 @@ create table if not exists public.highlights (
   category text not null default 'Branding Identity',
   image_url text not null default '/images/image1.webp',
   link_url text not null default '',
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- -----------------------------------------------------------------------------
+-- 6c. TESTIMONIALS (Verified Client Reviews & Social Proof)
+-- -----------------------------------------------------------------------------
+create table if not exists public.testimonials (
+  id uuid primary key default gen_random_uuid(),
+  client_name text not null,
+  client_role text not null default '',
+  quote text not null,
+  rating integer not null default 5 check (rating >= 1 and rating <= 5),
+  service_tag text not null default 'Web Development',
+  avatar_url text not null default '',
   sort_order integer not null default 0,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
@@ -262,6 +280,7 @@ alter table public.brands enable row level security;
 alter table public.services enable row level security;
 alter table public.projects enable row level security;
 alter table public.highlights enable row level security;
+alter table public.testimonials enable row level security;
 alter table public.about_section enable row level security;
 alter table public.about_cards enable row level security;
 alter table public.features_section enable row level security;
@@ -276,7 +295,7 @@ declare
   tbl text;
   content_tables text[] := array[
     'site_settings', 'hero_section', 'stats', 'brands', 'services',
-    'projects', 'highlights', 'about_section', 'about_cards', 'features_section',
+    'projects', 'highlights', 'testimonials', 'about_section', 'about_cards', 'features_section',
     'feature_items', 'cta_section', 'footer_section'
   ];
 begin
@@ -319,6 +338,7 @@ grant select on
   public.services,
   public.projects,
   public.highlights,
+  public.testimonials,
   public.about_section,
   public.about_cards,
   public.features_section,
@@ -337,6 +357,7 @@ grant select, insert, update, delete on
   public.services,
   public.projects,
   public.highlights,
+  public.testimonials,
   public.about_section,
   public.about_cards,
   public.features_section,
@@ -534,3 +555,36 @@ select * from (values
   ('SEO & Content Optimization', 4)
 ) as v(text, sort_order)
 where not exists (select 1 from public.feature_items);
+
+-- Seed Testimonials if empty
+insert into public.testimonials (client_name, client_role, quote, rating, service_tag, avatar_url, sort_order)
+select * from (values
+  (
+    'Amina Warsame',
+    'Founder, HornMart Digital',
+    'Jsomtech rebuilt our entire online storefront and checkout experience. Page load speed improved dramatically and our monthly online orders doubled within six weeks.',
+    5,
+    'Web & App Development',
+    '',
+    1
+  ),
+  (
+    'Khalid Hassan',
+    'Managing Director, EduBridge Academy',
+    'From brand identity to our custom student portal and admin dashboard, the Jsomtech team delivered clean engineering, clear communication, and zero downtime.',
+    5,
+    'Cloud & Backend Systems',
+    '',
+    2
+  ),
+  (
+    'Sofia Lindqvist',
+    'Head of Growth, NordPulse Media',
+    'Their SEO architecture and social media campaigns brought consistent, high-intent leads every week. They feel like a dedicated in-house product and growth team.',
+    5,
+    'SEO & Growth Strategy',
+    '',
+    3
+  )
+) as v(client_name, client_role, quote, rating, service_tag, avatar_url, sort_order)
+where not exists (select 1 from public.testimonials);

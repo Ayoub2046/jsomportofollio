@@ -14,6 +14,7 @@ import {
   type ServiceItem,
   type SocialLink,
   type StatItem,
+  type TestimonialItem,
 } from "../utils/data";
 import { withRequiredNavItems } from "../utils/nav";
 
@@ -25,6 +26,7 @@ type TabId =
   | "services"
   | "projects"
   | "highlights"
+  | "testimonials"
   | "about"
   | "features"
   | "cta_footer";
@@ -58,6 +60,10 @@ const TAB_META: Record<TabId, { title: string; subtitle: string }> = {
     title: "Highlights",
     subtitle: "Manage highlight cards, images, categories, order, and Behance/View Details links.",
   },
+  testimonials: {
+    title: "Client Testimonials",
+    subtitle: "Add, edit, rate, or reorder verified client reviews and social proof.",
+  },
   about: {
     title: "About Us",
     subtitle: "Edit your company story, banner image, and Mission/Vision cards.",
@@ -83,6 +89,7 @@ let state: {
   services: ServiceItem[];
   projects: ProjectItem[];
   highlights: HighlightItem[];
+  testimonials: TestimonialItem[];
   about: typeof DEFAULT_SITE_DATA.about;
   aboutCards: AboutCardItem[];
   features: typeof DEFAULT_SITE_DATA.features;
@@ -168,7 +175,11 @@ function toggleMobileSidebar(open: boolean) {
 async function compressImageToWebp(file: File, folder: string): Promise<{ blob: Blob; ext: string }> {
   if (file.type === "image/svg+xml") return { blob: file, ext: "svg" };
   const maxWidth =
-    folder === "hero" ? 960 : folder === "brands" || folder === "branding" ? 240 : 840;
+    folder === "hero"
+      ? 960
+      : folder === "brands" || folder === "branding" || folder === "testimonials"
+        ? 240
+        : 840;
   try {
     const bitmap = await createImageBitmap(file);
     const scale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
@@ -224,6 +235,7 @@ async function loadAllAdminData() {
     servicesRes,
     projectsRes,
     highlightsRes,
+    testimonialsRes,
     aboutRes,
     aboutCardsRes,
     featuresRes,
@@ -239,6 +251,7 @@ async function loadAllAdminData() {
     supabase.from("services").select("*").order("sort_order", { ascending: true }),
     supabase.from("projects").select("*").order("sort_order", { ascending: true }),
     supabase.from("highlights").select("*").order("sort_order", { ascending: true }),
+    supabase.from("testimonials").select("*").order("sort_order", { ascending: true }),
     supabase.from("about_section").select("*").eq("id", 1).maybeSingle(),
     supabase.from("about_cards").select("*").order("sort_order", { ascending: true }),
     supabase.from("features_section").select("*").eq("id", 1).maybeSingle(),
@@ -258,6 +271,7 @@ async function loadAllAdminData() {
     services: servicesRes.data || [],
     projects: projectsRes.data || [],
     highlights: (highlightsRes.data as HighlightItem[]) || [],
+    testimonials: (testimonialsRes.data as TestimonialItem[]) || [],
     about: aboutRes.data || DEFAULT_SITE_DATA.about,
     aboutCards: aboutCardsRes.data || [],
     features: featuresRes.data || DEFAULT_SITE_DATA.features,
@@ -314,6 +328,9 @@ function renderActiveTab() {
       break;
     case "highlights":
       renderHighlights();
+      break;
+    case "testimonials":
+      renderTestimonials();
       break;
     case "about":
       renderAbout();
@@ -846,6 +863,14 @@ function renderSettings() {
             <label class="${labelCls}">Highlights Subtitle</label>
             <input name="highlights_subtitle" value="${esc(s.highlights_subtitle || "")}" class="${inputCls}" />
           </div>
+          <div>
+            <label class="${labelCls}">Testimonials Title</label>
+            <input name="testimonials_title" value="${esc(s.testimonials_title || "")}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Testimonials Subtitle</label>
+            <input name="testimonials_subtitle" value="${esc(s.testimonials_subtitle || "")}" class="${inputCls}" />
+          </div>
           <div class="sm:col-span-2">
             <label class="${labelCls}">Behance Profile / Portfolio URL</label>
             <input name="behance_url" value="${esc(s.behance_url || "")}" class="${inputCls}" placeholder="https://www.behance.net/your-account" />
@@ -887,6 +912,8 @@ function renderSettings() {
       projects_subtitle: String(fd.get("projects_subtitle") || ""),
       highlights_title: String(fd.get("highlights_title") || ""),
       highlights_subtitle: String(fd.get("highlights_subtitle") || ""),
+      testimonials_title: String(fd.get("testimonials_title") || ""),
+      testimonials_subtitle: String(fd.get("testimonials_subtitle") || ""),
       behance_url: String(fd.get("behance_url") || ""),
       updated_at: new Date().toISOString(),
     };
@@ -1617,6 +1644,234 @@ function renderHighlights() {
         .eq("id", form.dataset.editHighlight!);
       if (error) return showToast(error.message, true);
       showToast("Highlight updated!");
+      await loadAllAdminData();
+    });
+  });
+}
+
+function renderTestimonials() {
+  const s = state.settings;
+  panel.innerHTML = `
+    ${sectionBanner(TAB_META.testimonials)}
+
+    <form id="testimonials-header-form" class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Testimonials Section Heading</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Shown above client reviews on the Home page and /testimonials.</p>
+        </div>
+        <button type="submit" class="${btnPrimary}">Save Heading</button>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="${labelCls}">Section Title</label>
+          <input name="testimonials_title" value="${esc(s.testimonials_title || "What Our Clients Say")}" class="${inputCls}" required />
+        </div>
+        <div>
+          <label class="${labelCls}">Section Subtitle</label>
+          <input name="testimonials_subtitle" value="${esc(s.testimonials_subtitle || "")}" class="${inputCls}" />
+        </div>
+      </div>
+    </form>
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Add New Client Testimonial</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Leave Avatar blank to automatically generate a branded initials badge.</p>
+        </div>
+      </div>
+      <form id="add-testimonial-form" class="space-y-4">
+        <div class="grid sm:grid-cols-4 gap-4">
+          <div>
+            <label class="${labelCls}">Client Name</label>
+            <input name="client_name" required class="${inputCls}" placeholder="Amina Warsame" />
+          </div>
+          <div>
+            <label class="${labelCls}">Role & Company</label>
+            <input name="client_role" class="${inputCls}" placeholder="Founder, HornMart Digital" />
+          </div>
+          <div>
+            <label class="${labelCls}">Service Tag</label>
+            <input name="service_tag" class="${inputCls}" value="Web & App Development" placeholder="Web Development" />
+          </div>
+          <div>
+            <label class="${labelCls}">Star Rating</label>
+            <select name="rating" class="${inputCls}">
+              <option value="5" selected>5 Stars (★★★★★)</option>
+              <option value="4">4 Stars (★★★★☆)</option>
+              <option value="3">3 Stars (★★★☆☆)</option>
+              <option value="2">2 Stars (★★☆☆☆)</option>
+              <option value="1">1 Star (★☆☆☆☆)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="${labelCls}">Client Quote / Feedback</label>
+          <textarea name="quote" rows="3" required class="${inputCls}" placeholder="What results or experience did this client love about working with Jsomtech?"></textarea>
+        </div>
+        <div class="grid sm:grid-cols-12 gap-4 items-end">
+          <div class="sm:col-span-6">
+            <label class="${labelCls}">Client Photo / Avatar URL (Optional)</label>
+            <div class="flex gap-2">
+              <input name="avatar_url" class="${inputCls}" placeholder="https://... or upload photo" />
+              <label class="${btnSecondary} shrink-0">
+                Upload <input type="file" accept="image/*" data-upload-target="avatar_url" data-upload-folder="testimonials" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="${labelCls}">Sort Order</label>
+            <input name="sort_order" type="number" value="${state.testimonials.length + 1}" class="${inputCls}" />
+          </div>
+          <div class="sm:col-span-4 flex items-center justify-between gap-3">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" name="is_active" checked class="accent-[#6027ff]" /> Visible
+            </label>
+            <button type="submit" class="${btnPrimary}">+ Add Review</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Published Testimonials (${state.testimonials.length})</h3>
+      </div>
+      ${
+        state.testimonials.length === 0
+          ? `<p class="text-sm text-heading-3 py-6 text-center">No testimonials in Supabase yet. Add your first client review above!</p>`
+          : `<div class="grid lg:grid-cols-2 gap-5">
+              ${state.testimonials
+                .map(
+                  (t) => `
+                <form data-edit-testimonial="${t.id}" class="p-5 rounded-2xl bg-body border border-box-border space-y-4">
+                  <div class="grid sm:grid-cols-12 gap-3 items-center">
+                    <div class="sm:col-span-6">
+                      <label class="${labelCls}">Client Name</label>
+                      <input name="client_name" value="${esc(t.client_name)}" class="${inputCls} font-semibold" required />
+                    </div>
+                    <div class="sm:col-span-6">
+                      <label class="${labelCls}">Role & Company</label>
+                      <input name="client_role" value="${esc(t.client_role)}" class="${inputCls}" />
+                    </div>
+                  </div>
+                  <div class="grid sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-6">
+                      <label class="${labelCls}">Service Tag</label>
+                      <input name="service_tag" value="${esc(t.service_tag)}" class="${inputCls}" />
+                    </div>
+                    <div class="sm:col-span-4">
+                      <label class="${labelCls}">Rating</label>
+                      <select name="rating" class="${inputCls}">
+                        ${[5, 4, 3, 2, 1]
+                          .map(
+                            (r) =>
+                              `<option value="${r}" ${Number(t.rating) === r ? "selected" : ""}>${r} Star${r > 1 ? "s" : ""}</option>`
+                          )
+                          .join("")}
+                      </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="${labelCls}">Order</label>
+                      <input name="sort_order" type="number" value="${t.sort_order}" class="${inputCls}" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="${labelCls}">Quote</label>
+                    <textarea name="quote" rows="3" class="${inputCls}" required>${esc(t.quote)}</textarea>
+                  </div>
+                  <div>
+                    <label class="${labelCls}">Avatar URL (Optional)</label>
+                    <div class="flex gap-2">
+                      <input name="avatar_url" value="${esc(t.avatar_url || "")}" class="${inputCls}" placeholder="Leave empty for initials badge" />
+                      <label class="${btnSecondary} shrink-0">
+                        Upload <input type="file" accept="image/*" data-upload-target="avatar_url" data-upload-folder="testimonials" class="hidden" />
+                      </label>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-box-border">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input type="checkbox" name="is_active" ${t.is_active ? "checked" : ""} class="accent-[#6027ff]" /> Active / Visible
+                    </label>
+                    <div class="flex gap-2">
+                      <button type="submit" class="${btnSecondary}">Save Changes</button>
+                      <button type="button" data-delete-row="testimonials:${t.id}" class="${btnDanger}">Delete</button>
+                    </div>
+                  </div>
+                </form>`
+                )
+                .join("")}
+            </div>`
+      }
+    </div>
+  `;
+
+  bindImageUploaders();
+  bindDeleteButtons();
+
+  document.getElementById("testimonials-header-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const fd = new FormData(e.target as HTMLFormElement);
+    const { error } = await supabase.from("site_settings").upsert({
+      ...state.settings,
+      id: 1,
+      nav_items: withRequiredNavItems(
+        Array.isArray(state.settings.nav_items) ? state.settings.nav_items : []
+      ),
+      testimonials_title: String(fd.get("testimonials_title") || "What Our Clients Say"),
+      testimonials_subtitle: String(fd.get("testimonials_subtitle") || ""),
+      updated_at: new Date().toISOString(),
+    });
+    if (error) return showToast(error.message, true);
+    showToast("Testimonials heading saved!");
+    await loadAllAdminData();
+  });
+
+  document.getElementById("add-testimonial-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const form = e.target as HTMLFormElement;
+    const fd = new FormData(form);
+    const { error } = await supabase.from("testimonials").insert({
+      client_name: String(fd.get("client_name") || "").trim(),
+      client_role: String(fd.get("client_role") || "").trim(),
+      quote: String(fd.get("quote") || "").trim(),
+      rating: Math.min(5, Math.max(1, Number(fd.get("rating") || 5))),
+      service_tag: String(fd.get("service_tag") || "").trim(),
+      avatar_url: String(fd.get("avatar_url") || "").trim(),
+      sort_order: Number(fd.get("sort_order") || 0),
+      is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
+    });
+    if (error) return showToast(error.message, true);
+    showToast("Client testimonial added!");
+    await loadAllAdminData();
+  });
+
+  panel.querySelectorAll<HTMLFormElement>("[data-edit-testimonial]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const supabase = getSupabaseClient();
+      if (!supabase) return;
+      const fd = new FormData(form);
+      const { error } = await supabase
+        .from("testimonials")
+        .update({
+          client_name: String(fd.get("client_name") || "").trim(),
+          client_role: String(fd.get("client_role") || "").trim(),
+          quote: String(fd.get("quote") || "").trim(),
+          rating: Math.min(5, Math.max(1, Number(fd.get("rating") || 5))),
+          service_tag: String(fd.get("service_tag") || "").trim(),
+          avatar_url: String(fd.get("avatar_url") || "").trim(),
+          sort_order: Number(fd.get("sort_order") || 0),
+          is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
+        })
+        .eq("id", form.dataset.editTestimonial!);
+      if (error) return showToast(error.message, true);
+      showToast("Testimonial updated!");
       await loadAllAdminData();
     });
   });

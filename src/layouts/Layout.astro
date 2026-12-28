@@ -31,6 +31,17 @@ const sameAsLinks = (siteData.footer.social_links || [])
   .map((s) => s.url)
   .filter((u) => u && u.startsWith("http"));
 
+const activeTestimonials = Array.isArray(siteData.testimonials) ? siteData.testimonials : [];
+const avgRatingValue =
+  activeTestimonials.length > 0
+    ? Number(
+        (
+          activeTestimonials.reduce((acc, t) => acc + (Number(t.rating) || 5), 0) /
+          activeTestimonials.length
+        ).toFixed(2)
+      )
+    : null;
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -49,6 +60,16 @@ const jsonLd = {
       description: siteData.settings.meta_description,
       email: siteData.settings.contact_email,
       ...(sameAsLinks.length > 0 ? { sameAs: sameAsLinks } : {}),
+      ...(avgRatingValue !== null
+        ? {
+            aggregateRating: {
+              "@type": "AggregateRating",
+              ratingValue: avgRatingValue,
+              bestRating: 5,
+              ratingCount: activeTestimonials.length,
+            },
+          }
+        : {}),
     },
     {
       "@type": "WebSite",

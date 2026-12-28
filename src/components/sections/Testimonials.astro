@@ -1,0 +1,126 @@
+---
+import Container from "../shared/Container.astro";
+import Paragraph from "../shared/Paragraph.astro";
+import Title from "../shared/Title.astro";
+import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+
+export interface Props {
+  siteData?: FullSiteData;
+}
+
+const { siteData = DEFAULT_SITE_DATA } = Astro.props;
+const { settings, testimonials } = siteData;
+
+const avgRating =
+  testimonials.length > 0
+    ? (
+        testimonials.reduce((sum, item) => sum + (Number(item.rating) || 5), 0) /
+        testimonials.length
+      ).toFixed(1)
+    : "5.0";
+
+function getInitials(name: string): string {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || "")
+      .join("") || "JT"
+  );
+}
+---
+
+<section id="testimonials" class="relative">
+  <Container className="space-y-10 md:space-y-12">
+    <div class="text-center max-w-3xl mx-auto space-y-4">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-box-bg border border-box-border shadow-sm text-xs font-semibold text-heading-2">
+        <span class="flex items-center text-amber-400" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
+            <path fill-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clip-rule="evenodd" />
+          </svg>
+        </span>
+        <span data-testimonials-avg>{avgRating} / 5.0 Verified Client Rating</span>
+      </div>
+      <Title>
+        <span data-testimonials-title>{settings.testimonials_title || "What Our Clients Say"}</span>
+      </Title>
+      <Paragraph>
+        <span data-testimonials-subtitle>
+          {settings.testimonials_subtitle || "Real feedback from founders, brands, and growing teams who partnered with Jsomtech."}
+        </span>
+      </Paragraph>
+    </div>
+
+    <div data-testimonials-grid class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+      {testimonials.map((item, idx) => {
+        const stars = Math.min(5, Math.max(1, Math.round(Number(item.rating) || 5)));
+        return (
+          <article
+            data-animate-image
+            data-animate-delay={String(idx * 70)}
+            class="img-reveal p-6 sm:p-7 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow relative overflow-hidden flex flex-col justify-between group hover:-translate-y-1 transition duration-300"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-1 text-amber-400" aria-label={`Rated ${stars} out of 5 stars`}>
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <svg
+                      aria-hidden="true"
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      class={`w-4 h-4 ${i < stars ? "text-amber-400" : "text-heading-3/25"}`}
+                    >
+                      <path fill-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clip-rule="evenodd" />
+                    </svg>
+                  ))}
+                </div>
+                {item.service_tag && (
+                  <span class="px-3 py-1 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                    {item.service_tag}
+                  </span>
+                )}
+              </div>
+
+              <blockquote class="mt-5 text-heading-2 text-sm sm:text-base leading-relaxed relative">
+                &ldquo;{item.quote}&rdquo;
+              </blockquote>
+            </div>
+
+            <div class="mt-6 pt-5 border-t border-box-border flex items-center gap-3.5 relative z-10">
+              {item.avatar_url ? (
+                <img
+                  src={item.avatar_url}
+                  alt={item.client_name}
+                  width="44"
+                  height="44"
+                  loading="lazy"
+                  decoding="async"
+                  class="w-11 h-11 rounded-full object-cover border border-box-border shrink-0"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  class="w-11 h-11 rounded-full bg-gradient-to-br from-[#6027ff] to-[#130c2d] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm"
+                >
+                  {getInitials(item.client_name)}
+                </div>
+              )}
+              <div class="min-w-0">
+                <div class="font-semibold text-heading-1 text-sm sm:text-base truncate">
+                  {item.client_name}
+                </div>
+                {item.client_role && (
+                  <div class="text-xs text-heading-3 truncate mt-0.5">{item.client_role}</div>
+                )}
+              </div>
+            </div>
+
+            <span class="absolute w-32 aspect-square -bottom-16 -right-16 bg-primary/10 rounded-full pointer-events-none"></span>
+          </article>
+        );
+      })}
+    </div>
+  </Container>
+</section>

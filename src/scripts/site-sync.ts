@@ -48,6 +48,7 @@ function applyLiveData(data: FullSiteData) {
     services,
     projects,
     highlights,
+    testimonials,
     about,
     aboutCards,
     features,
@@ -142,6 +143,15 @@ function applyLiveData(data: FullSiteData) {
       .join("");
   }
 
+  const serviceSelect = document.querySelector<HTMLSelectElement>("[data-contact-service-select]");
+  if (serviceSelect && services.length > 0) {
+    serviceSelect.innerHTML =
+      services
+        .map((s) => `<option value="${escapeHtml(s.title)}">${escapeHtml(s.title)}</option>`)
+        .join("") +
+      `<option value="Custom Project / Consultation">Custom Project / Consultation</option>`;
+  }
+
   setText("[data-projects-title]", settings.projects_title);
   setText("[data-projects-subtitle]", settings.projects_subtitle);
   const projectsFilters = document.querySelector("[data-projects-filters]");
@@ -224,6 +234,65 @@ function applyLiveData(data: FullSiteData) {
       </article>`;
       })
       .join("");
+  }
+
+  setText("[data-testimonials-title]", settings.testimonials_title);
+  setText("[data-testimonials-subtitle]", settings.testimonials_subtitle);
+  if (Array.isArray(testimonials) && testimonials.length > 0) {
+    const avg = (
+      testimonials.reduce((sum, t) => sum + (Number(t.rating) || 5), 0) /
+      testimonials.length
+    ).toFixed(1);
+    setText("[data-testimonials-avg]", `${avg} / 5.0 Verified Client Rating`);
+
+    const testimonialsGrid = document.querySelector("[data-testimonials-grid]");
+    if (testimonialsGrid) {
+      const starSvg = (filled: boolean) =>
+        `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 ${
+          filled ? "text-amber-400" : "text-heading-3/25"
+        }"><path fill-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clip-rule="evenodd" /></svg>`;
+
+      testimonialsGrid.innerHTML = testimonials
+        .map((item, idx) => {
+          const stars = Math.min(5, Math.max(1, Math.round(Number(item.rating) || 5)));
+          const initials =
+            (item.client_name || "")
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((part) => part[0]?.toUpperCase() || "")
+              .join("") || "JT";
+          const avatarHtml = item.avatar_url
+            ? `<img src="${escapeHtml(item.avatar_url)}" alt="${escapeHtml(item.client_name)}" width="44" height="44" loading="lazy" decoding="async" class="w-11 h-11 rounded-full object-cover border border-box-border shrink-0" />`
+            : `<div aria-hidden="true" class="w-11 h-11 rounded-full bg-gradient-to-br from-[#6027ff] to-[#130c2d] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">${escapeHtml(initials)}</div>`;
+
+          return `
+          <article data-animate-image data-animate-delay="${idx * 70}" class="img-reveal p-6 sm:p-7 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow relative overflow-hidden flex flex-col justify-between group hover:-translate-y-1 transition duration-300">
+            <div>
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-1 text-amber-400" aria-label="Rated ${stars} out of 5 stars">
+                  ${[0, 1, 2, 3, 4].map((i) => starSvg(i < stars)).join("")}
+                </div>
+                ${
+                  item.service_tag
+                    ? `<span class="px-3 py-1 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">${escapeHtml(item.service_tag)}</span>`
+                    : ""
+                }
+              </div>
+              <blockquote class="mt-5 text-heading-2 text-sm sm:text-base leading-relaxed relative">&ldquo;${escapeHtml(item.quote)}&rdquo;</blockquote>
+            </div>
+            <div class="mt-6 pt-5 border-t border-box-border flex items-center gap-3.5 relative z-10">
+              ${avatarHtml}
+              <div class="min-w-0">
+                <div class="font-semibold text-heading-1 text-sm sm:text-base truncate">${escapeHtml(item.client_name)}</div>
+                ${item.client_role ? `<div class="text-xs text-heading-3 truncate mt-0.5">${escapeHtml(item.client_role)}</div>` : ""}
+              </div>
+            </div>
+            <span class="absolute w-32 aspect-square -bottom-16 -right-16 bg-primary/10 rounded-full pointer-events-none"></span>
+          </article>`;
+        })
+        .join("");
+    }
   }
 
   setText("[data-about-title]", about.title);
@@ -394,7 +463,9 @@ function setupForms() {
       const fd = new FormData(modalForm);
       const name = String(fd.get("name") || "");
       const email = String(fd.get("email") || "");
-      const message = String(fd.get("message") || "");
+      const service = String(fd.get("service") || "").trim();
+      const rawMessage = String(fd.get("message") || "").trim();
+      const message = service ? `[Service: ${service}]\n${rawMessage}` : rawMessage;
       const honeypot = String(fd.get("_honey") || "");
       const submitBtn = modalForm.querySelector<HTMLButtonElement>('button[type="submit"]');
       const fallbackRecipient =

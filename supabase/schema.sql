@@ -33,14 +33,16 @@ create table if not exists public.site_settings (
   services_subtitle text not null default 'We deliver modern digital engineering, design, and strategic marketing tailored to grow your brand.',
   projects_title text not null default 'Our Featured Projects',
   projects_subtitle text not null default 'Explore selected platforms, websites, and digital products crafted by Jsomtech.',
-  contact_email text not null default 'contact@jsomtech.com',
+  contact_email text not null default 'info@jsomtech.com',
   updated_at timestamptz not null default now()
 );
 
--- Added for Clients + Highlights sections (safe re-run on existing databases)
+-- Added for Clients + Highlights sections & default receiving email (safe re-run on existing databases)
 alter table public.site_settings add column if not exists highlights_title text not null default 'Highlights';
 alter table public.site_settings add column if not exists highlights_subtitle text not null default 'Our Latest Projects';
 alter table public.site_settings add column if not exists behance_url text not null default '';
+alter table public.site_settings alter column contact_email set default 'info@jsomtech.com';
+update public.site_settings set contact_email = 'info@jsomtech.com' where id = 1 and (contact_email = 'contact@jsomtech.com' or btrim(contact_email) = '');
 
 -- -----------------------------------------------------------------------------
 -- 2. HERO SECTION

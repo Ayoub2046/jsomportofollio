@@ -1,5 +1,7 @@
+import { deliverVisitorInquiry } from "../lib/email";
 import { getSupabaseClient, getSupabaseConfig } from "../lib/supabase";
 import {
+  DEFAULT_CONTACT_EMAIL,
   DEFAULT_SITE_DATA,
   type AboutCardItem,
   type BrandItem,
@@ -247,7 +249,9 @@ async function loadAllAdminData() {
   ]);
 
   state = {
-    settings: settingsRes.data || DEFAULT_SITE_DATA.settings,
+    settings: settingsRes.data
+      ? { ...DEFAULT_SITE_DATA.settings, ...settingsRes.data }
+      : structuredClone(DEFAULT_SITE_DATA.settings),
     hero: heroRes.data || DEFAULT_SITE_DATA.hero,
     stats: statsRes.data || [],
     brands: brandsRes.data || [],
@@ -418,6 +422,53 @@ function renderOverview() {
       </div>
     </div>
 
+    <!-- Direct Email Delivery Configuration -->
+    <form id="quick-contact-email-form" class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h3 class="text-lg font-bold text-heading-1">Direct Visitor Email Inbox</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">Active</span>
+          </div>
+          <p class="text-xs text-heading-3 mt-0.5">
+            Every visitor email from the Hero form and Contact modal is sent directly to this inbox. Update it anytime.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="send-test-email-btn" class="${btnSecondary}">
+            Send Test Email
+          </button>
+          <button type="submit" class="${btnPrimary}">
+            Update Receiving Email
+          </button>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-12 gap-4 items-center">
+        <div class="md:col-span-7">
+          <label for="quick-receiving-email" class="${labelCls}">Receiving Email Address</label>
+          <input
+            id="quick-receiving-email"
+            type="email"
+            name="contact_email"
+            required
+            placeholder="${DEFAULT_CONTACT_EMAIL}"
+            value="${esc(state.settings.contact_email || DEFAULT_CONTACT_EMAIL)}"
+            class="${inputCls}"
+          />
+        </div>
+        <div class="md:col-span-5 text-xs text-heading-3 bg-body border border-box-border rounded-xl p-3.5 leading-relaxed">
+          Currently routing all visitor messages to <strong class="text-heading-1">${esc(state.settings.contact_email || DEFAULT_CONTACT_EMAIL)}</strong> and saving a backup copy below.
+          ${
+            state.settings.contact_email === "contact@jsomtech.com"
+              ? `<div class="mt-1.5"><button type="button" id="use-default-info-email" class="text-primary font-semibold hover:underline cursor-pointer">Switch to ${DEFAULT_CONTACT_EMAIL} &rarr;</button></div>`
+              : ""
+          }
+        </div>
+      </div>
+      <div id="email-test-feedback" class="hidden rounded-xl border p-3.5 text-xs font-medium leading-relaxed"></div>
+    </form>
+
     <!-- Leads Inbox -->
     <div class="${cardCls}">
       <div class="${cardHeaderCls}">
@@ -478,7 +529,10 @@ function renderOverview() {
                         </select>
                       </td>
                       <td class="py-3.5 text-right">
-                        <button data-delete-lead="${lead.id}" class="${btnDanger}">Delete</button>
+                        <div class="inline-flex items-center justify-end gap-2">
+                          <a href="mailto:${esc(lead.email)}?subject=${encodeURIComponent(`Re: Your inquiry to ${state.settings.brand_name || "Jsomtech"}`)}" class="${btnSecondary}">Reply</a>
+                          <button data-delete-lead="${lead.id}" class="${btnDanger}">Delete</button>
+                        </div>
                       </td>
                     </tr>`
                     )
@@ -495,6 +549,118 @@ function renderOverview() {
       activeTab = btn.dataset.jumpTab as TabId;
       renderActiveTab();
     });
+  });
+
+  const saveReceivingEmail = async (newEmailRaw: string): Promise<string | null> => {
+    const newEmail = newEmailRaw.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+      showToast("Please enter a valid receiving email address.", true);
+      return null;
+    }
+    const supabase = getSupabaseClient();
+    if (!supabase) return null;
+
+    const payload = {
+      ...state.settings,
+      id: 1,
+      nav_items: withRequiredNavItems(
+        Array.isArray(state.settings.nav_items) ? state.settings.nav_items : []
+      ),
+      contact_email: newEmail,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase.from("site_settings").upsert(payload);
+    if (error) {
+      showToast(error.message, true);
+      return null;
+    }
+    state.settings.contact_email = newEmail;
+    return newEmail;
+  };
+
+  document.getElementById("use-default-info-email")?.addEventListener("click", async () => {
+    const saved = await saveReceivingEmail(DEFAULT_CONTACT_EMAIL);
+    if (saved) {
+      showToast(`Receiving email updated to ${saved}`);
+      await loadAllAdminData();
+    }
+  });
+
+  document.getElementById("quick-contact-email-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target as HTMLFormElement);
+    const saved = await saveReceivingEmail(String(fd.get("contact_email") || ""));
+    if (saved) {
+      showToast(`Receiving email updated to ${saved}`);
+      await loadAllAdminData();
+    }
+  });
+
+  document.getElementById("send-test-email-btn")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    const input = document.getElementById("quick-receiving-email") as HTMLInputElement | null;
+    const feedback = document.getElementById("email-test-feedback");
+    if (!input) return;
+
+    btn.disabled = true;
+    const originalLabel = btn.textContent;
+    btn.textContent = "Sending...";
+
+    try {
+      const targetEmail = input.value.trim() || DEFAULT_CONTACT_EMAIL;
+      if (targetEmail !== state.settings.contact_email) {
+        const saved = await saveReceivingEmail(targetEmail);
+        if (!saved) return;
+      }
+
+      const res = await deliverVisitorInquiry({
+        email: targetEmail,
+        name: `${state.settings.brand_name || "Jsomtech"} Admin`,
+        message: `Test verification from your Admin Dashboard. Visitor inquiries are actively routed to ${targetEmail}.`,
+        source: "admin_test",
+        fallbackRecipient: targetEmail,
+        isTest: true,
+      });
+
+      if (feedback) {
+        feedback.classList.remove(
+          "hidden",
+          "border-red-500/40",
+          "bg-red-500/10",
+          "text-red-500",
+          "border-emerald-500/40",
+          "bg-emerald-500/10",
+          "text-emerald-600",
+          "dark:text-emerald-400",
+          "border-primary/40",
+          "bg-primary/10",
+          "text-primary"
+        );
+
+        if (res.ok && res.needsActivation) {
+          feedback.classList.add("border-primary/40", "bg-primary/10", "text-primary");
+          feedback.textContent = `One-time verification sent to ${res.recipient}! Open ${res.recipient} and click "Activate Form" in that email — once clicked, every visitor email will arrive directly in ${res.recipient}.`;
+          showToast(`Check ${res.recipient} to click Activate Form`);
+        } else if (res.ok) {
+          feedback.classList.add(
+            "border-emerald-500/40",
+            "bg-emerald-500/10",
+            "text-emerald-600",
+            "dark:text-emerald-400"
+          );
+          feedback.textContent = `Test email sent directly to ${res.recipient}! Check your inbox (and spam folder just in case).`;
+          showToast(`Test email sent to ${res.recipient}`);
+        } else {
+          feedback.classList.add("border-red-500/40", "bg-red-500/10", "text-red-500");
+          feedback.textContent = res.error || "Test email failed to send.";
+          showToast(res.error || "Test email failed", true);
+        }
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = originalLabel;
+    }
   });
 
   panel.querySelectorAll<HTMLButtonElement>("[data-lead-filter]").forEach((btn) => {
@@ -608,8 +774,9 @@ function renderSettings() {
               <input name="logo_url" data-preview-input="logo" value="${esc(s.logo_url)}" class="${inputCls}" required />
             </div>
             <div>
-              <label class="${labelCls}">Contact Email</label>
-              <input name="contact_email" value="${esc(s.contact_email)}" class="${inputCls}" />
+              <label class="${labelCls}">Receiving Contact Email</label>
+              <input type="email" name="contact_email" required placeholder="${DEFAULT_CONTACT_EMAIL}" value="${esc(s.contact_email || DEFAULT_CONTACT_EMAIL)}" class="${inputCls}" />
+              <p class="text-[11px] text-heading-3 mt-1">All visitor emails and form inquiries are sent directly to this inbox.</p>
             </div>
             <div class="sm:col-span-2">
               <label class="${labelCls}">SEO Meta Description</label>
@@ -708,7 +875,7 @@ function renderSettings() {
       brand_name: String(fd.get("brand_name") || ""),
       site_title: String(fd.get("site_title") || ""),
       logo_url: String(fd.get("logo_url") || ""),
-      contact_email: String(fd.get("contact_email") || ""),
+      contact_email: String(fd.get("contact_email") || "").trim() || DEFAULT_CONTACT_EMAIL,
       meta_description: String(fd.get("meta_description") || ""),
       nav_cta_text: String(fd.get("nav_cta_text") || ""),
       nav_cta_href: String(fd.get("nav_cta_href") || ""),

@@ -1,4 +1,4 @@
-import { DEFAULT_SITE_DATA, type FullSiteData } from "../utils/data";
+import { DEFAULT_CONTACT_EMAIL, DEFAULT_SITE_DATA, type FullSiteData } from "../utils/data";
 
 const envUrl = (import.meta.env.PUBLIC_SUPABASE_URL as string | undefined || "").trim().replace(/\/+$/, "");
 const envKey = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined || "").trim();
@@ -73,6 +73,35 @@ export async function fetchFullSiteDataRest(): Promise<FullSiteData> {
     };
   } catch {
     return DEFAULT_SITE_DATA;
+  }
+}
+
+export async function fetchReceivingEmailRest(
+  fallbackEmail: string = DEFAULT_CONTACT_EMAIL
+): Promise<{ contactEmail: string; brandName: string }> {
+  const cleanFallback = fallbackEmail.trim() || DEFAULT_CONTACT_EMAIL;
+  if (!isSupabaseRestConfigured()) {
+    return {
+      contactEmail: cleanFallback,
+      brandName: DEFAULT_SITE_DATA.settings.brand_name,
+    };
+  }
+  try {
+    const rows = await restGet<Array<{ contact_email?: string; brand_name?: string }>>(
+      "site_settings",
+      "id=eq.1&select=contact_email,brand_name"
+    );
+    const dbEmail = (rows?.[0]?.contact_email || "").trim();
+    const dbBrand = (rows?.[0]?.brand_name || DEFAULT_SITE_DATA.settings.brand_name).trim();
+    return {
+      contactEmail: dbEmail || cleanFallback,
+      brandName: dbBrand || DEFAULT_SITE_DATA.settings.brand_name,
+    };
+  } catch {
+    return {
+      contactEmail: cleanFallback,
+      brandName: DEFAULT_SITE_DATA.settings.brand_name,
+    };
   }
 }
 

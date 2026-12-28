@@ -172,6 +172,8 @@ export interface FullSiteData {
   footer: FooterSection;
 }
 
+export const DEFAULT_CONTACT_EMAIL = "info@jsomtech.com";
+
 export const DEFAULT_SITE_DATA: FullSiteData = {
   settings: {
     id: 1,
@@ -201,7 +203,7 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
     highlights_title: "Highlights",
     highlights_subtitle: "Our Latest Projects",
     behance_url: "",
-    contact_email: "contact@jsomtech.com",
+    contact_email: DEFAULT_CONTACT_EMAIL,
   },
   hero: {
     id: 1,

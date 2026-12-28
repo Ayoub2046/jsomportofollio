@@ -1,9 +1,9 @@
+import { deliverVisitorInquiry } from "../lib/email";
 import {
   fetchFullSiteDataRest,
   isSupabaseRestConfigured,
-  submitLeadRest,
 } from "../lib/supabase-rest";
-import { hashSiteData, type FullSiteData } from "../utils/data";
+import { DEFAULT_CONTACT_EMAIL, hashSiteData, type FullSiteData } from "../utils/data";
 import { resolveHighlightLink } from "../utils/highlights";
 import { withRequiredNavItems } from "../utils/nav";
 import { resolveSiteHref } from "../utils/routes";
@@ -59,6 +59,15 @@ function applyLiveData(data: FullSiteData) {
   document.title = `${settings.brand_name} - ${settings.site_title}`;
   setText("[data-site-brand-name]", settings.brand_name);
   setSrc("[data-site-logo]", settings.logo_url);
+
+  const liveContactEmail = (settings.contact_email || "").trim() || DEFAULT_CONTACT_EMAIL;
+  setText("[data-site-contact-email]", liveContactEmail);
+  document.querySelectorAll<HTMLAnchorElement>("[data-site-contact-email-link]").forEach((el) => {
+    el.href = `mailto:${liveContactEmail}`;
+  });
+  document.querySelectorAll<HTMLElement>("[data-contact-email]").forEach((el) => {
+    el.setAttribute("data-contact-email", liveContactEmail);
+  });
 
   const navList = document.querySelector("[data-site-nav-list]");
   if (navList && Array.isArray(settings.nav_items)) {
@@ -305,21 +314,36 @@ function setupForms() {
     heroForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = heroForm.querySelector<HTMLInputElement>('input[name="email"]');
+      const honey = heroForm.querySelector<HTMLInputElement>('input[name="_honey"]');
+      const submitBtn = heroForm.querySelector<HTMLButtonElement>('button[type="submit"]');
       const email = input?.value.trim() || "";
       if (!email) return;
 
-      heroStatus.classList.remove("hidden", "text-red-500", "text-primary");
-      heroStatus.textContent = "Submitting...";
-      heroStatus.classList.add("text-primary");
+      const fallbackRecipient =
+        heroForm.getAttribute("data-contact-email") || DEFAULT_CONTACT_EMAIL;
 
-      const res = await submitLeadRest({ email, source: "hero_form" });
-      if (res.ok) {
-        heroStatus.textContent = "Thank you! We will reach out shortly.";
-        heroForm.reset();
-      } else {
-        heroStatus.classList.remove("text-primary");
-        heroStatus.classList.add("text-red-500");
-        heroStatus.textContent = res.error || "Could not submit right now.";
+      heroStatus.classList.remove("hidden", "text-red-500", "text-primary");
+      heroStatus.textContent = "Sending your request...";
+      heroStatus.classList.add("text-primary");
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const res = await deliverVisitorInquiry({
+          email,
+          source: "hero_form",
+          honeypot: honey?.value || "",
+          fallbackRecipient,
+        });
+        if (res.ok) {
+          heroStatus.textContent = "Thank you! Your email has been sent to our team.";
+          heroForm.reset();
+        } else {
+          heroStatus.classList.remove("text-primary");
+          heroStatus.classList.add("text-red-500");
+          heroStatus.textContent = res.error || "Could not submit right now.";
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
   }
@@ -330,15 +354,25 @@ function setupForms() {
   const modalForm = document.querySelector<HTMLFormElement>("[data-contact-modal-form]");
   const modalStatus = document.querySelector<HTMLElement>("[data-contact-modal-status]");
 
+  const openModal = () => {
+    if (!modal) return;
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  };
+
   if (ctaLink && modal) {
     ctaLink.addEventListener("click", (e) => {
       const href = ctaLink.getAttribute("href") || "";
-      if (href === "#contact" || href === "#") {
+      const onCtaPage = window.location.pathname.replace(/\/+$/, "") === "/cta";
+      if (href === "#contact" || href === "#" || (onCtaPage && (href === "/cta" || href === "#cta"))) {
         e.preventDefault();
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
+        openModal();
       }
     });
+  }
+
+  if (modal && window.location.hash === "#contact") {
+    openModal();
   }
 
   const closeModal = () => {
@@ -361,20 +395,36 @@ function setupForms() {
       const name = String(fd.get("name") || "");
       const email = String(fd.get("email") || "");
       const message = String(fd.get("message") || "");
+      const honeypot = String(fd.get("_honey") || "");
+      const submitBtn = modalForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+      const fallbackRecipient =
+        modalForm.getAttribute("data-contact-email") || DEFAULT_CONTACT_EMAIL;
 
       modalStatus.classList.remove("hidden", "text-red-500", "text-primary");
       modalStatus.textContent = "Sending message...";
       modalStatus.classList.add("text-primary");
+      if (submitBtn) submitBtn.disabled = true;
 
-      const res = await submitLeadRest({ name, email, message, source: "cta_modal" });
-      if (res.ok) {
-        modalStatus.textContent = "Message received! Jsomtech will reply to you soon.";
-        modalForm.reset();
-        setTimeout(closeModal, 1400);
-      } else {
-        modalStatus.classList.remove("text-primary");
-        modalStatus.classList.add("text-red-500");
-        modalStatus.textContent = res.error || "Failed to send message.";
+      try {
+        const res = await deliverVisitorInquiry({
+          name,
+          email,
+          message,
+          source: "cta_modal",
+          honeypot,
+          fallbackRecipient,
+        });
+        if (res.ok) {
+          modalStatus.textContent = "Message sent! Jsomtech will reply to you soon.";
+          modalForm.reset();
+          setTimeout(closeModal, 1400);
+        } else {
+          modalStatus.classList.remove("text-primary");
+          modalStatus.classList.add("text-red-500");
+          modalStatus.textContent = res.error || "Failed to send message.";
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
   }

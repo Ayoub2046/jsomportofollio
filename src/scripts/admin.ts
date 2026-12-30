@@ -31,6 +31,7 @@ import {
   type TestimonialItem,
 } from "../utils/data";
 import { buildDynamicDropdownNav, withRequiredNavItems } from "../utils/nav";
+import { getArticleReadHref } from "../utils/articles";
 import { slugifyProductName } from "../utils/product-tours";
 
 type TabId =
@@ -3202,7 +3203,8 @@ function renderArticles() {
         </div>
         <div>
           <label class="${labelCls}">Full Article Content</label>
-          <textarea name="content" rows="5" required class="${inputCls}" placeholder="Write your full article paragraphs here..."></textarea>
+          <textarea name="content" rows="6" required class="${inputCls}" placeholder="Write your full article paragraphs here...&#10;&#10;1. Section Heading (auto-styled with numbered badge)&#10;Section paragraph...&#10;- Bullet point: detail here"></textarea>
+          <p class="text-[11px] text-heading-3 mt-1">Formatting tip: Start lines with <code>1. Heading</code> for numbered section pills, <code>- Item</code> for bullet lists, and <code>**bold**</code> for emphasis.</p>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div class="flex items-center gap-4">
@@ -3284,7 +3286,8 @@ function renderArticles() {
                         <input type="checkbox" name="is_active" ${art.is_active ? "checked" : ""} class="accent-[#6027ff]" /> Published
                       </label>
                     </div>
-                    <div class="flex gap-2">
+                    <div class="flex flex-wrap gap-2">
+                      <a href="${esc(getArticleReadHref(art))}" target="_blank" class="${btnSecondary}">Preview Article &nearr;</a>
                       <button type="submit" class="${btnSecondary}">Save Changes</button>
                       <button type="button" data-delete-row="articles:${art.id}" class="${btnDanger}">Delete</button>
                     </div>

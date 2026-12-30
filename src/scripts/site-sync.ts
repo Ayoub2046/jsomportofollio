@@ -11,6 +11,7 @@ import {
   type FullSiteData,
 } from "../utils/data";
 import { resolveHighlightLink } from "../utils/highlights";
+import { getArticleReadHref } from "../utils/articles";
 import {
   getMegaMenuCards,
   getMegaMenuColumns,
@@ -155,17 +156,9 @@ function applyLiveData(data: FullSiteData) {
     const featured = articles.find((a) => a.is_featured) || articles[0];
     const sideArts = articles.filter((a) => a.id !== featured.id).slice(0, 3);
     blogLayout.innerHTML = `
-      <article
-        data-article-card
-        data-article-id="${escapeHtml(featured.id)}"
-        data-article-title="${escapeHtml(featured.title)}"
-        data-article-category="${escapeHtml(featured.category)}"
-        data-article-language="${escapeHtml(featured.language || "ENGLISH")}"
-        data-article-date="${escapeHtml(featured.published_at)}"
-        data-article-readtime="${escapeHtml(featured.read_time)}"
-        data-article-image="${escapeHtml(featured.cover_image_url || "/images/image1.webp")}"
-        data-article-content="${escapeHtml(featured.content || featured.excerpt)}"
-        class="lg:col-span-6 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col group hover:-translate-y-1 hover:border-primary/40 transition duration-300 cursor-pointer"
+      <a
+        href="${escapeHtml(getArticleReadHref(featured))}"
+        class="lg:col-span-6 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col group hover:-translate-y-1 hover:border-primary/40 transition duration-300"
       >
         <div class="relative aspect-[16/10] bg-[#130c2d] overflow-hidden">
           <img src="${escapeHtml(featured.cover_image_url || "/images/image1.webp")}" alt="${escapeHtml(featured.title)}" width="760" height="475" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
@@ -185,22 +178,14 @@ function applyLiveData(data: FullSiteData) {
             <span class="text-primary font-semibold inline-flex items-center gap-1">Read article &rarr;</span>
           </div>
         </div>
-      </article>
+      </a>
       <div class="lg:col-span-6 flex flex-col gap-4 justify-between">
         ${sideArts
           .map(
             (art) => `
-          <article
-            data-article-card
-            data-article-id="${escapeHtml(art.id)}"
-            data-article-title="${escapeHtml(art.title)}"
-            data-article-category="${escapeHtml(art.category)}"
-            data-article-language="${escapeHtml(art.language || "ENGLISH")}"
-            data-article-date="${escapeHtml(art.published_at)}"
-            data-article-readtime="${escapeHtml(art.read_time)}"
-            data-article-image="${escapeHtml(art.cover_image_url || "/images/image1.webp")}"
-            data-article-content="${escapeHtml(art.content || art.excerpt)}"
-            class="flex-1 rounded-2xl border border-box-border bg-box-bg shadow-sm shadow-box-shadow overflow-hidden grid sm:grid-cols-12 group hover:-translate-y-0.5 hover:border-primary/40 transition duration-300 cursor-pointer"
+          <a
+            href="${escapeHtml(getArticleReadHref(art))}"
+            class="flex-1 rounded-2xl border border-box-border bg-box-bg shadow-sm shadow-box-shadow overflow-hidden grid sm:grid-cols-12 group hover:-translate-y-0.5 hover:border-primary/40 transition duration-300"
           >
             <div class="sm:col-span-4 bg-[#130c2d] relative min-h-[140px] sm:min-h-0 overflow-hidden">
               <img src="${escapeHtml(art.cover_image_url || "/images/image1.webp")}" alt="${escapeHtml(art.title)}" width="320" height="220" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
@@ -215,7 +200,7 @@ function applyLiveData(data: FullSiteData) {
               </div>
               <div class="text-xs text-heading-3 font-medium">${escapeHtml(art.published_at)} &middot; ${escapeHtml(art.read_time)}</div>
             </div>
-          </article>`
+          </a>`
           )
           .join("")}
       </div>

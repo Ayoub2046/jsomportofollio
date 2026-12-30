@@ -982,7 +982,7 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       excerpt:
         "Organizations across the region are moving from manual spreadsheets to unified cloud platforms — here is how modern ERP, education, and SaaS systems accelerate growth.",
       content:
-        "Digital transformation is no longer reserved for multinational enterprises. Across East Africa and global emerging markets, schools, clinics, retailers, and service agencies are adopting cloud-first systems to automate billing, inventory, analytics, and customer engagement.\n\nAt Jsomtech, we build fast, lightweight, mobile-ready web applications and ERPs designed for real operational speed. By combining reliable cloud databases, automated WhatsApp and email workflows, and intuitive admin portals, teams cut manual overhead by over 60% while delivering better client experiences.",
+        "Digital transformation is no longer reserved for multinational enterprises. Across East Africa and global emerging markets, schools, clinics, retailers, and service agencies are adopting cloud-first systems to automate billing, inventory, analytics, and customer engagement.\n\nOver the last decade, mobile connectivity and digital payments transformed everyday commerce — creating new opportunities for organizations that modernize their operations early.\n\nKey shifts accelerating growth:\n\n1. Mobile & Cloud-First Operations\nTeams no longer need expensive on-premise servers to run branch operations. Modern web platforms let managers track inventory, student attendance, and patient billing securely from any laptop or smartphone.\n- Real-time branch synchronization across locations\n- Automatic cloud backups and role-based security\n- Faster onboarding for cashiers, teachers, and reception teams\n\n2. Unified ERP Over Scattered Spreadsheets\nWhen admissions, sales, expenses, and accounting live in disconnected spreadsheets, teams waste hours retyping figures and chasing missing receipts.\n- One shared customer or student record across departments\n- Instant unpaid invoice reminders via WhatsApp and email\n- Executive profit & collection summaries generated live\n\n3. Practical Automation & Local Reliability\nAt Jsomtech, we design fast, lightweight platforms tailored around how real organizations work every day — cutting manual administrative overhead by over 60% while improving client trust.",
       cover_image_url: "/images/image1.webp",
       read_time: "4 min read",
       published_at: "Apr 28, 2026",
@@ -999,7 +999,7 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       excerpt:
         "From digital attendance and automated report cards to transparent parent fee portals, explore the pillars of a modern academic platform.",
       content:
-        "Managing student admissions, exams, grading, and parent communications across multiple campuses quickly overwhelms paper or disconnected spreadsheets.\n\nPlatforms like E-Madaaris bring admissions, real-time attendance, exam transcripts, and fee invoicing into one unified dashboard — empowering school leaders with instant reports and giving parents transparent access from any phone.",
+        "Managing student admissions, exams, grading, and parent communications across multiple campuses quickly overwhelms paper folders or disconnected spreadsheets.\n\nPlatforms like E-Madaaris bring admissions, real-time attendance, exam transcripts, and fee invoicing into one unified dashboard.\n\n1. Instant Classroom Roll Call & Parent Alerts\nTeachers record attendance in seconds while parents automatically receive absence notices without office staff making dozens of manual phone calls.\n\n2. Automated Gradebooks & Branded Report Cards\nOnce subject teachers enter scores, class averages, rankings, and printable PDF report cards generate automatically with zero calculation errors.\n\n3. Transparent Tuition & Fee Collections\n- Automated monthly or term invoices with sibling discounts\n- Clear view of paid, partial, and overdue family balances\n- Instant digital receipts and campus-wide financial reports",
       cover_image_url: "/images/dev-with-c-1.webp",
       read_time: "3 min read",
       published_at: "Mar 18, 2026",
@@ -1016,7 +1016,7 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       excerpt:
         "Why sub-second load times, structured Google SEO schemas, and instant WhatsApp + direct email inquiries double visitor conversion rates.",
       content:
-        "Most business websites lose potential clients in the first three seconds due to slow images, unclear calls to action, or buried contact information.\n\nBy pairing static-first architecture with compressed WebP media, structured Schema.org metadata, direct inbox delivery, and one-tap WhatsApp messaging, your website becomes a 24/7 sales engine.",
+        "Most business websites lose potential clients in the first three seconds due to slow images, unclear calls to action, or buried contact information.\n\n1. Sub-Second Load Performance\nPairing static-first web architecture with compressed WebP images and clean markup keeps bounce rates low on mobile networks.\n\n2. Search Visibility & Trust Signals\n- Structured Schema.org business metadata for Google\n- Real client testimonials and visual portfolio showcases\n- Clear product demonstrations tailored to buyer questions\n\n3. Frictionless Inquiry Channels\nCombining direct inbox email routing with one-tap WhatsApp chat lets visitors reach your sales team immediately through the channel they prefer.",
       cover_image_url: "/images/dev-with-c.webp",
       read_time: "3 min read",
       published_at: "Mar 6, 2026",
@@ -1033,7 +1033,7 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       excerpt:
         "Practical ways growing companies are using AI workflows, automated customer pipelines, and cloud analytics to scale faster.",
       content:
-        "Artificial intelligence and workflow automation are reshaping how modern teams market, sell, and support customers.\n\nFrom instant lead routing and smart content workflows to automated reporting dashboards, adopting practical AI tools helps small teams operate with enterprise-level consistency and speed.",
+        "Artificial intelligence and workflow automation are reshaping how modern teams market, sell, and support customers.\n\n1. Faster Customer Support & Lead Routing\nAutomated intake forms categorize client inquiries immediately and deliver complete context directly to the right team member.\n\n2. Smarter Reporting & Decision Speed\n- Automated daily summaries for sales and inventory\n- Instant anomaly detection on expenses and overdue accounts\n- Streamlined content publishing through modern Admin CMS portals\n\n3. Built for Real Team Adoption\nThe best automation stays invisible — removing repetitive busywork so your people can focus on strategy and customer relationships.",
       cover_image_url: "/images/image1.webp",
       read_time: "4 min read",
       published_at: "Feb 20, 2026",

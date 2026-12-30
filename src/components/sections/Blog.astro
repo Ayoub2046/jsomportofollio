@@ -2,6 +2,7 @@
 import Container from "../shared/Container.astro";
 import Paragraph from "../shared/Paragraph.astro";
 import Title from "../shared/Title.astro";
+import { getArticleReadHref } from "../../utils/articles";
 import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
 
 export interface Props {
@@ -50,17 +51,9 @@ const extraArticles = showAll
     {featured && (
       <div data-blog-layout class="grid lg:grid-cols-12 gap-6 items-stretch">
         <!-- Featured Large Article Card (Left) -->
-        <article
-          data-article-card
-          data-article-id={featured.id}
-          data-article-title={featured.title}
-          data-article-category={featured.category}
-          data-article-language={featured.language}
-          data-article-date={featured.published_at}
-          data-article-readtime={featured.read_time}
-          data-article-image={featured.cover_image_url}
-          data-article-content={featured.content || featured.excerpt}
-          class="lg:col-span-6 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col group hover:-translate-y-1 hover:border-primary/40 transition duration-300 cursor-pointer"
+        <a
+          href={getArticleReadHref(featured)}
+          class="lg:col-span-6 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col group hover:-translate-y-1 hover:border-primary/40 transition duration-300"
         >
           <div class="relative aspect-[16/10] bg-[#130c2d] overflow-hidden">
             <img
@@ -96,22 +89,14 @@ const extraArticles = showAll
               </span>
             </div>
           </div>
-        </article>
+        </a>
 
         <!-- Stacked Side Article Cards (Right) -->
         <div class="lg:col-span-6 flex flex-col gap-4 justify-between">
           {sideArticles.map((art) => (
-            <article
-              data-article-card
-              data-article-id={art.id}
-              data-article-title={art.title}
-              data-article-category={art.category}
-              data-article-language={art.language}
-              data-article-date={art.published_at}
-              data-article-readtime={art.read_time}
-              data-article-image={art.cover_image_url}
-              data-article-content={art.content || art.excerpt}
-              class="flex-1 rounded-2xl border border-box-border bg-box-bg shadow-sm shadow-box-shadow overflow-hidden grid sm:grid-cols-12 group hover:-translate-y-0.5 hover:border-primary/40 transition duration-300 cursor-pointer"
+            <a
+              href={getArticleReadHref(art)}
+              class="flex-1 rounded-2xl border border-box-border bg-box-bg shadow-sm shadow-box-shadow overflow-hidden grid sm:grid-cols-12 group hover:-translate-y-0.5 hover:border-primary/40 transition duration-300"
             >
               <div class="sm:col-span-4 bg-[#130c2d] relative min-h-[140px] sm:min-h-0 overflow-hidden">
                 <img
@@ -138,7 +123,7 @@ const extraArticles = showAll
                   {art.published_at} &middot; {art.read_time}
                 </div>
               </div>
-            </article>
+            </a>
           ))}
         </div>
       </div>
@@ -147,17 +132,9 @@ const extraArticles = showAll
     {extraArticles.length > 0 && (
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
         {extraArticles.map((art) => (
-          <article
-            data-article-card
-            data-article-id={art.id}
-            data-article-title={art.title}
-            data-article-category={art.category}
-            data-article-language={art.language}
-            data-article-date={art.published_at}
-            data-article-readtime={art.read_time}
-            data-article-image={art.cover_image_url}
-            data-article-content={art.content || art.excerpt}
-            class="rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col group hover:-translate-y-1 hover:border-primary/40 transition duration-300 cursor-pointer"
+          <a
+            href={getArticleReadHref(art)}
+            class="rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col group hover:-translate-y-1 hover:border-primary/40 transition duration-300"
           >
             <div class="aspect-[16/10] bg-[#130c2d] overflow-hidden">
               <img
@@ -186,7 +163,7 @@ const extraArticles = showAll
                 <span class="text-primary font-semibold">Read &rarr;</span>
               </div>
             </div>
-          </article>
+          </a>
         ))}
       </div>
     )}

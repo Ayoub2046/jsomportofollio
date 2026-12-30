@@ -1,0 +1,20 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { fetchFullSiteData } from "../../lib/supabase";
+
+const siteData = await fetchFullSiteData();
+---
+
+<Layout title="Article — Insights" siteData={siteData}>
+  <main id="article-reader-root" class="overflow-x-clip min-h-[70vh]">
+    <div class="pt-32 pb-20 text-center text-heading-3 text-sm">
+      Loading article...
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import "../../scripts/site-sync";
+  import "../../scripts/animations";
+  import "../../scripts/article-reader";
+</script>

@@ -63,6 +63,7 @@ alter table public.site_settings add column if not exists highlights_title text 
 alter table public.site_settings add column if not exists highlights_subtitle text not null default 'Our Latest Projects';
 alter table public.site_settings add column if not exists behance_url text not null default 'https://www.behance.net/jsomtech';
 alter table public.site_settings add column if not exists show_pricing boolean not null default false;
+alter table public.site_settings add column if not exists service_pillars jsonb not null default '[]'::jsonb;
 alter table public.site_settings add column if not exists testimonials_title text not null default 'What Our Clients Say';
 alter table public.site_settings add column if not exists testimonials_subtitle text not null default 'Real feedback from founders, brands, and growing teams who partnered with Jsomtech.';
 alter table public.site_settings add column if not exists products_title text not null default 'Find your system';

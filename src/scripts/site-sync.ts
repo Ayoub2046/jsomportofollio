@@ -7,7 +7,9 @@ import {
   buildWhatsAppUrl,
   DEFAULT_BEHANCE_URL,
   DEFAULT_CONTACT_EMAIL,
+  getServicePillars,
   hashSiteData,
+  resolvePillarIconSvg,
   type FullSiteData,
 } from "../utils/data";
 import { resolveHighlightLink } from "../utils/highlights";
@@ -363,6 +365,54 @@ function applyLiveData(data: FullSiteData) {
 
   setText("[data-services-title]", settings.services_title);
   setText("[data-services-subtitle]", settings.services_subtitle);
+  const servicePillarsEl = document.querySelector<HTMLElement>("[data-service-pillars]");
+  if (servicePillarsEl) {
+    const livePillars = getServicePillars(settings);
+    servicePillarsEl.className = `grid gap-6 ${
+      livePillars.length === 2
+        ? "md:grid-cols-2"
+        : livePillars.length >= 4
+          ? "md:grid-cols-2 lg:grid-cols-4"
+          : "md:grid-cols-3"
+    }`;
+    servicePillarsEl.innerHTML = livePillars
+      .map(
+        (pillar) => `
+      <div class="jsom-card-glow rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col justify-between group hover:-translate-y-1 hover:border-primary/40 transition duration-300">
+        <div>
+          ${
+            pillar.image_url
+              ? `<div class="h-36 bg-[#130c2d] border-b border-box-border overflow-hidden relative"><img src="${escapeHtml(pillar.image_url)}" alt="${escapeHtml(pillar.title)}" width="480" height="220" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" /></div>`
+              : `<div class="h-32 bg-gradient-to-br from-[#eef0f4] via-primary/10 to-[#eef0f4] dark:from-[#130c2d] dark:via-primary/20 dark:to-[#000000] border-b border-box-border flex items-center justify-center relative overflow-hidden"><div class="w-16 h-16 rounded-2xl bg-box-bg border border-box-border text-primary flex items-center justify-center shadow-md group-hover:scale-110 group-hover:bg-primary group-hover:text-white transition duration-300 relative z-10">${resolvePillarIconSvg(pillar.icon)}</div><span aria-hidden="true" class="absolute w-32 h-32 rounded-full bg-primary/15 blur-2xl -bottom-12 -right-8"></span></div>`
+          }
+          <div class="p-6 space-y-4">
+            <div>
+              <h3 class="text-xl font-bold text-heading-1">${escapeHtml(pillar.title)}</h3>
+              <p class="mt-2 text-sm text-heading-3 leading-relaxed">${escapeHtml(pillar.description)}</p>
+            </div>
+            ${
+              Array.isArray(pillar.items) && pillar.items.length > 0
+                ? `<ul class="divide-y divide-box-border border-y border-box-border">${pillar.items
+                    .map((sub) =>
+                      sub.href
+                        ? `<li><a href="${escapeHtml(resolveSiteHref(sub.href))}" class="w-full py-2.5 flex items-center justify-between gap-2 text-left text-sm font-medium text-heading-2 hover:text-primary transition group/row"><span>${escapeHtml(sub.label)}</span><span aria-hidden="true" class="text-heading-3 group-hover/row:text-primary group-hover/row:translate-x-1 transition">&rarr;</span></a></li>`
+                        : `<li><button type="button" data-open-inquiry data-inquiry-topic="${escapeHtml(sub.topic || `${pillar.title}: ${sub.label}`)}" class="w-full py-2.5 flex items-center justify-between gap-2 text-left text-sm font-medium text-heading-2 hover:text-primary transition cursor-pointer group/row"><span>${escapeHtml(sub.label)}</span><span aria-hidden="true" class="text-heading-3 group-hover/row:text-primary group-hover/row:translate-x-1 transition">&rarr;</span></button></li>`
+                    )
+                    .join("")}</ul>`
+                : ""
+            }
+          </div>
+        </div>
+        <div class="px-6 pb-6">
+          <a href="${escapeHtml(resolveSiteHref(pillar.cta_href || "/services"))}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+            <span>${escapeHtml(pillar.cta || "Explore services")}</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </div>`
+      )
+      .join("");
+  }
   const servicesGrid = document.querySelector("[data-services-grid]");
   if (servicesGrid && services.length > 0) {
     servicesGrid.innerHTML = services

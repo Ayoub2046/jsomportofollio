@@ -11,6 +11,8 @@ import {
   DEFAULT_WHATSAPP_MESSAGE,
   DEFAULT_WHATSAPP_NUMBER,
   DEFAULT_WORKING_HOURS,
+  getServicePillars,
+  resolvePillarIconSvg,
   type AboutCardItem,
   type ArticleItem,
   type BrandItem,
@@ -24,6 +26,7 @@ import {
   type ProductItem,
   type ProjectItem,
   type ServiceItem,
+  type ServicePillar,
   type ShowcaseConfig,
   type ShowcaseTemplate,
   type SocialLink,
@@ -69,8 +72,8 @@ const TAB_META: Record<TabId, { title: string; subtitle: string }> = {
     subtitle: "Manage client logos displayed in the Clients section.",
   },
   services: {
-    title: "Services",
-    subtitle: "Create, edit, reorder, or toggle service offerings.",
+    title: "Our Technology Solutions & Services",
+    subtitle: "Manage the 3-pillar Technology Solutions cards on Home & /services, plus detailed service capabilities.",
   },
   products: {
     title: "Software Products & Platforms",
@@ -354,14 +357,15 @@ async function loadAllAdminData() {
  */
 async function upsertSiteSettingsSafe(
   rawPayload: Record<string, unknown>
-): Promise<{ error: { message: string } | null }> {
+): Promise<{ error: { message: string } | null; strippedColumns?: string[] }> {
   const supabase = getSupabaseClient();
   if (!supabase) return { error: { message: "Supabase not configured" } };
 
   const working: Record<string, unknown> = { ...rawPayload };
   let strippedWhatsAppColumn = false;
+  const strippedColumns: string[] = [];
 
-  for (let attempt = 0; attempt < 12; attempt++) {
+  for (let attempt = 0; attempt < 15; attempt++) {
     const { error } = await supabase.from("site_settings").upsert(working);
     if (!error) {
       if (strippedWhatsAppColumn && typeof rawPayload.whatsapp_number === "string") {
@@ -370,7 +374,7 @@ async function upsertSiteSettingsSafe(
           String(rawPayload.whatsapp_message || DEFAULT_WHATSAPP_MESSAGE)
         );
       }
-      return { error: null };
+      return { error: null, strippedColumns };
     }
 
     const colMatch =
@@ -378,6 +382,7 @@ async function upsertSiteSettingsSafe(
       error.message.match(/column "([^"]+)" of relation "site_settings" does not exist/i);
 
     if (colMatch?.[1] && Object.prototype.hasOwnProperty.call(working, colMatch[1])) {
+      strippedColumns.push(colMatch[1]);
       if (colMatch[1] === "whatsapp_number" || colMatch[1] === "whatsapp_message") {
         strippedWhatsAppColumn = true;
       }
@@ -385,10 +390,10 @@ async function upsertSiteSettingsSafe(
       continue;
     }
 
-    return { error };
+    return { error, strippedColumns };
   }
 
-  return { error: null };
+  return { error: null, strippedColumns };
 }
 
 async function syncWhatsAppInFooterFallback(
@@ -1622,12 +1627,162 @@ function renderBrands() {
 }
 
 function renderServices() {
+  const s = state.settings;
+  let pillars: ServicePillar[] = structuredClone(getServicePillars(s));
+
+  const renderPillarCards = () => {
+    const container = document.getElementById("tech-pillars-builder");
+    if (!container) return;
+    container.innerHTML = pillars
+      .map((p, idx) => {
+        const itemsText = (p.items || [])
+          .map((it) => (it.href ? `${it.label} | ${it.href}` : it.label))
+          .join("\n");
+        const iconKey = ["creative", "software", "cloud", "ai", "shield", "analytics"].includes(
+          (p.icon || "").toLowerCase()
+        )
+          ? p.icon.toLowerCase()
+          : "software";
+
+        return `
+        <div class="p-5 rounded-2xl bg-body border border-box-border space-y-4">
+          <div class="flex items-center justify-between gap-3 pb-2 border-b border-box-border">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                ${resolvePillarIconSvg(iconKey)}
+              </div>
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-primary">Solution Pillar #${idx + 1}</div>
+                <div class="text-sm font-bold text-heading-1">${esc(p.title || "New Solution Pillar")}</div>
+              </div>
+            </div>
+            <button type="button" data-remove-pillar="${idx}" class="${btnDanger}">Remove</button>
+          </div>
+
+          <div class="grid sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-7">
+              <label class="${labelCls}">Pillar Title</label>
+              <input data-pillar-idx="${idx}" data-pillar-field="title" value="${esc(p.title)}" class="${inputCls} font-semibold" placeholder="Software solutions" />
+            </div>
+            <div class="sm:col-span-5">
+              <label class="${labelCls}">Icon Style</label>
+              <select data-pillar-idx="${idx}" data-pillar-field="icon" class="${inputCls}">
+                <option value="creative" ${iconKey === "creative" ? "selected" : ""}>Creative / Design</option>
+                <option value="software" ${iconKey === "software" ? "selected" : ""}>Software / Code</option>
+                <option value="cloud" ${iconKey === "cloud" ? "selected" : ""}>Cloud / Hosting</option>
+                <option value="ai" ${iconKey === "ai" ? "selected" : ""}>AI &amp; Automation</option>
+                <option value="shield" ${iconKey === "shield" ? "selected" : ""}>Cybersecurity / Shield</option>
+                <option value="analytics" ${iconKey === "analytics" ? "selected" : ""}>Growth &amp; Analytics</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="${labelCls}">Short Description</label>
+            <textarea data-pillar-idx="${idx}" data-pillar-field="description" rows="2" class="${inputCls}" placeholder="Explain what this pillar covers...">${esc(p.description)}</textarea>
+          </div>
+
+          <div>
+            <label class="${labelCls}">Optional Header Image (Leave blank to show branded icon panel)</label>
+            <div class="flex gap-2">
+              <input name="pillar_img_${idx}" data-pillar-idx="${idx}" data-pillar-field="image_url" value="${esc(p.image_url || "")}" placeholder="Leave empty for branded icon" class="${inputCls}" />
+              <label class="${btnSecondary} shrink-0">
+                Upload <input type="file" accept="image/*" data-upload-target="pillar_img_${idx}" data-upload-folder="services" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="${labelCls}">Clickable Items List (1 per line — optional: <code>Label | /page-link</code>)</label>
+            <textarea data-pillar-idx="${idx}" data-pillar-field="items_text" rows="4" class="${inputCls} font-mono text-xs" placeholder="ERP &amp; Business Systems | /products&#10;Custom Software Development&#10;Mobile Apps &amp; SaaS Portals">${esc(itemsText)}</textarea>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="${labelCls}">Bottom Link Label</label>
+              <input data-pillar-idx="${idx}" data-pillar-field="cta" value="${esc(p.cta || "")}" placeholder="Explore software solutions" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${labelCls}">Bottom Link Target URL</label>
+              <input data-pillar-idx="${idx}" data-pillar-field="cta_href" value="${esc(p.cta_href || "/services")}" placeholder="/services or /products" class="${inputCls}" />
+            </div>
+          </div>
+        </div>`;
+      })
+      .join("");
+
+    container.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("[data-pillar-field]").forEach((el) => {
+      el.addEventListener("input", () => {
+        const idx = Number(el.dataset.pillarIdx);
+        const field = el.dataset.pillarField || "";
+        const target = pillars[idx];
+        if (!target) return;
+        if (field === "items_text") {
+          target.items = el.value
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .map((line) => {
+              const [label, href] = line.split("|").map((x) => (x || "").trim());
+              return {
+                label: label || line,
+                topic: `${target.title || "Service"}: ${label || line}`,
+                ...(href ? { href } : {}),
+              };
+            });
+        } else {
+          (target as any)[field] = el.value;
+        }
+      });
+    });
+
+    container.querySelectorAll<HTMLButtonElement>("[data-remove-pillar]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        pillars.splice(Number(btn.dataset.removePillar), 1);
+        renderPillarCards();
+      });
+    });
+
+    bindImageUploaders();
+  };
+
   panel.innerHTML = `
     ${sectionBanner(TAB_META.services)}
 
+    <!-- Part 1: "Our Technology Solutions" Heading + Pillar Cards (Shown on Home & /services) -->
+    <form id="tech-solutions-form" class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Our Technology Solutions (Home &amp; /services Pillars)</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Edit the main section heading, subtitle, and every Technology Solution card (Creative, Software, Cloud, AI, etc.).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="add-pillar-btn" class="${btnSecondary}">+ Add Pillar Card</button>
+          <button type="submit" class="${btnPrimary}">Save Technology Solutions</button>
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4 pb-4 border-b border-box-border">
+        <div>
+          <label class="${labelCls}">Section Heading</label>
+          <input name="services_title" value="${esc(s.services_title || "Our Technology Solutions")}" class="${inputCls} font-semibold" required />
+        </div>
+        <div>
+          <label class="${labelCls}">Section Subtitle</label>
+          <input name="services_subtitle" value="${esc(s.services_subtitle || "")}" class="${inputCls}" />
+        </div>
+      </div>
+
+      <div id="tech-pillars-builder" class="grid lg:grid-cols-2 gap-5 pt-2"></div>
+    </form>
+
+    <!-- Part 2: Detailed Service Capabilities Grid (/services page) -->
     <div class="${cardCls}">
       <div class="${cardHeaderCls}">
-        <h3 class="text-lg font-bold text-heading-1">Add New Service</h3>
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Add Detailed Service Capability</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Appears in the Detailed Service Capabilities grid on /services and in the Contact inquiry dropdown.</p>
+        </div>
       </div>
       <form id="add-service-form" class="space-y-4">
         <div class="grid sm:grid-cols-3 gap-4">
@@ -1654,7 +1809,7 @@ function renderServices() {
 
     <div class="${cardCls}">
       <div class="${cardHeaderCls}">
-        <h3 class="text-lg font-bold text-heading-1">All Services (${state.services.length})</h3>
+        <h3 class="text-lg font-bold text-heading-1">All Detailed Services (${state.services.length})</h3>
       </div>
       <div class="grid lg:grid-cols-2 gap-5">
         ${state.services
@@ -1694,7 +1849,75 @@ function renderServices() {
     </div>
   `;
 
+  renderPillarCards();
   bindDeleteButtons();
+
+  document.getElementById("add-pillar-btn")?.addEventListener("click", () => {
+    pillars.push({
+      id: `pillar-${Date.now()}`,
+      title: "AI & Automation",
+      description: "Smart workflows, AI assistants, and automated business processes tailored to your team.",
+      cta: "Explore AI solutions",
+      cta_href: "/services",
+      icon: "ai",
+      items: [
+        { label: "AI Chat & Lead Automation", topic: "AI: Lead Automation" },
+        { label: "Workflow Integrations", topic: "AI: Workflow Integrations" },
+      ],
+    });
+    renderPillarCards();
+  });
+
+  document.getElementById("tech-solutions-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const fd = new FormData(form);
+
+    pillars.forEach((p, idx) => {
+      const uploadedVal = String(fd.get(`pillar_img_${idx}`) || "").trim();
+      p.image_url = uploadedVal;
+    });
+
+    const cleanedPillars = pillars
+      .filter((p) => p.title.trim() !== "")
+      .map((p, idx) => ({
+        id: p.id || `pillar-${idx + 1}`,
+        title: p.title.trim(),
+        description: p.description.trim(),
+        cta: (p.cta || `Explore ${p.title}`).trim(),
+        cta_href: (p.cta_href || "/services").trim(),
+        icon: p.icon || "software",
+        ...(p.image_url?.trim() ? { image_url: p.image_url.trim() } : {}),
+        items: Array.isArray(p.items) ? p.items.filter((it) => it.label.trim() !== "") : [],
+      }));
+
+    const { error, strippedColumns } = await upsertSiteSettingsSafe({
+      ...state.settings,
+      id: 1,
+      nav_items: withRequiredNavItems(
+        Array.isArray(state.settings.nav_items) ? state.settings.nav_items : [],
+        {
+          products: state.products,
+          services: state.services,
+          showPricing: Boolean(state.settings.show_pricing),
+        }
+      ),
+      services_title: String(fd.get("services_title") || "Our Technology Solutions").trim(),
+      services_subtitle: String(fd.get("services_subtitle") || "").trim(),
+      service_pillars: cleanedPillars,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) return showToast(error.message, true);
+    if (strippedColumns?.includes("service_pillars")) {
+      showToast(
+        "Heading saved! Run the 1-line SQL migration to add `service_pillars` in Supabase so pillar cards save.",
+        true
+      );
+    } else {
+      showToast("Our Technology Solutions updated!");
+    }
+    await loadAllAdminData();
+  });
 
   document.getElementById("add-service-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();

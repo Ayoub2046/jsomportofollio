@@ -3,7 +3,13 @@ import Service from "../cards/Service.astro";
 import Container from "../shared/Container.astro";
 import Paragraph from "../shared/Paragraph.astro";
 import Title from "../shared/Title.astro";
-import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+import {
+  DEFAULT_SITE_DATA,
+  getServicePillars,
+  resolvePillarIconSvg,
+  type FullSiteData,
+} from "../../utils/data";
+import { resolveSiteHref } from "../../utils/routes";
 
 export interface Props {
   siteData?: FullSiteData;
@@ -12,54 +18,12 @@ export interface Props {
 
 const { siteData = DEFAULT_SITE_DATA, compact = false } = Astro.props;
 const { settings, services } = siteData;
-
-const pillars = [
-  {
-    id: "creative",
-    title: "Creative services",
-    description:
-      "Brand identity, digital marketing, UI/UX design and creative campaign direction.",
-    cta: "Explore creative services",
-    items: [
-      { label: "Brand Identity & Visual Design", topic: "Creative: Brand Identity" },
-      { label: "Social Media Marketing", topic: "Creative: Social Media Marketing" },
-      { label: "UI/UX & Product Interfaces", topic: "Creative: UI/UX Design" },
-    ],
-    icon: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42" /></svg>`,
-  },
-  {
-    id: "software",
-    title: "Software solutions",
-    description:
-      "Business ERP systems, custom web applications, mobile apps and high-converting websites.",
-    cta: "Explore software solutions",
-    items: [
-      { label: "ERP & Business Systems", topic: "Software: ERP Solutions" },
-      { label: "Custom Software Development", topic: "Software: Custom Development" },
-      { label: "Mobile Apps & SaaS Portals", topic: "Software: Mobile Apps" },
-      { label: "Web Engineering & Design", topic: "Software: Web Design" },
-    ],
-    icon: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" /></svg>`,
-  },
-  {
-    id: "cloud",
-    title: "Cloud & growth services",
-    description:
-      "Cloud infrastructure, domain & hosting setup, Supabase backends, SEO and analytics.",
-    cta: "Explore cloud services",
-    items: [
-      { label: "Cloud & Supabase Architecture", topic: "Cloud: Supabase & Backend" },
-      { label: "Web Hosting & Domain Setup", topic: "Cloud: Hosting & Domains" },
-      { label: "SEO & Growth Optimization", topic: "Cloud: SEO & Growth" },
-    ],
-    icon: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" /></svg>`,
-  },
-];
+const pillars = getServicePillars(settings);
 ---
 
 <section id="services">
   <Container className="space-y-8 md:space-y-10">
-    <!-- Three Ways We Work With You (JTech-inspired 3-Pillar Showcase in Jsomtech UI) -->
+    <!-- Our Technology Solutions — CMS-Managed Pillar Showcase -->
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="max-w-2xl space-y-2">
         <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
@@ -67,7 +31,7 @@ const pillars = [
           <span>Services</span>
         </p>
         <Title>
-          <span data-services-title>{settings.services_title || "Three ways we work with you"}</span>
+          <span data-services-title>{settings.services_title || "Our Technology Solutions"}</span>
         </Title>
         <Paragraph className="text-sm sm:text-base">
           <span data-services-subtitle>{settings.services_subtitle}</span>
@@ -84,17 +48,34 @@ const pillars = [
       )}
     </div>
 
-    <div class="grid md:grid-cols-3 gap-6">
+    <div
+      data-service-pillars
+      class={`grid gap-6 ${pillars.length === 2 ? "md:grid-cols-2" : pillars.length >= 4 ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"}`}
+    >
       {pillars.map((pillar) => (
         <div class="jsom-card-glow rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col justify-between group hover:-translate-y-1 hover:border-primary/40 transition duration-300">
           <div>
-            <!-- Branded Icon Header Panel -->
-            <div class="h-32 bg-gradient-to-br from-[#eef0f4] via-primary/10 to-[#eef0f4] dark:from-[#130c2d] dark:via-primary/20 dark:to-[#000000] border-b border-box-border flex items-center justify-center relative overflow-hidden">
-              <div class="w-16 h-16 rounded-2xl bg-box-bg border border-box-border text-primary flex items-center justify-center shadow-md group-hover:scale-110 group-hover:bg-primary group-hover:text-white transition duration-300 relative z-10">
-                <Fragment set:html={pillar.icon} />
+            <!-- Branded Header Panel (Custom Uploaded Image OR Animated Icon) -->
+            {pillar.image_url ? (
+              <div class="h-36 bg-[#130c2d] border-b border-box-border overflow-hidden relative">
+                <img
+                  src={pillar.image_url}
+                  alt={pillar.title}
+                  width="480"
+                  height="220"
+                  loading="lazy"
+                  decoding="async"
+                  class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                />
               </div>
-              <span aria-hidden="true" class="absolute w-32 h-32 rounded-full bg-primary/15 blur-2xl -bottom-12 -right-8"></span>
-            </div>
+            ) : (
+              <div class="h-32 bg-gradient-to-br from-[#eef0f4] via-primary/10 to-[#eef0f4] dark:from-[#130c2d] dark:via-primary/20 dark:to-[#000000] border-b border-box-border flex items-center justify-center relative overflow-hidden">
+                <div class="w-16 h-16 rounded-2xl bg-box-bg border border-box-border text-primary flex items-center justify-center shadow-md group-hover:scale-110 group-hover:bg-primary group-hover:text-white transition duration-300 relative z-10">
+                  <Fragment set:html={resolvePillarIconSvg(pillar.icon)} />
+                </div>
+                <span aria-hidden="true" class="absolute w-32 h-32 rounded-full bg-primary/15 blur-2xl -bottom-12 -right-8"></span>
+              </div>
+            )}
 
             <div class="p-6 space-y-4">
               <div>
@@ -102,30 +83,42 @@ const pillars = [
                 <p class="mt-2 text-sm text-heading-3 leading-relaxed">{pillar.description}</p>
               </div>
 
-              <ul class="divide-y divide-box-border border-y border-box-border">
-                {pillar.items.map((sub) => (
-                  <li>
-                    <button
-                      type="button"
-                      data-open-inquiry
-                      data-inquiry-topic={sub.topic}
-                      class="w-full py-2.5 flex items-center justify-between gap-2 text-left text-sm font-medium text-heading-2 hover:text-primary transition cursor-pointer group/row"
-                    >
-                      <span>{sub.label}</span>
-                      <span aria-hidden="true" class="text-heading-3 group-hover/row:text-primary group-hover/row:translate-x-1 transition">&rarr;</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {Array.isArray(pillar.items) && pillar.items.length > 0 && (
+                <ul class="divide-y divide-box-border border-y border-box-border">
+                  {pillar.items.map((sub) => (
+                    <li>
+                      {sub.href ? (
+                        <a
+                          href={resolveSiteHref(sub.href)}
+                          class="w-full py-2.5 flex items-center justify-between gap-2 text-left text-sm font-medium text-heading-2 hover:text-primary transition group/row"
+                        >
+                          <span>{sub.label}</span>
+                          <span aria-hidden="true" class="text-heading-3 group-hover/row:text-primary group-hover/row:translate-x-1 transition">&rarr;</span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          data-open-inquiry
+                          data-inquiry-topic={sub.topic || `${pillar.title}: ${sub.label}`}
+                          class="w-full py-2.5 flex items-center justify-between gap-2 text-left text-sm font-medium text-heading-2 hover:text-primary transition cursor-pointer group/row"
+                        >
+                          <span>{sub.label}</span>
+                          <span aria-hidden="true" class="text-heading-3 group-hover/row:text-primary group-hover/row:translate-x-1 transition">&rarr;</span>
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
 
           <div class="px-6 pb-6">
             <a
-              href="/services"
+              href={resolveSiteHref(pillar.cta_href || "/services")}
               class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
             >
-              <span>{pillar.cta}</span>
+              <span>{pillar.cta || "Explore services"}</span>
               <span aria-hidden="true">&rarr;</span>
             </a>
           </div>

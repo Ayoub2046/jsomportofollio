@@ -66,6 +66,23 @@ export interface ShowcaseConfig {
   galleryImages?: string[];
 }
 
+export interface ServicePillarItem {
+  label: string;
+  topic?: string;
+  href?: string;
+}
+
+export interface ServicePillar {
+  id: string;
+  title: string;
+  description: string;
+  cta: string;
+  cta_href?: string;
+  icon: string;
+  image_url?: string;
+  items: ServicePillarItem[];
+}
+
 export interface SiteSettings {
   id: number;
   brand_name: string;
@@ -78,6 +95,7 @@ export interface SiteSettings {
   brands_title: string;
   services_title: string;
   services_subtitle: string;
+  service_pillars?: ServicePillar[];
   projects_title: string;
   projects_subtitle: string;
   highlights_title: string;
@@ -329,6 +347,74 @@ export interface FullSiteData {
 
 export const DEFAULT_CONTACT_EMAIL = "info@jsomtech.com";
 export const DEFAULT_BEHANCE_URL = "https://www.behance.net/jsomtech";
+
+export const SERVICE_PILLAR_ICONS: Record<string, string> = {
+  creative: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42" /></svg>`,
+  software: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" /></svg>`,
+  cloud: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" /></svg>`,
+  ai: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" /></svg>`,
+  shield: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>`,
+  analytics: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" /></svg>`,
+};
+
+export function resolvePillarIconSvg(icon?: string): string {
+  const raw = String(icon || "").trim();
+  if (raw.startsWith("<svg")) return raw;
+  return SERVICE_PILLAR_ICONS[raw.toLowerCase()] || SERVICE_PILLAR_ICONS.software;
+}
+
+export const DEFAULT_SERVICE_PILLARS: ServicePillar[] = [
+  {
+    id: "creative",
+    title: "Creative services",
+    description:
+      "Brand identity, digital marketing, UI/UX design and creative campaign direction.",
+    cta: "Explore creative services",
+    cta_href: "/services",
+    icon: "creative",
+    items: [
+      { label: "Brand Identity & Visual Design", topic: "Creative: Brand Identity" },
+      { label: "Social Media Marketing", topic: "Creative: Social Media Marketing" },
+      { label: "UI/UX & Product Interfaces", topic: "Creative: UI/UX Design" },
+    ],
+  },
+  {
+    id: "software",
+    title: "Software solutions",
+    description:
+      "Business ERP systems, custom web applications, mobile apps and high-converting websites.",
+    cta: "Explore software solutions",
+    cta_href: "/products",
+    icon: "software",
+    items: [
+      { label: "ERP & Business Systems", topic: "Software: ERP Solutions" },
+      { label: "Custom Software Development", topic: "Software: Custom Development" },
+      { label: "Mobile Apps & SaaS Portals", topic: "Software: Mobile Apps" },
+      { label: "Web Engineering & Design", topic: "Software: Web Design" },
+    ],
+  },
+  {
+    id: "cloud",
+    title: "Cloud & growth services",
+    description:
+      "Cloud infrastructure, domain & hosting setup, Supabase backends, SEO and analytics.",
+    cta: "Explore cloud services",
+    cta_href: "/services",
+    icon: "cloud",
+    items: [
+      { label: "Cloud & Supabase Architecture", topic: "Cloud: Supabase & Backend" },
+      { label: "Web Hosting & Domain Setup", topic: "Cloud: Hosting & Domains" },
+      { label: "SEO & Growth Optimization", topic: "Cloud: SEO & Growth" },
+    ],
+  },
+];
+
+export function getServicePillars(settings?: Partial<SiteSettings> | null): ServicePillar[] {
+  if (Array.isArray(settings?.service_pillars) && settings.service_pillars.length > 0) {
+    return settings.service_pillars;
+  }
+  return DEFAULT_SERVICE_PILLARS;
+}
 export const DEFAULT_WHATSAPP_NUMBER = "+252615000000";
 export const DEFAULT_PHONE_NUMBER = "+252 61 500 0000";
 export const DEFAULT_OFFICE_LOCATION = "Jsomtech Digital Studio (Update your location in /admin)";
@@ -499,9 +585,10 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
     nav_cta_text: "Get Started",
     nav_cta_href: "#cta",
     brands_title: "Trusted by companies like",
-    services_title: "What we offer",
+    services_title: "Our Technology Solutions",
     services_subtitle:
       "We deliver modern digital engineering, design, and strategic marketing tailored to grow your brand.",
+    service_pillars: DEFAULT_SERVICE_PILLARS,
     projects_title: "Our Featured Projects",
     projects_subtitle:
       "Explore selected platforms, websites, and digital products crafted by Jsomtech.",

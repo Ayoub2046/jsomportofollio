@@ -1,6 +1,5 @@
 ---
 import Container from "../shared/Container.astro";
-import Paragraph from "../shared/Paragraph.astro";
 import Title from "../shared/Title.astro";
 import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
 
@@ -11,13 +10,9 @@ export interface Props {
 const { siteData = DEFAULT_SITE_DATA } = Astro.props;
 const { settings, testimonials } = siteData;
 
-const avgRating =
-  testimonials.length > 0
-    ? (
-        testimonials.reduce((sum, item) => sum + (Number(item.rating) || 5), 0) /
-        testimonials.length
-      ).toFixed(1)
-    : "5.0";
+const first = testimonials[0];
+const total = testimonials.length || 1;
+const firstPct = Math.round((1 / total) * 100);
 
 function getInitials(name: string): string {
   return (
@@ -32,95 +27,156 @@ function getInitials(name: string): string {
 ---
 
 <section id="testimonials" class="relative">
-  <Container className="space-y-10 md:space-y-12">
-    <div class="text-center max-w-3xl mx-auto space-y-4">
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-box-bg border border-box-border shadow-sm text-xs font-semibold text-heading-2">
-        <span class="flex items-center text-amber-400" aria-hidden="true">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
-            <path fill-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clip-rule="evenodd" />
-          </svg>
-        </span>
-        <span data-testimonials-avg>{avgRating} / 5.0 Verified Client Rating</span>
-      </div>
-      <Title>
-        <span data-testimonials-title>{settings.testimonials_title || "What Our Clients Say"}</span>
-      </Title>
-      <Paragraph>
-        <span data-testimonials-subtitle>
+  <Container className="space-y-7 md:space-y-9">
+    <!-- Top Header + Progress Counter + Prev/Next Controls (JTech Master-Detail Slider in Jsomtech UI) -->
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-2xl space-y-2">
+        <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
+          <span class="w-2 h-2 rounded-sm bg-primary"></span>
+          <span>Testimonials</span>
+        </p>
+        <Title>
+          <span data-testimonials-title>{settings.testimonials_title || "In our clients' words"}</span>
+        </Title>
+        <p data-testimonials-subtitle class="text-sm sm:text-base text-heading-3">
           {settings.testimonials_subtitle || "Real feedback from founders, brands, and growing teams who partnered with Jsomtech."}
-        </span>
-      </Paragraph>
+        </p>
+      </div>
+
+      <div class="flex items-center gap-4 shrink-0">
+        <div class="hidden sm:flex items-center gap-3">
+          <div class="w-24 h-1 rounded-full bg-box-border overflow-hidden">
+            <div data-testimonial-progress class="h-full bg-primary rounded-full transition-all duration-300" style={`width: ${firstPct}%`}></div>
+          </div>
+          <span data-testimonial-counter class="text-xs font-semibold text-heading-3 tabular-nums">
+            1 of {total}
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            data-testimonial-prev
+            aria-label="Previous testimonial"
+            class="w-10 h-10 rounded-full border border-box-border bg-box-bg text-heading-1 hover:border-primary hover:text-primary transition flex items-center justify-center cursor-pointer"
+          >
+            &larr;
+          </button>
+          <button
+            type="button"
+            data-testimonial-next
+            aria-label="Next testimonial"
+            class="w-10 h-10 rounded-full border border-box-border bg-box-bg text-heading-1 hover:border-primary hover:text-primary transition flex items-center justify-center cursor-pointer"
+          >
+            &rarr;
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div data-testimonials-grid class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-      {testimonials.map((item, idx) => {
-        const stars = Math.min(5, Math.max(1, Math.round(Number(item.rating) || 5)));
-        return (
-          <article
-            data-animate-image
-            data-animate-delay={String(idx * 70)}
-            class="img-reveal p-6 sm:p-7 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow relative overflow-hidden flex flex-col justify-between group hover:-translate-y-1 transition duration-300"
-          >
-            <div>
-              <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-1 text-amber-400" aria-label={`Rated ${stars} out of 5 stars`}>
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <svg
-                      aria-hidden="true"
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      class={`w-4 h-4 ${i < stars ? "text-amber-400" : "text-heading-3/25"}`}
-                    >
-                      <path fill-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clip-rule="evenodd" />
-                    </svg>
-                  ))}
-                </div>
-                {item.service_tag && (
-                  <span class="px-3 py-1 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
-                    {item.service_tag}
-                  </span>
-                )}
-              </div>
+    {first && (
+      <div data-testimonials-slider class="grid lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Left Large Featured Quote Card -->
+        <div class="lg:col-span-6 rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-box-bg to-primary/5 dark:from-[#130c2d] dark:via-box-bg dark:to-primary/20 p-7 sm:p-9 shadow-lg shadow-box-shadow relative overflow-hidden flex flex-col justify-between min-h-[340px]">
+          <!-- Decorative concentric rings -->
+          <div aria-hidden="true" class="pointer-events-none absolute -right-14 -bottom-14 w-64 h-64 rounded-full border border-primary/15"></div>
+          <div aria-hidden="true" class="pointer-events-none absolute -right-6 -bottom-6 w-44 h-44 rounded-full border border-primary/15"></div>
 
-              <blockquote class="mt-5 text-heading-2 text-sm sm:text-base leading-relaxed relative">
-                &ldquo;{item.quote}&rdquo;
-              </blockquote>
+          <div class="relative z-10 space-y-5">
+            <div class="flex items-center justify-between gap-3">
+              <div data-active-testimonial-stars class="flex items-center gap-1 text-amber-400">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class={`w-4 h-4 ${i < (first.rating || 5) ? "text-amber-400" : "text-heading-3/25"}`}>
+                    <path fill-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clip-rule="evenodd" />
+                  </svg>
+                ))}
+              </div>
+              <span data-active-testimonial-tag class="px-3 py-1 rounded-full text-[11px] font-semibold bg-primary/15 text-primary border border-primary/20">
+                {first.service_tag || "Verified Client"}
+              </span>
             </div>
 
-            <div class="mt-6 pt-5 border-t border-box-border flex items-center gap-3.5 relative z-10">
-              {item.avatar_url ? (
-                <img
-                  src={item.avatar_url}
-                  alt={item.client_name}
-                  width="44"
-                  height="44"
-                  loading="lazy"
-                  decoding="async"
-                  class="w-11 h-11 rounded-full object-cover border border-box-border shrink-0"
-                />
+            <blockquote data-active-testimonial-quote class="text-lg sm:text-xl md:text-2xl font-medium text-heading-1 leading-relaxed transition-opacity duration-300">
+              &ldquo;{first.quote}&rdquo;
+            </blockquote>
+          </div>
+
+          <div class="relative z-10 pt-8 flex items-center gap-3.5">
+            <div data-active-testimonial-avatar class="shrink-0">
+              {first.avatar_url ? (
+                <img src={first.avatar_url} alt={first.client_name} width="48" height="48" class="w-12 h-12 rounded-full object-cover border border-primary/30" />
               ) : (
-                <div
-                  aria-hidden="true"
-                  class="w-11 h-11 rounded-full bg-gradient-to-br from-[#6027ff] to-[#130c2d] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm"
-                >
-                  {getInitials(item.client_name)}
+                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-[#6027ff] to-[#130c2d] text-white font-bold text-sm flex items-center justify-center shadow-md">
+                  {getInitials(first.client_name)}
                 </div>
               )}
-              <div class="min-w-0">
-                <div class="font-semibold text-heading-1 text-sm sm:text-base truncate">
-                  {item.client_name}
-                </div>
-                {item.client_role && (
-                  <div class="text-xs text-heading-3 truncate mt-0.5">{item.client_role}</div>
-                )}
+            </div>
+            <div class="min-w-0">
+              <div data-active-testimonial-name class="font-bold text-heading-1 text-base truncate">
+                {first.client_name}
+              </div>
+              <div data-active-testimonial-role class="text-xs sm:text-sm text-heading-3 truncate">
+                {first.client_role}
               </div>
             </div>
+          </div>
+        </div>
 
-            <span class="absolute w-32 aspect-square -bottom-16 -right-16 bg-primary/10 rounded-full pointer-events-none"></span>
-          </article>
-        );
-      })}
-    </div>
+        <!-- Right Selectable Client Cards Stack -->
+        <div data-testimonials-grid class="lg:col-span-6 flex flex-col gap-3 max-h-[420px] overflow-y-auto pr-1">
+          {testimonials.map((item, idx) => {
+            const cardTone =
+              idx % 3 === 0
+                ? "bg-[#130c2d] text-[#eef0f4] border-white/10"
+                : idx % 3 === 1
+                  ? "bg-primary/10 dark:bg-primary/15 text-heading-1 border-primary/20"
+                  : "bg-primary text-white border-primary";
+            const subTone =
+              idx % 3 === 0
+                ? "text-[#eef0f4]/75"
+                : idx % 3 === 2
+                  ? "text-white/85"
+                  : "text-heading-3";
+            return (
+              <button
+                type="button"
+                data-testimonial-item={idx}
+                data-t-name={item.client_name}
+                data-t-role={item.client_role}
+                data-t-quote={item.quote}
+                data-t-tag={item.service_tag || "Verified Client"}
+                data-t-rating={String(item.rating || 5)}
+                data-t-avatar={item.avatar_url || ""}
+                class={`text-left w-full p-4 sm:p-5 rounded-2xl border transition duration-200 flex items-center gap-4 cursor-pointer hover:-translate-y-0.5 ${cardTone} ${
+                  idx === 0 ? "ring-2 ring-primary ring-offset-2 ring-offset-body" : "opacity-90 hover:opacity-100"
+                }`}
+              >
+                {item.avatar_url ? (
+                  <img
+                    src={item.avatar_url}
+                    alt={item.client_name}
+                    width="48"
+                    height="48"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-12 h-12 rounded-full object-cover border border-white/20 shrink-0"
+                  />
+                ) : (
+                  <div class="w-12 h-12 rounded-full bg-white/15 backdrop-blur-sm font-bold text-sm flex items-center justify-center shrink-0">
+                    {getInitials(item.client_name)}
+                  </div>
+                )}
+                <div class="min-w-0 flex-1">
+                  <div class="font-bold text-sm sm:text-base truncate">{item.client_name}</div>
+                  {item.client_role && (
+                    <div class={`text-xs truncate ${subTone}`}>{item.client_role}</div>
+                  )}
+                  <p class={`text-xs mt-1.5 line-clamp-2 ${subTone}`}>&ldquo;{item.quote}&rdquo;</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    )}
   </Container>
 </section>

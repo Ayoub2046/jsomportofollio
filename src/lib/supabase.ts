@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { DEFAULT_SITE_DATA, type FullSiteData } from "../utils/data";
+import { applyWhatsAppFallback, DEFAULT_SITE_DATA, type FullSiteData } from "../utils/data";
 
 const envUrl = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
 const envKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
@@ -31,7 +31,19 @@ export function getSupabaseClient(): SupabaseClient | null {
   return cachedClient;
 }
 
+let cachedBuildDataPromise: Promise<FullSiteData> | null = null;
+
 export async function fetchFullSiteData(): Promise<FullSiteData> {
+  if (import.meta.env.SSR && import.meta.env.PROD) {
+    if (!cachedBuildDataPromise) {
+      cachedBuildDataPromise = fetchFullSiteDataUncached();
+    }
+    return cachedBuildDataPromise;
+  }
+  return fetchFullSiteDataUncached();
+}
+
+async function fetchFullSiteDataUncached(): Promise<FullSiteData> {
   const supabase = getSupabaseClient();
   if (!supabase) {
     return DEFAULT_SITE_DATA;
@@ -47,6 +59,10 @@ export async function fetchFullSiteData(): Promise<FullSiteData> {
       projectsRes,
       highlightsRes,
       testimonialsRes,
+      productsRes,
+      pricingRes,
+      faqsRes,
+      articlesRes,
       aboutRes,
       aboutCardsRes,
       featuresRes,
@@ -86,6 +102,26 @@ export async function fetchFullSiteData(): Promise<FullSiteData> {
         .select("*")
         .eq("is_active", true)
         .order("sort_order", { ascending: true }),
+      supabase
+        .from("products")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("pricing_plans")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("faqs")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("articles")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
       supabase.from("about_section").select("*").eq("id", 1).maybeSingle(),
       supabase
         .from("about_cards")
@@ -102,10 +138,15 @@ export async function fetchFullSiteData(): Promise<FullSiteData> {
       supabase.from("footer_section").select("*").eq("id", 1).maybeSingle(),
     ]);
 
+    const resolvedFooter = footerRes.data
+      ? { ...DEFAULT_SITE_DATA.footer, ...footerRes.data }
+      : DEFAULT_SITE_DATA.footer;
+    const baseSettings = settingsRes.data
+      ? { ...DEFAULT_SITE_DATA.settings, ...settingsRes.data }
+      : DEFAULT_SITE_DATA.settings;
+
     return {
-      settings: settingsRes.data
-        ? { ...DEFAULT_SITE_DATA.settings, ...settingsRes.data }
-        : DEFAULT_SITE_DATA.settings,
+      settings: applyWhatsAppFallback(settingsRes.data, baseSettings, resolvedFooter),
       hero: heroRes.data
         ? { ...DEFAULT_SITE_DATA.hero, ...heroRes.data }
         : DEFAULT_SITE_DATA.hero,
@@ -133,6 +174,22 @@ export async function fetchFullSiteData(): Promise<FullSiteData> {
         testimonialsRes.data && testimonialsRes.data.length > 0
           ? testimonialsRes.data
           : DEFAULT_SITE_DATA.testimonials,
+      products:
+        productsRes.data && productsRes.data.length > 0
+          ? productsRes.data
+          : DEFAULT_SITE_DATA.products,
+      pricingPlans:
+        pricingRes.data && pricingRes.data.length > 0
+          ? pricingRes.data
+          : DEFAULT_SITE_DATA.pricingPlans,
+      faqs:
+        faqsRes.data && faqsRes.data.length > 0
+          ? faqsRes.data
+          : DEFAULT_SITE_DATA.faqs,
+      articles:
+        articlesRes.data && articlesRes.data.length > 0
+          ? articlesRes.data
+          : DEFAULT_SITE_DATA.articles,
       about: aboutRes.data
         ? { ...DEFAULT_SITE_DATA.about, ...aboutRes.data }
         : DEFAULT_SITE_DATA.about,
@@ -150,9 +207,7 @@ export async function fetchFullSiteData(): Promise<FullSiteData> {
       cta: ctaRes.data
         ? { ...DEFAULT_SITE_DATA.cta, ...ctaRes.data }
         : DEFAULT_SITE_DATA.cta,
-      footer: footerRes.data
-        ? { ...DEFAULT_SITE_DATA.footer, ...footerRes.data }
-        : DEFAULT_SITE_DATA.footer,
+      footer: resolvedFooter,
     };
   } catch (err) {
     console.warn("Supabase fetch failed, using defaults:", err);

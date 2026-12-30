@@ -3,27 +3,193 @@ import Project from "../cards/Project.astro";
 import Container from "../shared/Container.astro";
 import Paragraph from "../shared/Paragraph.astro";
 import Title from "../shared/Title.astro";
-import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+import { DEFAULT_BEHANCE_URL, DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
 
 export interface Props {
   siteData?: FullSiteData;
 }
 
 const { siteData = DEFAULT_SITE_DATA } = Astro.props;
-const { settings, projects } = siteData;
+const { settings, projects, highlights } = siteData;
 const categories = ["All", ...Array.from(new Set(projects.map((p) => p.category)))];
+const behanceUrl = (settings.behance_url || DEFAULT_BEHANCE_URL).trim();
+
+// Build visual showcase collage from projects + highlights (Screenshot 2: Hero + 2x2 + 6-tile strip)
+const mosaicPool = [
+  ...projects.map((p) => ({
+    title: p.title,
+    category: p.category,
+    image: p.image_url || "/images/image1.webp",
+    description: p.description,
+    tags: (p.tags || []).join(","),
+    link: p.live_url && !p.live_url.toLowerCase().includes("github.com") ? p.live_url : "",
+  })),
+  ...highlights.map((h) => ({
+    title: h.title,
+    category: h.category,
+    image: h.image_url || "/images/image1.webp",
+    description: `${h.category} highlight crafted by ${settings.brand_name}.`,
+    tags: h.category,
+    link:
+      h.link_url && h.link_url !== "#" && !h.link_url.toLowerCase().includes("github.com")
+        ? h.link_url
+        : "",
+  })),
+];
+const heroTile = mosaicPool[0];
+const sideTiles = mosaicPool.slice(1, 5);
+const stripTiles = mosaicPool.slice(5, 11);
 ---
 
 <section id="projects">
-  <Container className="space-y-10 md:space-y-12">
-    <div class="text-center max-w-3xl mx-auto space-y-4">
-      <Title>
-        <span data-projects-title>{settings.projects_title}</span>
-      </Title>
-      <Paragraph>
-        <span data-projects-subtitle>{settings.projects_subtitle}</span>
-      </Paragraph>
+  <Container className="space-y-8 md:space-y-10">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-2xl space-y-2">
+        <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
+          <span class="w-2 h-2 rounded-sm bg-primary"></span>
+          <span>Our Work</span>
+        </p>
+        <Title>
+          <span data-projects-title>{settings.projects_title}</span>
+        </Title>
+        <Paragraph className="text-sm sm:text-base">
+          <span data-projects-subtitle>{settings.projects_subtitle}</span>
+        </Paragraph>
+      </div>
+      <div class="flex flex-wrap items-center gap-4 shrink-0">
+        {behanceUrl && (
+          <a
+            data-site-behance-link
+            href={behanceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-sm font-semibold text-heading-2 hover:text-primary transition"
+          >
+            <span>Behance</span>
+            <span aria-hidden="true">&nearr;</span>
+          </a>
+        )}
+        <a
+          href="/projects"
+          class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+        >
+          <span>View all projects</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
     </div>
+
+    <!-- Visual Mosaic Collage (Screenshot 2: Large Hero + 2x2 Grid + 6-tile Thumbnail Strip) -->
+    {heroTile && (
+      <div data-projects-mosaic class="space-y-3 sm:space-y-4">
+        <div class="grid lg:grid-cols-12 gap-3 sm:gap-4">
+          <button
+            type="button"
+            data-open-lightbox
+            data-gallery-item
+            data-gallery-group="work-mosaic"
+            data-gallery-title={heroTile.title}
+            data-gallery-category={heroTile.category}
+            data-gallery-image={heroTile.image}
+            data-gallery-description={heroTile.description}
+            data-gallery-tags={heroTile.tags}
+            data-gallery-link={heroTile.link}
+            class="lg:col-span-7 group relative rounded-3xl overflow-hidden border border-box-border bg-[#130c2d] aspect-[16/10] lg:aspect-auto lg:min-h-[340px] text-left cursor-pointer shadow-lg shadow-box-shadow"
+          >
+            <img
+              src={heroTile.image}
+              alt={heroTile.title}
+              width="800"
+              height="500"
+              loading="lazy"
+              decoding="async"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#130c2d]/85 via-transparent to-transparent"></div>
+            <span class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 text-[#130c2d] flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow-md">
+              &#x26F6;
+            </span>
+            <div class="absolute bottom-4 left-5 right-5 text-white">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-[#8f67ff]">{heroTile.category}</span>
+              <div class="text-lg sm:text-xl font-bold mt-0.5 truncate">{heroTile.title}</div>
+            </div>
+          </button>
+
+          <div class="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
+            {sideTiles.map((tile) => (
+              <button
+                type="button"
+                data-open-lightbox
+                data-gallery-item
+                data-gallery-group="work-mosaic"
+                data-gallery-title={tile.title}
+                data-gallery-category={tile.category}
+                data-gallery-image={tile.image}
+                data-gallery-description={tile.description}
+                data-gallery-tags={tile.tags}
+                data-gallery-link={tile.link}
+                class="group relative rounded-2xl overflow-hidden border border-box-border bg-[#130c2d] aspect-[4/3] text-left cursor-pointer shadow-sm shadow-box-shadow"
+              >
+                <img
+                  src={tile.image}
+                  alt={tile.title}
+                  width="360"
+                  height="270"
+                  loading="lazy"
+                  decoding="async"
+                  class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#130c2d]/80 via-transparent to-transparent opacity-80 group-hover:opacity-100 transition"></div>
+                <span class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/90 text-[#130c2d] text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                  &#x26F6;
+                </span>
+                <div class="absolute bottom-2.5 left-3 right-3 text-white">
+                  <div class="text-xs font-bold truncate">{tile.title}</div>
+                  <div class="text-[10px] text-white/75 truncate">{tile.category}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {stripTiles.length > 0 && (
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {stripTiles.map((tile) => (
+              <button
+                type="button"
+                data-open-lightbox
+                data-gallery-item
+                data-gallery-group="work-mosaic"
+                data-gallery-title={tile.title}
+                data-gallery-category={tile.category}
+                data-gallery-image={tile.image}
+                data-gallery-description={tile.description}
+                data-gallery-tags={tile.tags}
+                data-gallery-link={tile.link}
+                class="group relative rounded-2xl overflow-hidden border border-box-border bg-[#130c2d] aspect-[4/4] text-left cursor-pointer shadow-sm shadow-box-shadow"
+              >
+                <img
+                  src={tile.image}
+                  alt={tile.title}
+                  width="240"
+                  height="240"
+                  loading="lazy"
+                  decoding="async"
+                  class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#130c2d]/80 via-transparent to-transparent opacity-75 group-hover:opacity-100 transition"></div>
+                <span class="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 text-[#130c2d] text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                  &#x26F6;
+                </span>
+                <div class="absolute bottom-2 left-2.5 right-2.5 text-white">
+                  <div class="text-[11px] font-bold truncate">{tile.title}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    )}
 
     <div data-projects-filters class="flex flex-wrap justify-center gap-2.5">
       {categories.map((cat, idx) => (
@@ -49,7 +215,6 @@ const categories = ["All", ...Array.from(new Set(projects.map((p) => p.category)
           description={project.description}
           image_url={project.image_url}
           live_url={project.live_url}
-          github_url={project.github_url}
           tags={project.tags}
           is_featured={project.is_featured}
         />
@@ -59,28 +224,27 @@ const categories = ["All", ...Array.from(new Set(projects.map((p) => p.category)
 </section>
 
 <script>
-  const filterContainer = document.querySelector("[data-projects-filters]");
-  if (filterContainer) {
-    filterContainer.addEventListener("click", (e) => {
-      const btn = (e.target as HTMLElement).closest("[data-filter-category]") as HTMLButtonElement | null;
-      if (!btn) return;
-      const selected = btn.getAttribute("data-filter-category") || "All";
+  document.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest("[data-filter-category]") as HTMLButtonElement | null;
+    if (!btn) return;
+    const filterContainer = btn.closest("[data-projects-filters]");
+    if (!filterContainer) return;
+    const selected = btn.getAttribute("data-filter-category") || "All";
 
-      filterContainer.querySelectorAll("[data-filter-category]").forEach((el) => {
-        el.classList.remove("bg-primary", "text-white", "border-primary");
-        el.classList.add("bg-box-bg", "text-heading-2", "border-box-border");
-      });
-      btn.classList.add("bg-primary", "text-white", "border-primary");
-      btn.classList.remove("bg-box-bg", "text-heading-2", "border-box-border");
-
-      document.querySelectorAll("[data-project-card]").forEach((card) => {
-        const cat = card.getAttribute("data-category");
-        if (selected === "All" || cat === selected) {
-          card.classList.remove("hidden");
-        } else {
-          card.classList.add("hidden");
-        }
-      });
+    filterContainer.querySelectorAll("[data-filter-category]").forEach((el) => {
+      el.classList.remove("bg-primary", "text-white", "border-primary");
+      el.classList.add("bg-box-bg", "text-heading-2", "border-box-border");
     });
-  }
+    btn.classList.add("bg-primary", "text-white", "border-primary");
+    btn.classList.remove("bg-box-bg", "text-heading-2", "border-box-border");
+
+    document.querySelectorAll("[data-project-card]").forEach((card) => {
+      const cat = card.getAttribute("data-category");
+      if (selected === "All" || cat === selected) {
+        card.classList.remove("hidden");
+      } else {
+        card.classList.add("hidden");
+      }
+    });
+  });
 </script>

@@ -1,0 +1,227 @@
+---
+import Container from "../shared/Container.astro";
+import type { FullSiteData, ProductItem } from "../../utils/data";
+import type { ProductTourContent } from "../../utils/product-tours";
+
+export interface Props {
+  siteData: FullSiteData;
+  product: ProductItem;
+  tour: ProductTourContent;
+}
+
+const { product, tour } = Astro.props;
+const calc = tour.calculator;
+const initialTotal = calc.defaultQty * calc.unitPrice + calc.extraFee;
+const initialVarCost = calc.defaultQty * calc.unitCost;
+const initialNet = initialTotal - initialVarCost - calc.fixedCost;
+
+function bentoToneClasses(tone: string) {
+  if (tone === "midnight") return { box: "bg-[#130c2d] text-white border-white/10", sub: "text-[#eef0f4]/75" };
+  if (tone === "primary") return { box: "bg-[#6027ff] text-white border-[#6027ff]", sub: "text-white/85" };
+  if (tone === "dark") return { box: "bg-[#0d0821] text-white border-white/10", sub: "text-[#eef0f4]/75" };
+  if (tone === "soft") return { box: "bg-primary/10 dark:bg-primary/20 text-heading-1 border-primary/20", sub: "text-heading-3" };
+  return { box: "bg-box-bg text-heading-1 border-box-border", sub: "text-heading-3" };
+}
+---
+
+<!-- Section 3: What You Can Do (5-Card Bento Grid — Screenshot 5 top) -->
+<section class="py-12 md:py-16">
+  <Container className="space-y-8">
+    <div class="max-w-2xl space-y-2">
+      <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
+        <span class="w-2 h-2 rounded-sm bg-primary"></span>
+        <span>What you can do</span>
+      </p>
+      <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">{tour.bentoHeading}</h2>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-5">
+      {tour.bentoCards.map((card, idx) => {
+        const st = bentoToneClasses(card.tone);
+        return (
+          <article class={`rounded-3xl border p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-lg shadow-box-shadow hover:-translate-y-1 transition duration-300 ${st.box} ${card.wide ? "md:col-span-2" : ""}`}>
+            <div class="space-y-2 max-w-md">
+              <h3 class="text-xl font-bold">{card.title}</h3>
+              <p class={`text-sm leading-relaxed ${st.sub}`}>{card.description}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-primary/20 text-primary font-bold text-xs flex items-center justify-center">
+                  0{idx + 1}
+                </span>
+                <span class={`text-xs font-semibold ${st.sub}`}>Built into {product.name}</span>
+              </div>
+              <span aria-hidden="true" class="text-sm font-bold opacity-70">&rarr;</span>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </Container>
+</section>
+
+<!-- Section 4 & 5: Dark Stat + Framed Dashboard + Interactive Thermal Receipt Calculator (Screenshot 5 bottom) -->
+<section class="bg-[#130c2d] text-[#eef0f4] py-16 md:py-20">
+  <Container className="space-y-16">
+    <!-- Top Row: Big Adoption Stat + Framed Dashboard -->
+    <div class="grid lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-4 space-y-3">
+        <p class="text-5xl sm:text-6xl font-bold text-white tracking-tight">{tour.adoptionCount}</p>
+        <p class="text-lg font-semibold text-white">{tour.adoptionLabel}</p>
+        <p class="text-sm text-[#eef0f4]/75 leading-relaxed">{tour.adoptionDesc}</p>
+      </div>
+      <div class="lg:col-span-8">
+        <div class="rounded-3xl border border-white/15 bg-black/40 p-2.5 sm:p-3 shadow-2xl">
+          <div class="flex items-center gap-1.5 px-2.5 pb-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-400/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+            <span class="ml-2 text-[11px] text-white/55 font-mono truncate">
+              {tour.slug}.jsomtech.com
+            </span>
+          </div>
+          <img
+            src={tour.dashboardImage}
+            alt={`${product.name} executive dashboard preview`}
+            width="920"
+            height="540"
+            loading="lazy"
+            decoding="async"
+            class="w-full aspect-[16/9] object-cover rounded-2xl"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: Interactive Calculator with Optional Add-on Checkbox + Thermal Receipt -->
+    <div
+      data-product-calc
+      data-calc-qty={String(calc.defaultQty)}
+      data-calc-min={String(calc.minQty)}
+      data-calc-max={String(calc.maxQty)}
+      data-calc-step={String(calc.step)}
+      data-calc-unit-price={String(calc.unitPrice)}
+      data-calc-extra-fee={String(calc.extraFee)}
+      data-calc-unit-cost={String(calc.unitCost)}
+      data-calc-fixed-cost={String(calc.fixedCost)}
+      data-calc-addon-price={String(calc.addonPrice || 0)}
+      class="pt-10 border-t border-white/10 space-y-8"
+    >
+      <div class="max-w-2xl space-y-2">
+        <p class="inline-flex items-center gap-2 text-[#8f67ff] text-xs font-bold uppercase tracking-widest">
+          <span class="w-2 h-2 rounded-sm bg-[#6027ff]"></span>
+          <span>{calc.eyebrow}</span>
+        </p>
+        <h2 class="text-3xl sm:text-4xl font-bold text-white">{calc.title}</h2>
+        <p class="text-sm sm:text-base text-[#eef0f4]/75 leading-relaxed">{calc.description}</p>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-6 items-center">
+        <!-- Interactive White Control Card -->
+        <div class="lg:col-span-7 rounded-3xl bg-white text-[#130c2d] p-7 sm:p-9 shadow-2xl space-y-6">
+          <div class="flex items-center justify-between gap-4 border-b border-[#130c2d]/10 pb-4">
+            <span class="text-xs font-bold uppercase tracking-widest text-primary">Interactive Simulation</span>
+            <span class="text-xs font-semibold text-[#130c2d]/60">${calc.unitPrice.toLocaleString()} / {calc.unitSingular}</span>
+          </div>
+
+          <div class="flex items-center justify-center gap-6 sm:gap-10 py-3">
+            <button
+              type="button"
+              data-calc-dec
+              aria-label={`Decrease ${calc.unitLabel}`}
+              class="w-12 h-12 rounded-full border-2 border-[#130c2d]/15 hover:border-primary hover:bg-primary hover:text-white text-[#130c2d] text-2xl font-bold flex items-center justify-center transition cursor-pointer"
+            >
+              &minus;
+            </button>
+            <div class="text-center min-w-[130px]">
+              <div data-calc-qty-display class="text-4xl sm:text-5xl font-bold text-[#130c2d]">
+                {calc.defaultQty}
+              </div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-[#130c2d]/60 mt-1">
+                {calc.unitLabel}
+              </div>
+            </div>
+            <button
+              type="button"
+              data-calc-inc
+              aria-label={`Increase ${calc.unitLabel}`}
+              class="w-12 h-12 rounded-full border-2 border-[#130c2d]/15 hover:border-primary hover:bg-primary hover:text-white text-[#130c2d] text-2xl font-bold flex items-center justify-center transition cursor-pointer"
+            >
+              +
+            </button>
+          </div>
+
+          {calc.addonLabel && Number(calc.addonPrice) > 0 && (
+            <div class="flex justify-center pt-1">
+              <label class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-[#130c2d]/15 bg-[#eef0f4]/60 text-xs sm:text-sm font-semibold text-[#130c2d] cursor-pointer hover:border-primary transition">
+                <input type="checkbox" data-calc-addon-toggle class="accent-[#6027ff] w-4 h-4" />
+                <span>{calc.addonLabel}</span>
+              </label>
+            </div>
+          )}
+        </div>
+
+        <!-- Live Thermal Invoice / Receipt Card -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="w-full max-w-sm rounded-3xl bg-white text-[#130c2d] p-6 sm:p-7 shadow-2xl border-t-8 border-[#6027ff] font-mono text-xs sm:text-sm space-y-4">
+            <div class="text-center pb-3 border-b border-dashed border-[#130c2d]/20">
+              <div class="text-[11px] font-bold uppercase tracking-widest text-[#130c2d]/60">
+                {calc.exampleLabel}
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[#130c2d]/70">Base ({calc.unitLabel})</span>
+                <span data-calc-line1 class="font-bold">{calc.defaultQty} &times; ${calc.unitPrice.toLocaleString()}</span>
+              </div>
+              {calc.extraFee > 0 && (
+                <div class="flex items-center justify-between">
+                  <span class="text-[#130c2d]/70">{calc.extraFeeLabel}</span>
+                  <span class="font-bold">${calc.extraFee.toLocaleString()}</span>
+                </div>
+              )}
+              <div data-calc-addon-row class="hidden flex items-center justify-between text-primary">
+                <span>Optional add-on</span>
+                <span data-calc-addon-amt class="font-bold">$0</span>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-dashed border-[#130c2d]/20">
+                <span class="font-bold">Gross invoice</span>
+                <span data-calc-total class="font-bold">${initialTotal.toLocaleString()}</span>
+              </div>
+              <div class="flex items-center justify-between text-[#130c2d]/70">
+                <span>{calc.unitCostLabel}</span>
+                <span data-calc-cost>-${initialVarCost.toLocaleString()}</span>
+              </div>
+              {calc.fixedCost > 0 && (
+                <div class="flex items-center justify-between text-[#130c2d]/70">
+                  <span>{calc.fixedCostLabel}</span>
+                  <span>-${calc.fixedCost.toLocaleString()}</span>
+                </div>
+              )}
+            </div>
+
+            <div class="pt-4 border-t border-dashed border-[#130c2d]/25 text-center space-y-1">
+              <div class="text-[11px] uppercase tracking-widest text-[#130c2d]/60">
+                {calc.resultLabel}
+              </div>
+              <div data-calc-net class="text-3xl sm:text-4xl font-bold text-[#6027ff] font-sans">
+                ${initialNet.toLocaleString()}
+              </div>
+              <p class="text-[11px] text-[#130c2d]/55 font-sans leading-relaxed pt-1">
+                {calc.footnote}
+              </p>
+            </div>
+
+            <!-- Decorative Receipt Barcode -->
+            <div aria-hidden="true" class="pt-2 flex items-center justify-center gap-1 opacity-75">
+              {[2, 4, 1, 3, 2, 1, 4, 2, 3, 1, 2, 4, 1, 2, 3, 2, 1, 4, 2].map((w) => (
+                <span class="h-7 bg-[#130c2d] inline-block" style={`width:${w}px`}></span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </Container>
+</section>

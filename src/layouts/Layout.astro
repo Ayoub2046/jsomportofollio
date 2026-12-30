@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import ContactWidgets from "../components/elements/ContactWidgets.astro";
 import Footer from "../components/elements/Footer.astro";
 import Navbar from "../components/elements/Navbar.astro";
 import { DEFAULT_SITE_DATA, type FullSiteData } from "../utils/data";
@@ -27,9 +28,15 @@ const fullTitle = `${siteData.settings.brand_name} - ${title}`;
 const heroImg = siteData.hero.hero_image_url || "/images/site/hero.webp";
 const isLocalOptimizedHero = heroImg === "/images/site/hero.webp";
 
-const sameAsLinks = (siteData.footer.social_links || [])
-  .map((s) => s.url)
-  .filter((u) => u && u.startsWith("http"));
+const behanceProfile = (siteData.settings.behance_url || "").trim();
+const sameAsLinks = Array.from(
+  new Set([
+    ...(behanceProfile.startsWith("http") ? [behanceProfile] : []),
+    ...(siteData.footer.social_links || [])
+      .map((s) => s.url)
+      .filter((u) => u && u.startsWith("http") && !u.toLowerCase().includes("github.com")),
+  ])
+);
 
 const activeTestimonials = Array.isArray(siteData.testimonials) ? siteData.testimonials : [];
 const avgRatingValue =
@@ -152,6 +159,7 @@ const jsonLd = {
     {!hideChrome && <Navbar siteData={siteData} />}
     <slot />
     {!hideChrome && <Footer siteData={siteData} />}
+    {!hideChrome && <ContactWidgets siteData={siteData} />}
   </body>
   <script>
     const switchTheme = document.querySelector(
@@ -202,12 +210,23 @@ const jsonLd = {
       "[data-nav-overlay]"
     ) as HTMLDivElement | null;
     if (toggleMenu && navbar && overlayNav) {
+      const closeAllMobileDropdowns = () => {
+        navbar.querySelectorAll<HTMLElement>("[data-dropdown-panel]").forEach((panel) => {
+          panel.classList.add("hidden");
+        });
+        navbar.querySelectorAll<HTMLButtonElement>("[data-dropdown-toggle]").forEach((btn) => {
+          btn.setAttribute("aria-expanded", "false");
+          btn.querySelector("[data-dropdown-chevron]")?.classList.remove("rotate-180");
+        });
+      };
+
       const closeNav = () => {
         toggleMenu.setAttribute("data-open-nav", "false");
         toggleMenu.setAttribute("aria-expanded", "false");
         overlayNav.setAttribute("data-is-visible", "false");
         document.body.classList.remove("!overflow-y-hidden");
         navbar.style.height = "0px";
+        closeAllMobileDropdowns();
       };
 
       toggleMenu.addEventListener("click", (e) => {
@@ -223,7 +242,29 @@ const jsonLd = {
         }
       });
 
-      navbar.addEventListener("click", closeNav);
+      navbar.addEventListener("click", (e) => {
+        const target = e.target as HTMLElement;
+        const dropBtn = target.closest("[data-dropdown-toggle]") as HTMLButtonElement | null;
+        if (dropBtn && window.innerWidth < 1024) {
+          e.preventDefault();
+          e.stopPropagation();
+          const li = dropBtn.closest("[data-nav-dropdown]");
+          const panel = li?.querySelector<HTMLElement>("[data-dropdown-panel]");
+          const chevron = dropBtn.querySelector("[data-dropdown-chevron]");
+          if (panel) {
+            const isOpening = panel.classList.contains("hidden");
+            panel.classList.toggle("hidden", !isOpening);
+            dropBtn.setAttribute("aria-expanded", String(isOpening));
+            chevron?.classList.toggle("rotate-180", isOpening);
+            navbar.style.height = `${navbar.scrollHeight}px`;
+          }
+          return;
+        }
+
+        if (target.closest("a") && window.innerWidth < 1024) {
+          closeNav();
+        }
+      });
       overlayNav.addEventListener("click", closeNav);
     }
   </script>

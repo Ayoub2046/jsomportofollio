@@ -1,0 +1,127 @@
+---
+import Container from "../shared/Container.astro";
+import Paragraph from "../shared/Paragraph.astro";
+import Title from "../shared/Title.astro";
+import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+
+export interface Props {
+  siteData?: FullSiteData;
+}
+
+const { siteData = DEFAULT_SITE_DATA } = Astro.props;
+const { settings, stats } = siteData;
+
+// Pick top 4 stats for the bento layout (preserving exact CMS values)
+const s1 = stats[1] || stats[0] || { value: "200+", label: "Projects completed" };
+const s2 = stats[2] || stats[1] || { value: "120+", label: "Happy Clients" };
+const s3 = stats[0] || { value: "12+", label: "Flagship Systems" };
+const s4 = stats[3] || { value: "5+", label: "Years of experience" };
+---
+
+<section id="figures" class="relative">
+  <Container className="space-y-6 md:space-y-8">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-2xl space-y-2">
+        <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
+          <span class="w-2 h-2 rounded-sm bg-primary"></span>
+          <span>Our Figures</span>
+        </p>
+        <Title>What we have done so far</Title>
+        <Paragraph className="text-sm sm:text-base">
+          Measurable impact delivered by {settings.brand_name} for startups, schools, and growing enterprises.
+        </Paragraph>
+      </div>
+      <a
+        href="/about-us"
+        class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline shrink-0"
+      >
+        <span>About {settings.brand_name}</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+
+    <div data-figures-bento class="space-y-4">
+      <!-- Top Wide Hero Stat Card -->
+      <div class="rounded-3xl bg-gradient-to-r from-[#6027ff] via-[#5120df] to-[#3914a8] text-white p-7 sm:p-10 shadow-xl shadow-primary/20 relative overflow-hidden grid md:grid-cols-12 items-center gap-6">
+        <div class="md:col-span-6 relative z-10">
+          <p data-figure-counter data-figure-value="0" class="text-5xl sm:text-6xl md:text-7xl font-bold tracking-tight text-white">
+            {s1.value}
+          </p>
+          <p data-figure-label="0" class="mt-2 text-base sm:text-lg font-medium text-white/85">{s1.label}</p>
+        </div>
+        <div class="md:col-span-6 relative z-10 flex justify-end">
+          <!-- Isometric Dot Matrix Graphic -->
+          <svg aria-hidden="true" viewBox="0 0 360 180" class="w-full max-w-sm h-auto opacity-90">
+            <defs>
+              <pattern id="jsomGridDots" width="12" height="12" patternUnits="userSpaceOnUse">
+                <rect x="2" y="2" width="6" height="6" rx="1.5" fill="rgba(255,255,255,0.28)" />
+              </pattern>
+            </defs>
+            <polygon points="180,14 344,92 180,168 16,92" fill="#130c2d" fill-opacity="0.45" stroke="rgba(255,255,255,0.25)" stroke-width="2" />
+            <polygon points="180,22 332,92 180,160 28,92" fill="url(#jsomGridDots)" />
+            <circle cx="130" cy="88" r="10" fill="#ffffff" />
+            <circle cx="240" cy="108" r="10" fill="#8f67ff" stroke="#ffffff" stroke-width="2" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Bottom Split Bento Row -->
+      <div class="grid md:grid-cols-12 gap-4 items-stretch">
+        <!-- Bottom Left Tall Midnight Card -->
+        <div class="md:col-span-5 rounded-3xl bg-[#130c2d] text-[#eef0f4] border border-white/10 p-7 sm:p-8 shadow-lg shadow-box-shadow flex flex-col justify-between gap-6 relative overflow-hidden">
+          <div class="relative z-10">
+            <p data-figure-counter data-figure-value="1" class="text-5xl sm:text-6xl font-bold tracking-tight text-white">
+              {s2.value}
+            </p>
+            <p data-figure-label="1" class="mt-2 text-base font-medium text-[#eef0f4]/75">{s2.label}</p>
+          </div>
+          <div aria-hidden="true" class="relative z-10 flex items-end justify-between pt-2">
+            <div class="grid grid-cols-6 gap-1.5 opacity-80">
+              {Array.from({ length: 18 }).map((_, i) => (
+                <span class={`w-3.5 h-3.5 rounded-sm ${i % 3 === 0 ? "bg-[#6027ff]" : "bg-[#8f67ff]/45"}`}></span>
+              ))}
+            </div>
+            <span class="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-white/80">
+              Trusted Worldwide
+            </span>
+          </div>
+          <span aria-hidden="true" class="absolute -bottom-16 -right-16 w-44 h-44 rounded-full bg-primary/25 blur-3xl pointer-events-none"></span>
+        </div>
+
+        <!-- Bottom Right Stacked 2 Cards -->
+        <div class="md:col-span-7 grid gap-4">
+          <div class="rounded-3xl border border-primary/20 bg-primary/10 dark:bg-primary/15 p-6 sm:p-7 flex items-center justify-between gap-4 shadow-sm">
+            <div>
+              <p data-figure-counter data-figure-value="2" class="text-4xl sm:text-5xl font-bold text-heading-1">
+                {s3.value}
+              </p>
+              <p data-figure-label="2" class="mt-1.5 text-sm sm:text-base font-medium text-heading-3">{s3.label}</p>
+            </div>
+            <div aria-hidden="true" class="flex items-end gap-2 shrink-0">
+              <span class="w-4 h-10 rounded-t-md bg-primary/35"></span>
+              <span class="w-4 h-14 rounded-t-md bg-primary/60"></span>
+              <span class="w-4 h-18 rounded-t-md bg-primary/80"></span>
+              <span class="w-4 h-22 rounded-t-md bg-primary"></span>
+            </div>
+          </div>
+
+          <div class="rounded-3xl border border-box-border bg-box-bg p-6 sm:p-7 flex items-center justify-between gap-4 shadow-sm">
+            <div>
+              <p data-figure-counter data-figure-value="3" class="text-4xl sm:text-5xl font-bold text-heading-1">
+                {s4.value}
+              </p>
+              <p data-figure-label="3" class="mt-1.5 text-sm sm:text-base font-medium text-heading-3">{s4.label}</p>
+            </div>
+            <div aria-hidden="true" class="flex items-end gap-1.5 shrink-0">
+              <span class="w-3.5 h-6 rounded-sm bg-[#eef0f4] dark:bg-white/10"></span>
+              <span class="w-3.5 h-9 rounded-sm bg-primary/25"></span>
+              <span class="w-3.5 h-12 rounded-sm bg-primary/45"></span>
+              <span class="w-3.5 h-16 rounded-sm bg-primary/70"></span>
+              <span class="w-3.5 h-20 rounded-sm bg-primary"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </Container>
+</section>

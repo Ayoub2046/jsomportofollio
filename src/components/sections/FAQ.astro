@@ -1,0 +1,89 @@
+---
+import Container from "../shared/Container.astro";
+import Paragraph from "../shared/Paragraph.astro";
+import Title from "../shared/Title.astro";
+import { buildWhatsAppUrl, DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+
+export interface Props {
+  siteData?: FullSiteData;
+}
+
+const { siteData = DEFAULT_SITE_DATA } = Astro.props;
+const { settings, faqs } = siteData;
+const waLink = buildWhatsAppUrl(
+  settings.whatsapp_number,
+  `Hello ${settings.brand_name}! I have a question about your software and digital services.`
+);
+---
+
+<section id="faq" class="relative">
+  <Container className="space-y-7 md:space-y-9">
+    <div class="text-center max-w-3xl mx-auto space-y-3">
+      <p class="text-primary text-sm font-semibold uppercase tracking-wider">Help Center</p>
+      <Title>
+        <span data-faq-title>{settings.faq_title || "Frequently Asked Questions"}</span>
+      </Title>
+      <Paragraph>
+        <span data-faq-subtitle>
+          {settings.faq_subtitle || "Everything you need to know about our software products, custom development, demos, and support."}
+        </span>
+      </Paragraph>
+    </div>
+
+    <div data-faq-list class="max-w-4xl mx-auto space-y-4">
+      {faqs.map((item, idx) => (
+        <details
+          open={idx === 0}
+          class="group rounded-2xl border border-box-border bg-box-bg shadow-sm shadow-box-shadow p-5 sm:p-6 transition hover:border-primary/50"
+        >
+          <summary class="flex items-center justify-between gap-4 cursor-pointer list-none font-semibold text-heading-1 text-base sm:text-lg">
+            <span class="flex flex-wrap items-center gap-2.5">
+              {item.category && (
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                  {item.category}
+                </span>
+              )}
+              <span>{item.question}</span>
+            </span>
+            <span class="w-8 h-8 rounded-full bg-[#eef0f4] dark:bg-[#130c2d] text-primary flex items-center justify-center shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+              </svg>
+            </span>
+          </summary>
+          <p class="mt-4 pt-4 border-t border-box-border text-sm sm:text-base text-heading-3 leading-relaxed">
+            {item.answer}
+          </p>
+        </details>
+      ))}
+    </div>
+
+    <div class="max-w-4xl mx-auto rounded-3xl border border-box-border bg-box-bg p-6 sm:p-7 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+      <div>
+        <h3 class="text-lg font-bold text-heading-1">Still have questions or want a live software demo?</h3>
+        <p class="text-sm text-heading-3 mt-1">Our engineering and growth team responds quickly via email and WhatsApp.</p>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-3 shrink-0">
+        <button
+          type="button"
+          data-open-inquiry
+          data-inquiry-topic="General Consultation / Demo"
+          class="px-5 py-2.5 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer"
+        >
+          Send an Inquiry
+        </button>
+        {waLink && (
+          <a
+            data-whatsapp-link
+            href={waLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-5 py-2.5 rounded-full border border-primary/35 bg-primary/10 text-primary text-sm font-semibold hover:bg-primary hover:text-white transition"
+          >
+            Chat on WhatsApp
+          </a>
+        )}
+      </div>
+    </div>
+  </Container>
+</section>

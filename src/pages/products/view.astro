@@ -1,0 +1,21 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { fetchFullSiteData } from "../../lib/supabase";
+
+const siteData = await fetchFullSiteData();
+---
+
+<Layout title="Software Product Tour" siteData={siteData}>
+  <main id="dynamic-product-tour-root" class="overflow-x-clip min-h-[60vh]">
+    <div class="mx-auto max-w-3xl px-6 pt-36 pb-20 text-center space-y-3">
+      <div class="w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin mx-auto"></div>
+      <p class="text-sm font-semibold text-heading-3">Loading interactive system tour...</p>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import "../../scripts/site-sync";
+  import "../../scripts/animations";
+  import "../../scripts/dynamic-product-view";
+</script>

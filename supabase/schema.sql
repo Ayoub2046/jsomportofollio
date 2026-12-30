@@ -19,12 +19,33 @@ create table if not exists public.site_settings (
   meta_description text not null default 'Jsomtech - Digital Solutions, Web Development & Marketing Agency',
   nav_items jsonb not null default '[
     {"text": "Home", "href": "/"},
-    {"text": "Clients", "href": "/clients"},
-    {"text": "Services", "href": "/services"},
-    {"text": "Projects", "href": "/projects"},
-    {"text": "Highlights", "href": "/highlights"},
-    {"text": "About us", "href": "/about-us"},
-    {"text": "Features", "href": "/features"}
+    {"text": "Services", "href": "/services", "children": [
+      {"text": "All Services", "href": "/services", "description": "Complete engineering, design & marketing suite"},
+      {"text": "Web & App Development", "href": "/services", "description": "Full-stack web platforms & custom software"},
+      {"text": "UI/UX & Brand Design", "href": "/services", "description": "Visual identity, product design & prototypes"},
+      {"text": "Digital Marketing & SEO", "href": "/services", "description": "Search rankings, social media & lead growth"},
+      {"text": "Packages & Pricing", "href": "/pricing", "description": "Transparent service tiers & enterprise quotes"}
+    ]},
+    {"text": "Products", "href": "/products", "children": [
+      {"text": "All Software Products", "href": "/products", "description": "Ready-to-deploy ERP & SaaS platforms"},
+      {"text": "E-Madaaris Education ERP", "href": "/products#product-1", "description": "School, academy & university management"},
+      {"text": "Jsomtech ERP & POS", "href": "/products#product-2", "description": "Inventory, POS sales, HR & accounting"},
+      {"text": "MediCore Hospital & Clinic", "href": "/products#product-3", "description": "Patient EMR, pharmacy & clinical billing"},
+      {"text": "HoyFlow Property & Rental", "href": "/products#product-4", "description": "Real estate leases & automated rent tracking"}
+    ]},
+    {"text": "Portfolio", "href": "/projects", "children": [
+      {"text": "Featured Projects", "href": "/projects", "description": "Custom platforms & case studies we built"},
+      {"text": "Highlights Showcase", "href": "/highlights", "description": "Recent branding, SMM & creative launches"},
+      {"text": "Our Clients", "href": "/clients", "description": "Trusted companies & partner organizations"},
+      {"text": "Client Testimonials", "href": "/testimonials", "description": "Verified 5-star reviews from our clients"}
+    ]},
+    {"text": "Pricing", "href": "/pricing"},
+    {"text": "Company", "href": "/about-us", "children": [
+      {"text": "About Jsomtech", "href": "/about-us", "description": "Our story, mission & engineering vision"},
+      {"text": "Core Features", "href": "/features", "description": "Speed, Core Web Vitals & CMS architecture"},
+      {"text": "FAQs / Help Center", "href": "/faq", "description": "Answers on demos, timelines & support"},
+      {"text": "Contact & Request Demo", "href": "/cta", "description": "Email info@jsomtech.com or chat on WhatsApp"}
+    ]}
   ]'::jsonb,
   nav_cta_text text not null default 'Get Started',
   nav_cta_href text not null default '/cta',
@@ -37,14 +58,29 @@ create table if not exists public.site_settings (
   updated_at timestamptz not null default now()
 );
 
--- Added for Clients + Highlights + Testimonials sections & default receiving email (safe re-run on existing databases)
+-- Added for Clients + Highlights + Testimonials + Products + Pricing + FAQs + WhatsApp, Behance & Showcase Customization (safe re-run on existing databases)
 alter table public.site_settings add column if not exists highlights_title text not null default 'Highlights';
 alter table public.site_settings add column if not exists highlights_subtitle text not null default 'Our Latest Projects';
-alter table public.site_settings add column if not exists behance_url text not null default '';
+alter table public.site_settings add column if not exists behance_url text not null default 'https://www.behance.net/jsomtech';
+alter table public.site_settings add column if not exists show_pricing boolean not null default false;
 alter table public.site_settings add column if not exists testimonials_title text not null default 'What Our Clients Say';
 alter table public.site_settings add column if not exists testimonials_subtitle text not null default 'Real feedback from founders, brands, and growing teams who partnered with Jsomtech.';
+alter table public.site_settings add column if not exists products_title text not null default 'Find your system';
+alter table public.site_settings add column if not exists products_subtitle text not null default 'Ready-to-deploy digital platforms and enterprise systems engineered by Jsomtech for businesses, schools, and institutions.';
+alter table public.site_settings add column if not exists pricing_title text not null default 'Custom Solutions & Quotes';
+alter table public.site_settings add column if not exists pricing_subtitle text not null default 'Tell us what you are building and our engineering team will prepare a tailored proposal.';
+alter table public.site_settings add column if not exists faq_title text not null default 'Frequently Asked Questions';
+alter table public.site_settings add column if not exists faq_subtitle text not null default 'Everything you need to know about our software products, custom development, demos, and support.';
+alter table public.site_settings add column if not exists whatsapp_number text not null default '+252615000000';
+alter table public.site_settings add column if not exists whatsapp_message text not null default 'Hello Jsomtech! I would like to inquire about your services or request a project demo.';
+alter table public.site_settings add column if not exists phone_number text not null default '+252 61 500 0000';
+alter table public.site_settings add column if not exists office_location text not null default 'Jsomtech Digital Studio — Update your office address in /admin';
+alter table public.site_settings add column if not exists working_hours text not null default 'Saturday – Thursday, 8:00 AM – 5:00 PM';
+alter table public.site_settings add column if not exists blog_title text not null default 'Latest articles';
+alter table public.site_settings add column if not exists blog_subtitle text not null default 'Insights on software engineering, digital growth, AI, and technology from the Jsomtech team.';
 alter table public.site_settings alter column contact_email set default 'info@jsomtech.com';
 update public.site_settings set contact_email = 'info@jsomtech.com' where id = 1 and (contact_email = 'contact@jsomtech.com' or btrim(contact_email) = '');
+update public.site_settings set behance_url = 'https://www.behance.net/jsomtech' where id = 1 and btrim(coalesce(behance_url, '')) = '';
 
 -- -----------------------------------------------------------------------------
 -- 2. HERO SECTION
@@ -111,11 +147,13 @@ create table if not exists public.projects (
   live_url text not null default '',
   github_url text not null default '',
   tags text[] not null default '{}',
+  showcase_config jsonb not null default '{}'::jsonb,
   is_featured boolean not null default true,
   sort_order integer not null default 0,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
 );
+alter table public.projects add column if not exists showcase_config jsonb not null default '{}'::jsonb;
 
 -- -----------------------------------------------------------------------------
 -- 6b. HIGHLIGHTS (Featured work showcase — recent.so/highlights style)
@@ -142,6 +180,78 @@ create table if not exists public.testimonials (
   rating integer not null default 5 check (rating >= 1 and rating <= 5),
   service_tag text not null default 'Web Development',
   avatar_url text not null default '',
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- -----------------------------------------------------------------------------
+-- 6d. PRODUCTS / SAAS PLATFORMS (JTech-style Built Systems & Request-a-Demo)
+-- -----------------------------------------------------------------------------
+create table if not exists public.products (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  tagline text not null default '',
+  category text not null default 'Enterprise Software',
+  description text not null,
+  features text[] not null default '{}',
+  image_url text not null default '/images/image1.webp',
+  demo_url text not null default '',
+  badge_text text not null default 'Ready to Deploy',
+  showcase_config jsonb not null default '{}'::jsonb,
+  is_featured boolean not null default true,
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.products add column if not exists showcase_config jsonb not null default '{}'::jsonb;
+
+-- -----------------------------------------------------------------------------
+-- 6e. PRICING PLANS & SERVICE PACKAGES
+-- -----------------------------------------------------------------------------
+create table if not exists public.pricing_plans (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  category text not null default 'Web & Software',
+  price text not null default '$299',
+  period text not null default 'per project',
+  description text not null default '',
+  features text[] not null default '{}',
+  cta_text text not null default 'Get Started',
+  is_popular boolean not null default false,
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- -----------------------------------------------------------------------------
+-- 6f. FAQS / HELP CENTER
+-- -----------------------------------------------------------------------------
+create table if not exists public.faqs (
+  id uuid primary key default gen_random_uuid(),
+  question text not null,
+  answer text not null,
+  category text not null default 'General',
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- -----------------------------------------------------------------------------
+-- 6g. ARTICLES / BLOG INSIGHTS
+-- -----------------------------------------------------------------------------
+create table if not exists public.articles (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  slug text not null default '',
+  category text not null default 'Technology',
+  language text not null default 'ENGLISH',
+  excerpt text not null default '',
+  content text not null default '',
+  cover_image_url text not null default '/images/image1.webp',
+  read_time text not null default '4 min read',
+  published_at text not null default 'Apr 2026',
+  is_featured boolean not null default false,
   sort_order integer not null default 0,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
@@ -207,50 +317,51 @@ create table if not exists public.cta_section (
 -- -----------------------------------------------------------------------------
 create table if not exists public.footer_section (
   id integer primary key default 1 check (id = 1),
-  description text not null default 'Jsomtech is a modern technology & digital marketing studio crafting high-performing web apps, brands, and growth systems.',
-  copyright_text text not null default 'Jsomtech. All rights reserved',
-  credits_text text not null default 'Jsomtech Studio',
-  credits_url text not null default 'https://github.com/Jsomtech',
+  description text not null default 'Jsomtech is a modern technology & digital marketing studio crafting high-performing software systems, brands, and cloud platforms.',
+  copyright_text text not null default 'Jsomtech. All rights reserved.',
+  credits_text text not null default '',
+  credits_url text not null default '',
   social_links jsonb not null default '[
-    {"platform": "facebook", "url": "#"},
+    {"platform": "behance", "url": "https://www.behance.net/jsomtech"},
     {"platform": "linkedin", "url": "#"},
-    {"platform": "twitter", "url": "#"},
-    {"platform": "github", "url": "https://github.com/Jsomtech"}
+    {"platform": "facebook", "url": "#"},
+    {"platform": "twitter", "url": "#"}
   ]'::jsonb,
   nav_groups jsonb not null default '[
     {
+      "title": "Products",
+      "items": [
+        {"itemText": "Find Your System", "itemLink": "/products"},
+        {"itemText": "E-Madaaris ERP", "itemLink": "/products/e-madaaris-education-erp"},
+        {"itemText": "Jsomtech ERP & POS", "itemLink": "/products/jsomtech-erp-pos"},
+        {"itemText": "MediCore & HoyFlow", "itemLink": "/products"}
+      ]
+    },
+    {
+      "title": "Services",
+      "items": [
+        {"itemText": "Software Solutions", "itemLink": "/services"},
+        {"itemText": "Creative Services", "itemLink": "/services"},
+        {"itemText": "Cloud & Hosting", "itemLink": "/services"},
+        {"itemText": "Core Features", "itemLink": "/features"}
+      ]
+    },
+    {
       "title": "Company",
       "items": [
-        {"itemText": "About", "itemLink": "#about-us"},
-        {"itemText": "Projects", "itemLink": "#projects"},
-        {"itemText": "Services", "itemLink": "#services"},
-        {"itemText": "Features", "itemLink": "#features"}
+        {"itemText": "Our Work", "itemLink": "/projects"},
+        {"itemText": "About Jsomtech", "itemLink": "/about-us"},
+        {"itemText": "Insights & Blog", "itemLink": "/blog"},
+        {"itemText": "Behance Portfolio", "itemLink": "https://www.behance.net/jsomtech"}
       ]
     },
     {
-      "title": "Solutions",
+      "title": "Help & Contact",
       "items": [
-        {"itemText": "Web Engineering", "itemLink": "#services"},
-        {"itemText": "Digital Marketing", "itemLink": "#services"},
-        {"itemText": "UI/UX Design", "itemLink": "#projects"},
-        {"itemText": "Analytics", "itemLink": "#features"}
-      ]
-    },
-    {
-      "title": "Support",
-      "items": [
-        {"itemText": "Get Started", "itemLink": "#cta"},
-        {"itemText": "Admin Portal", "itemLink": "/admin"},
-        {"itemText": "FAQ", "itemLink": "#features"},
-        {"itemText": "Contact", "itemLink": "#cta"}
-      ]
-    },
-    {
-      "title": "Resources",
-      "items": [
-        {"itemText": "GitHub", "itemLink": "https://github.com/Jsomtech"},
-        {"itemText": "Privacy", "itemLink": "#"},
-        {"itemText": "Terms", "itemLink": "#"}
+        {"itemText": "Request a Demo", "itemLink": "/cta"},
+        {"itemText": "FAQs", "itemLink": "/faq"},
+        {"itemText": "Client Stories", "itemLink": "/testimonials"},
+        {"itemText": "Contact Us", "itemLink": "/cta"}
       ]
     }
   ]'::jsonb,
@@ -281,6 +392,10 @@ alter table public.services enable row level security;
 alter table public.projects enable row level security;
 alter table public.highlights enable row level security;
 alter table public.testimonials enable row level security;
+alter table public.products enable row level security;
+alter table public.pricing_plans enable row level security;
+alter table public.faqs enable row level security;
+alter table public.articles enable row level security;
 alter table public.about_section enable row level security;
 alter table public.about_cards enable row level security;
 alter table public.features_section enable row level security;
@@ -295,7 +410,8 @@ declare
   tbl text;
   content_tables text[] := array[
     'site_settings', 'hero_section', 'stats', 'brands', 'services',
-    'projects', 'highlights', 'testimonials', 'about_section', 'about_cards', 'features_section',
+    'projects', 'highlights', 'testimonials', 'products', 'pricing_plans', 'faqs', 'articles',
+    'about_section', 'about_cards', 'features_section',
     'feature_items', 'cta_section', 'footer_section'
   ];
 begin
@@ -339,6 +455,10 @@ grant select on
   public.projects,
   public.highlights,
   public.testimonials,
+  public.products,
+  public.pricing_plans,
+  public.faqs,
+  public.articles,
   public.about_section,
   public.about_cards,
   public.features_section,
@@ -358,6 +478,10 @@ grant select, insert, update, delete on
   public.projects,
   public.highlights,
   public.testimonials,
+  public.products,
+  public.pricing_plans,
+  public.faqs,
+  public.articles,
   public.about_section,
   public.about_cards,
   public.features_section,
@@ -480,33 +604,33 @@ select * from (values
   (
     'Jsomtech Commerce Suite',
     'Web Application',
-    'Full-stack e-commerce and analytics platform with real-time inventory management, Stripe checkout, and custom admin portal.',
+    'Full-stack e-commerce and multi-branch order platform with live stock control, instant checkout, and executive sales reporting.',
     '/images/image1.webp',
-    'https://github.com/Jsomtech',
-    'https://github.com/Jsomtech',
-    array['Astro', 'Supabase', 'Tailwind CSS'],
+    '',
+    '',
+    array['E-Commerce', 'Inventory Sync', 'Cloud Admin'],
     true,
     1
   ),
   (
     'Pulse Marketing CRM',
     'SaaS Dashboard',
-    'Automated client lead pipeline and campaign performance tracker built for fast-growing digital teams.',
+    'Automated client lead pipeline, campaign attribution, and sales follow-up portal built for fast-growing digital teams.',
     '/images/dev-with-c-1.webp',
-    'https://github.com/Jsomtech',
-    'https://github.com/Jsomtech',
-    array['TypeScript', 'PostgreSQL', 'Auth'],
+    '',
+    '',
+    array['CRM Pipeline', 'Campaign Analytics', 'Automation'],
     true,
     2
   ),
   (
     'Nova Brand & Growth Portal',
-    'Brand & SEO',
-    'High-converting agency showcase and SEO landing system achieving 99+ Lighthouse performance scores.',
+    'Brand & Web Design',
+    'Complete visual brand identity, high-converting marketing portal, and SEO architecture achieving 99+ Lighthouse speed.',
     '/images/dev-with-c.webp',
-    'https://github.com/Jsomtech',
-    'https://github.com/Jsomtech',
-    array['SEO', 'Performance', 'UI/UX'],
+    '',
+    '',
+    array['Brand Identity', 'UI/UX Design', 'Technical SEO'],
     true,
     3
   )
@@ -588,3 +712,190 @@ select * from (values
   )
 ) as v(client_name, client_role, quote, rating, service_tag, avatar_url, sort_order)
 where not exists (select 1 from public.testimonials);
+
+-- Seed Products / Built Platforms if empty
+insert into public.products (name, tagline, category, description, features, image_url, demo_url, badge_text, is_featured, sort_order)
+select * from (values
+  (
+    'E-Madaaris Education ERP',
+    'Complete School, Academy & University Management System',
+    'Education Technology',
+    'All-in-one academic platform managing student admissions, attendance, exams, grading, fee billing, parent portals, and real-time analytics.',
+    array['Student & Parent Portals', 'Automated Exams & Transcripts', 'Fee Billing & SMS/Email Alerts', 'Multi-Campus Role Permissions'],
+    '/images/image1.webp',
+    '',
+    'Flagship Platform',
+    true,
+    1
+  ),
+  (
+    'Jsomtech ERP & POS',
+    'Inventory, Accounting, HR & Retail Operations Suite',
+    'Business ERP',
+    'Streamline stock control, multi-branch POS sales, supplier invoicing, payroll, and financial reporting in one cloud dashboard.',
+    array['Real-Time Stock & Barcode POS', 'Supplier & Customer Ledgers', 'Staff Attendance & Payroll', 'Instant Profit & Loss Reports'],
+    '/images/dev-with-c-1.webp',
+    '',
+    'Enterprise Ready',
+    true,
+    2
+  ),
+  (
+    'MediCore Hospital & Clinic',
+    'Patient Records, Pharmacy & Appointment Management',
+    'Healthcare Software',
+    'Modern clinical platform built for hospitals, clinics, and pharmacies to coordinate patient history, lab results, prescriptions, and billing.',
+    array['Electronic Medical Records (EMR)', 'Doctor Scheduling & Queue', 'Integrated Pharmacy Inventory', 'Insurance & Invoice Billing'],
+    '/images/dev-with-c.webp',
+    '',
+    'Healthcare Suite',
+    true,
+    3
+  ),
+  (
+    'HoyFlow Property & Rental',
+    'Real Estate, Tenant Leases & Automated Rent Collection',
+    'Property Tech',
+    'Manage apartments, commercial units, tenant contracts, maintenance tickets, and recurring rent receipts effortlessly.',
+    array['Unit & Lease Tracking', 'Automated Rent Reminders', 'Maintenance Request Portal', 'Owner Payout Statements'],
+    '/images/image1.webp',
+    '',
+    'Cloud SaaS',
+    true,
+    4
+  )
+) as v(name, tagline, category, description, features, image_url, demo_url, badge_text, is_featured, sort_order)
+where not exists (select 1 from public.products);
+
+-- Seed Pricing Plans if empty
+insert into public.pricing_plans (name, category, price, period, description, features, cta_text, is_popular, sort_order)
+select * from (values
+  (
+    'Starter Brand & Web',
+    'Web & Branding',
+    '$199',
+    'starting / project',
+    'Ideal for new businesses launching a professional brand identity and fast responsive website.',
+    array['Custom Responsive Website (up to 5 pages)', 'Brand Logo & Visual Style Guide', 'Mobile & Technical SEO Setup', 'WhatsApp & Direct Email Lead Forms', '30 Days Free Launch Support'],
+    'Get Started',
+    false,
+    1
+  ),
+  (
+    'Growth Business & Digital',
+    'Web & Marketing',
+    '$499',
+    'per project',
+    'Full dynamic CMS website, custom admin dashboard, and growth marketing setup built to convert clients.',
+    array['Dynamic Website + Full Admin CMS', 'Custom Portfolio / Products Showcase', 'Google Search SEO & Speed Optimization', 'Social Media Branding & Launch Kit', 'Domain, Cloud Hosting & SSL Setup', '90 Days Priority Support'],
+    'Choose Growth Plan',
+    true,
+    2
+  ),
+  (
+    'Enterprise ERP & Custom SaaS',
+    'Enterprise Software',
+    'Custom',
+    'tailored quote',
+    'Dedicated software engineering, ERP deployment (School, Business, Healthcare), mobile apps, and cloud systems.',
+    array['Full-Stack Custom Web & Mobile App', 'ERP Deployment & Data Migration', 'Role-Based Auth, APIs & Cloud Database', 'Staff Training & Documentation', 'Dedicated SLA & Ongoing Maintenance'],
+    'Request Custom Quote',
+    false,
+    3
+  )
+) as v(name, category, price, period, description, features, cta_text, is_popular, sort_order)
+where not exists (select 1 from public.pricing_plans);
+
+-- Seed FAQs if empty
+insert into public.faqs (question, answer, category, sort_order)
+select * from (values
+  (
+    'Can I request a live demo of your ready-made software products (like Education ERP or Business POS)?',
+    'Yes! Click "Request a Demo" on any product card or message us directly on WhatsApp. Our team will schedule a live walkthrough tailored to your organization and customize modules to fit your workflow.',
+    'Products & Demos',
+    1
+  ),
+  (
+    'How long does it take Jsomtech to design and launch a custom website or web application?',
+    'Standard business and agency websites typically launch within 1 to 2 weeks. Custom full-stack web applications, SaaS dashboards, and ERP deployments take 3 to 8 weeks depending on scope and integrations.',
+    'Development',
+    2
+  ),
+  (
+    'Will I get an Admin Dashboard to update my own content, projects, and settings?',
+    'Absolutely. Every Jsomtech platform includes a secure, easy-to-use Admin CMS so your team can update pages, upload images, manage products/projects, and track incoming leads without touching code.',
+    'CMS & Support',
+    3
+  ),
+  (
+    'Do you also handle domain registration, cloud hosting, branding, and digital marketing?',
+    'Yes — just like a full-service ICT partner, we cover domain setup, high-speed cloud deployment, brand identity design, SEO, and social media marketing campaigns under one roof.',
+    'Services',
+    4
+  ),
+  (
+    'How does ongoing support and maintenance work after launch?',
+    'Every launch includes free post-launch support, security updates, and team onboarding. We also offer flexible monthly maintenance and feature-expansion retainers as your organization grows.',
+    'CMS & Support',
+    5
+  )
+) as v(question, answer, category, sort_order)
+where not exists (select 1 from public.faqs);
+
+-- Seed Blog Articles if empty
+insert into public.articles (title, slug, category, language, excerpt, content, cover_image_url, read_time, published_at, is_featured, sort_order)
+select * from (values
+  (
+    'The Future of Digital Transformation & Smart ERP Systems in East Africa',
+    'future-of-digital-transformation-east-africa',
+    'AFRICA TECH',
+    'ENGLISH',
+    'Organizations across the region are moving from manual spreadsheets to unified cloud platforms — here is how modern ERP, education, and SaaS systems accelerate growth.',
+    'Digital transformation is no longer reserved for multinational enterprises. Across East Africa and global emerging markets, schools, clinics, retailers, and service agencies are adopting cloud-first systems to automate billing, inventory, analytics, and customer engagement.\n\nAt Jsomtech, we build fast, lightweight, mobile-ready web applications and ERPs designed for real operational speed. By combining reliable cloud databases, automated WhatsApp and email workflows, and intuitive admin portals, teams cut manual overhead by over 60% while delivering better client experiences.',
+    '/images/image1.webp',
+    '4 min read',
+    'Apr 28, 2026',
+    true,
+    1
+  ),
+  (
+    'How Modern School ERP Systems Save Hours Every Week for Teachers & Admins',
+    'modern-school-erp-systems-guide',
+    'EDTECH',
+    'ENGLISH',
+    'From digital attendance and automated report cards to transparent parent fee portals, explore the pillars of a modern academic platform.',
+    'Managing student admissions, exams, grading, and parent communications across multiple campuses quickly overwhelms paper or disconnected spreadsheets.\n\nPlatforms like E-Madaaris bring admissions, real-time attendance, exam transcripts, and fee invoicing into one unified dashboard — empowering school leaders with instant reports and giving parents transparent access from any phone.',
+    '/images/dev-with-c-1.webp',
+    '3 min read',
+    'Mar 18, 2026',
+    false,
+    2
+  ),
+  (
+    'High-Converting Agency Websites: Speed, SEO & WhatsApp Lead Capture',
+    'high-converting-agency-websites-seo-whatsapp',
+    'WEB GROWTH',
+    'ENGLISH',
+    'Why sub-second load times, structured Google SEO schemas, and instant WhatsApp + direct email inquiries double visitor conversion rates.',
+    'Most business websites lose potential clients in the first three seconds due to slow images, unclear calls to action, or buried contact information.\n\nBy pairing static-first architecture with compressed WebP media, structured Schema.org metadata, direct inbox delivery, and one-tap WhatsApp messaging, your website becomes a 24/7 sales engine.',
+    '/images/dev-with-c.webp',
+    '3 min read',
+    'Mar 6, 2026',
+    false,
+    3
+  ),
+  (
+    'How Generative AI & Automation Are Transforming Business Operations',
+    'generative-ai-automation-business-operations',
+    'GENERATIVE AI',
+    'ENGLISH',
+    'Practical ways growing companies are using AI workflows, automated customer pipelines, and cloud analytics to scale faster.',
+    'Artificial intelligence and workflow automation are reshaping how modern teams market, sell, and support customers.\n\nFrom instant lead routing and smart content workflows to automated reporting dashboards, adopting practical AI tools helps small teams operate with enterprise-level consistency and speed.',
+    '/images/image1.webp',
+    '4 min read',
+    'Feb 20, 2026',
+    false,
+    4
+  )
+) as v(title, slug, category, language, excerpt, content, cover_image_url, read_time, published_at, is_featured, sort_order)
+where not exists (select 1 from public.articles);

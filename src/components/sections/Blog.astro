@@ -1,0 +1,194 @@
+---
+import Container from "../shared/Container.astro";
+import Paragraph from "../shared/Paragraph.astro";
+import Title from "../shared/Title.astro";
+import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+
+export interface Props {
+  siteData?: FullSiteData;
+  showAll?: boolean;
+}
+
+const { siteData = DEFAULT_SITE_DATA, showAll = false } = Astro.props;
+const { settings, articles } = siteData;
+
+const featured = articles.find((a) => a.is_featured) || articles[0];
+const sideArticles = articles.filter((a) => a.id !== featured?.id).slice(0, 3);
+const extraArticles = showAll
+  ? articles.filter((a) => a.id !== featured?.id && !sideArticles.some((s) => s.id === a.id))
+  : [];
+---
+
+<section id="blog" class="relative">
+  <Container className="space-y-7 md:space-y-9">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-2xl space-y-2">
+        <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
+          <span class="w-2 h-2 rounded-sm bg-primary"></span>
+          <span>{settings.brand_name} Blog</span>
+        </p>
+        <Title>
+          <span data-blog-title>{settings.blog_title || "Latest articles"}</span>
+        </Title>
+        <Paragraph className="text-sm sm:text-base">
+          <span data-blog-subtitle>
+            {settings.blog_subtitle || "Insights on software engineering, digital growth, AI, and technology from the Jsomtech team."}
+          </span>
+        </Paragraph>
+      </div>
+      {!showAll && (
+        <a
+          href="/blog"
+          class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline shrink-0"
+        >
+          <span>All articles</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      )}
+    </div>
+
+    {featured && (
+      <div data-blog-layout class="grid lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Featured Large Article Card (Left) -->
+        <article
+          data-article-card
+          data-article-id={featured.id}
+          data-article-title={featured.title}
+          data-article-category={featured.category}
+          data-article-language={featured.language}
+          data-article-date={featured.published_at}
+          data-article-readtime={featured.read_time}
+          data-article-image={featured.cover_image_url}
+          data-article-content={featured.content || featured.excerpt}
+          class="lg:col-span-6 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col group hover:-translate-y-1 hover:border-primary/40 transition duration-300 cursor-pointer"
+        >
+          <div class="relative aspect-[16/10] bg-[#130c2d] overflow-hidden">
+            <img
+              src={featured.cover_image_url || "/images/image1.webp"}
+              alt={featured.title}
+              width="760"
+              height="475"
+              loading="lazy"
+              decoding="async"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            />
+            <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-primary text-white shadow-sm">
+              Featured
+            </span>
+          </div>
+          <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider">
+                <span class="text-primary">{featured.category}</span>
+                <span class="text-heading-3">{featured.language || "ENGLISH"}</span>
+              </div>
+              <h3 class="text-xl sm:text-2xl font-bold text-heading-1 group-hover:text-primary transition">
+                {featured.title}
+              </h3>
+              <p class="text-sm text-heading-3 leading-relaxed line-clamp-3">
+                {featured.excerpt}
+              </p>
+            </div>
+            <div class="pt-4 border-t border-box-border flex items-center justify-between text-xs font-medium text-heading-3">
+              <span>{featured.published_at} &middot; {featured.read_time}</span>
+              <span class="text-primary font-semibold inline-flex items-center gap-1 group-hover:translate-x-0.5 transition">
+                Read article &rarr;
+              </span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Stacked Side Article Cards (Right) -->
+        <div class="lg:col-span-6 flex flex-col gap-4 justify-between">
+          {sideArticles.map((art) => (
+            <article
+              data-article-card
+              data-article-id={art.id}
+              data-article-title={art.title}
+              data-article-category={art.category}
+              data-article-language={art.language}
+              data-article-date={art.published_at}
+              data-article-readtime={art.read_time}
+              data-article-image={art.cover_image_url}
+              data-article-content={art.content || art.excerpt}
+              class="flex-1 rounded-2xl border border-box-border bg-box-bg shadow-sm shadow-box-shadow overflow-hidden grid sm:grid-cols-12 group hover:-translate-y-0.5 hover:border-primary/40 transition duration-300 cursor-pointer"
+            >
+              <div class="sm:col-span-4 bg-[#130c2d] relative min-h-[140px] sm:min-h-0 overflow-hidden">
+                <img
+                  src={art.cover_image_url || "/images/image1.webp"}
+                  alt={art.title}
+                  width="320"
+                  height="220"
+                  loading="lazy"
+                  decoding="async"
+                  class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                />
+              </div>
+              <div class="sm:col-span-8 p-4 sm:p-5 flex flex-col justify-between gap-2">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider">
+                    <span class="text-primary">{art.category}</span>
+                    <span class="text-heading-3">{art.language || "ENGLISH"}</span>
+                  </div>
+                  <h3 class="text-base sm:text-lg font-bold text-heading-1 group-hover:text-primary transition line-clamp-2">
+                    {art.title}
+                  </h3>
+                </div>
+                <div class="text-xs text-heading-3 font-medium">
+                  {art.published_at} &middot; {art.read_time}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    )}
+
+    {extraArticles.length > 0 && (
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
+        {extraArticles.map((art) => (
+          <article
+            data-article-card
+            data-article-id={art.id}
+            data-article-title={art.title}
+            data-article-category={art.category}
+            data-article-language={art.language}
+            data-article-date={art.published_at}
+            data-article-readtime={art.read_time}
+            data-article-image={art.cover_image_url}
+            data-article-content={art.content || art.excerpt}
+            class="rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col group hover:-translate-y-1 hover:border-primary/40 transition duration-300 cursor-pointer"
+          >
+            <div class="aspect-[16/10] bg-[#130c2d] overflow-hidden">
+              <img
+                src={art.cover_image_url || "/images/image1.webp"}
+                alt={art.title}
+                width="560"
+                height="350"
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+              />
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
+                  <span class="text-primary">{art.category}</span>
+                  <span class="text-heading-3">{art.language || "ENGLISH"}</span>
+                </div>
+                <h3 class="text-lg font-bold text-heading-1 group-hover:text-primary transition">
+                  {art.title}
+                </h3>
+                <p class="text-xs sm:text-sm text-heading-3 line-clamp-2">{art.excerpt}</p>
+              </div>
+              <div class="pt-3 border-t border-box-border flex items-center justify-between text-xs text-heading-3">
+                <span>{art.published_at} &middot; {art.read_time}</span>
+                <span class="text-primary font-semibold">Read &rarr;</span>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+  </Container>
+</section>

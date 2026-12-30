@@ -16,26 +16,26 @@ const heroImg = hero.hero_image_url || "/images/site/hero.webp";
 const isLocalOptimizedHero = heroImg === "/images/site/hero.webp";
 ---
 
-<section class="relative pt-32 lg:pt-36">
-    <Container className={"flex flex-col lg:flex-row gap-10 lg:gap-12"}>
+<section class="relative pt-24 sm:pt-28 lg:pt-32">
+    <Container className={"flex flex-col lg:flex-row items-center gap-8 lg:gap-10"}>
         <div class="absolute w-full lg:w-1/2 inset-y-0 lg:right-0 pointer-events-none">
-            <span class="absolute -left-6 md:left-4 top-24 lg:top-28 w-24 h-24 rotate-90 skew-x-12 rounded-3xl bg-[#8f67ff] blur-xl opacity-60 lg:opacity-95 lg:block hidden"></span>
-            <span class="absolute right-4 bottom-12 w-24 h-24 rounded-3xl bg-primary blur-xl opacity-80"></span>
+            <span class="orb-pulse absolute -left-6 md:left-4 top-24 lg:top-28 w-24 h-24 rotate-90 skew-x-12 rounded-3xl bg-[#8f67ff] blur-xl opacity-60 lg:opacity-95 lg:block hidden"></span>
+            <span class="orb-pulse absolute right-4 bottom-12 w-24 h-24 rounded-3xl bg-primary blur-xl opacity-80"></span>
         </div>
-        <span class="w-4/12 lg:w-2/12 aspect-square bg-gradient-to-tr from-primary to-[#8f67ff] absolute -top-5 lg:left-0 rounded-full skew-y-12 blur-2xl opacity-40 skew-x-12 rotate-90 pointer-events-none"></span>
+        <span class="orb-pulse w-4/12 lg:w-2/12 aspect-square bg-gradient-to-tr from-primary to-[#8f67ff] absolute -top-5 lg:left-0 rounded-full skew-y-12 blur-2xl opacity-40 skew-x-12 rotate-90 pointer-events-none"></span>
         <div class="relative flex flex-col items-center text-center lg:text-left lg:py-7 xl:py-8 
         lg:items-start lg:max-w-none max-w-3xl mx-auto lg:mx-0 lg:flex-1 lg:w-1/2">
             
             <h1 class="text-3xl/tight sm:text-4xl/tight md:text-5xl/tight xl:text-6xl/tight
              font-bold text-heading-1">
              <span data-hero-prefix>{hero.headline_prefix}</span>{" "}
-             <span data-hero-highlight class="text-transparent bg-clip-text bg-gradient-to-br from-[#6027ff] from-20% via-primary via-50% to-[#130c2d] dark:to-[#eef0f4]">{hero.headline_highlight}</span>{" "}
+             <span data-hero-highlight class="text-gradient-animate text-transparent bg-clip-text bg-gradient-to-br from-[#6027ff] from-20% via-primary via-50% to-[#130c2d] dark:to-[#eef0f4]">{hero.headline_highlight}</span>{" "}
              <span data-hero-suffix>{hero.headline_suffix}</span>
             </h1>
-            <Paragraph className="mt-8">
+            <Paragraph className="mt-5">
                 <span data-hero-description>{hero.description}</span>
             </Paragraph>
-            <div class="mt-10 w-full flex max-w-md mx-auto lg:mx-0">
+            <div class="mt-7 w-full flex max-w-md mx-auto lg:mx-0">
                 <div class="flex flex-col gap-2 w-full">
                     <form data-hero-lead-form data-contact-email={contactEmail} class="py-1 pl-6 w-full pr-1 flex gap-3 items-center text-heading-3 shadow-lg shadow-box-shadow
                       border border-box-border bg-box-bg rounded-full ease-linear focus-within:bg-body focus-within:border-primary">

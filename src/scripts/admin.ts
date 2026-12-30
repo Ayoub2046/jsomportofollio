@@ -1,22 +1,37 @@
 import { deliverVisitorInquiry } from "../lib/email";
 import { getSupabaseClient, getSupabaseConfig } from "../lib/supabase";
 import {
+  applyWhatsAppFallback,
+  buildWhatsAppUrl,
+  DEFAULT_BEHANCE_URL,
   DEFAULT_CONTACT_EMAIL,
+  DEFAULT_OFFICE_LOCATION,
+  DEFAULT_PHONE_NUMBER,
   DEFAULT_SITE_DATA,
+  DEFAULT_WHATSAPP_MESSAGE,
+  DEFAULT_WHATSAPP_NUMBER,
+  DEFAULT_WORKING_HOURS,
   type AboutCardItem,
+  type ArticleItem,
   type BrandItem,
+  type FaqItem,
   type FeatureItem,
   type FooterNavGroup,
   type HighlightItem,
   type LeadItem,
   type NavItem,
+  type PricingPlanItem,
+  type ProductItem,
   type ProjectItem,
   type ServiceItem,
+  type ShowcaseConfig,
+  type ShowcaseTemplate,
   type SocialLink,
   type StatItem,
   type TestimonialItem,
 } from "../utils/data";
-import { withRequiredNavItems } from "../utils/nav";
+import { buildDynamicDropdownNav, withRequiredNavItems } from "../utils/nav";
+import { slugifyProductName } from "../utils/product-tours";
 
 type TabId =
   | "overview"
@@ -24,9 +39,13 @@ type TabId =
   | "hero"
   | "brands"
   | "services"
+  | "products"
   | "projects"
+  | "pricing"
   | "highlights"
   | "testimonials"
+  | "articles"
+  | "faqs"
   | "about"
   | "features"
   | "cta_footer";
@@ -52,9 +71,17 @@ const TAB_META: Record<TabId, { title: string; subtitle: string }> = {
     title: "Services",
     subtitle: "Create, edit, reorder, or toggle service offerings.",
   },
+  products: {
+    title: "Software Products & Platforms",
+    subtitle: "Showcase ready-made software systems and built platforms with Request-a-Demo & Live Preview links.",
+  },
   projects: {
     title: "Projects Portfolio",
     subtitle: "Showcase featured builds with categories, thumbnails, tags, and links.",
+  },
+  pricing: {
+    title: "Packages & Pricing",
+    subtitle: "Manage transparent pricing packages, popular tiers, and included deliverables.",
   },
   highlights: {
     title: "Highlights",
@@ -63,6 +90,14 @@ const TAB_META: Record<TabId, { title: string; subtitle: string }> = {
   testimonials: {
     title: "Client Testimonials",
     subtitle: "Add, edit, rate, or reorder verified client reviews and social proof.",
+  },
+  articles: {
+    title: "Blog & Articles",
+    subtitle: "Publish insights, tech articles, and company updates in English or Somali.",
+  },
+  faqs: {
+    title: "Frequently Asked Questions",
+    subtitle: "Manage Help Center questions and answers for demos, development, pricing, and support.",
   },
   about: {
     title: "About Us",
@@ -90,6 +125,10 @@ let state: {
   projects: ProjectItem[];
   highlights: HighlightItem[];
   testimonials: TestimonialItem[];
+  products: ProductItem[];
+  pricingPlans: PricingPlanItem[];
+  faqs: FaqItem[];
+  articles: ArticleItem[];
   about: typeof DEFAULT_SITE_DATA.about;
   aboutCards: AboutCardItem[];
   features: typeof DEFAULT_SITE_DATA.features;
@@ -236,6 +275,10 @@ async function loadAllAdminData() {
     projectsRes,
     highlightsRes,
     testimonialsRes,
+    productsRes,
+    pricingRes,
+    faqsRes,
+    articlesRes,
     aboutRes,
     aboutCardsRes,
     featuresRes,
@@ -252,6 +295,10 @@ async function loadAllAdminData() {
     supabase.from("projects").select("*").order("sort_order", { ascending: true }),
     supabase.from("highlights").select("*").order("sort_order", { ascending: true }),
     supabase.from("testimonials").select("*").order("sort_order", { ascending: true }),
+    supabase.from("products").select("*").order("sort_order", { ascending: true }),
+    supabase.from("pricing_plans").select("*").order("sort_order", { ascending: true }),
+    supabase.from("faqs").select("*").order("sort_order", { ascending: true }),
+    supabase.from("articles").select("*").order("sort_order", { ascending: true }),
     supabase.from("about_section").select("*").eq("id", 1).maybeSingle(),
     supabase.from("about_cards").select("*").order("sort_order", { ascending: true }),
     supabase.from("features_section").select("*").eq("id", 1).maybeSingle(),
@@ -261,10 +308,13 @@ async function loadAllAdminData() {
     supabase.from("leads").select("*").order("created_at", { ascending: false }),
   ]);
 
+  const loadedFooter = footerRes.data || DEFAULT_SITE_DATA.footer;
+  const mergedSettings = settingsRes.data
+    ? { ...DEFAULT_SITE_DATA.settings, ...settingsRes.data }
+    : structuredClone(DEFAULT_SITE_DATA.settings);
+
   state = {
-    settings: settingsRes.data
-      ? { ...DEFAULT_SITE_DATA.settings, ...settingsRes.data }
-      : structuredClone(DEFAULT_SITE_DATA.settings),
+    settings: applyWhatsAppFallback(settingsRes.data, mergedSettings, loadedFooter),
     hero: heroRes.data || DEFAULT_SITE_DATA.hero,
     stats: statsRes.data || [],
     brands: brandsRes.data || [],
@@ -272,6 +322,10 @@ async function loadAllAdminData() {
     projects: projectsRes.data || [],
     highlights: (highlightsRes.data as HighlightItem[]) || [],
     testimonials: (testimonialsRes.data as TestimonialItem[]) || [],
+    products: (productsRes.data as ProductItem[]) || [],
+    pricingPlans: (pricingRes.data as PricingPlanItem[]) || [],
+    faqs: (faqsRes.data as FaqItem[]) || [],
+    articles: (articlesRes.data as ArticleItem[]) || [],
     about: aboutRes.data || DEFAULT_SITE_DATA.about,
     aboutCards: aboutCardsRes.data || [],
     features: featuresRes.data || DEFAULT_SITE_DATA.features,
@@ -290,6 +344,82 @@ async function loadAllAdminData() {
   }
 
   renderActiveTab();
+}
+
+/**
+ * Safely upserts `site_settings` even if the live Supabase database has not
+ * yet had newly added columns migrated via `schema.sql`, and mirrors WhatsApp
+ * settings into `footer_section.social_links` as a zero-migration fallback.
+ */
+async function upsertSiteSettingsSafe(
+  rawPayload: Record<string, unknown>
+): Promise<{ error: { message: string } | null }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { error: { message: "Supabase not configured" } };
+
+  const working: Record<string, unknown> = { ...rawPayload };
+  let strippedWhatsAppColumn = false;
+
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const { error } = await supabase.from("site_settings").upsert(working);
+    if (!error) {
+      if (strippedWhatsAppColumn && typeof rawPayload.whatsapp_number === "string") {
+        await syncWhatsAppInFooterFallback(
+          rawPayload.whatsapp_number,
+          String(rawPayload.whatsapp_message || DEFAULT_WHATSAPP_MESSAGE)
+        );
+      }
+      return { error: null };
+    }
+
+    const colMatch =
+      error.message.match(/Could not find the '([^']+)' column/i) ||
+      error.message.match(/column "([^"]+)" of relation "site_settings" does not exist/i);
+
+    if (colMatch?.[1] && Object.prototype.hasOwnProperty.call(working, colMatch[1])) {
+      if (colMatch[1] === "whatsapp_number" || colMatch[1] === "whatsapp_message") {
+        strippedWhatsAppColumn = true;
+      }
+      delete working[colMatch[1]];
+      continue;
+    }
+
+    return { error };
+  }
+
+  return { error: null };
+}
+
+async function syncWhatsAppInFooterFallback(
+  waNumber: string,
+  waMessage: string
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+
+  const existingSocials = Array.isArray(state.footer.social_links)
+    ? state.footer.social_links.filter((s) => s.platform?.toLowerCase() !== "whatsapp")
+    : [];
+
+  const waUrl = buildWhatsAppUrl(waNumber, waMessage);
+  const updatedSocials: SocialLink[] = waNumber
+    ? [
+        ...existingSocials,
+        {
+          platform: "whatsapp",
+          url: waUrl || "#",
+          number: waNumber,
+          message: waMessage,
+        },
+      ]
+    : existingSocials;
+
+  await supabase.from("footer_section").upsert({
+    ...state.footer,
+    id: 1,
+    social_links: updatedSocials,
+    updated_at: new Date().toISOString(),
+  });
 }
 
 function renderActiveTab() {
@@ -323,14 +453,26 @@ function renderActiveTab() {
     case "services":
       renderServices();
       break;
+    case "products":
+      renderProducts();
+      break;
     case "projects":
       renderProjects();
+      break;
+    case "pricing":
+      renderPricing();
       break;
     case "highlights":
       renderHighlights();
       break;
     case "testimonials":
       renderTestimonials();
+      break;
+    case "articles":
+      renderArticles();
+      break;
+    case "faqs":
+      renderFaqs();
       break;
     case "about":
       renderAbout();
@@ -416,15 +558,15 @@ function renderOverview() {
         <div class="mt-1 text-xs text-heading-3">Manage portfolio &rarr;</div>
       </button>
 
-      <button data-jump-tab="brands" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/50 transition cursor-pointer group">
+      <button data-jump-tab="products" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/50 transition cursor-pointer group">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Clients</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Products & Systems</span>
           <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21" /></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25" /></svg>
           </span>
         </div>
-        <div class="mt-3 text-3xl font-bold text-heading-1">${state.brands.length}</div>
-        <div class="mt-1 text-xs text-heading-3">Manage logos &rarr;</div>
+        <div class="mt-3 text-3xl font-bold text-heading-1">${state.products.length}</div>
+        <div class="mt-1 text-xs text-heading-3">Manage software suite &rarr;</div>
       </button>
 
       <div class="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 to-box-bg p-5 shadow-sm">
@@ -439,52 +581,109 @@ function renderOverview() {
       </div>
     </div>
 
-    <!-- Direct Email Delivery Configuration -->
-    <form id="quick-contact-email-form" class="${cardCls}">
-      <div class="${cardHeaderCls}">
-        <div>
-          <div class="flex items-center gap-2.5">
-            <h3 class="text-lg font-bold text-heading-1">Direct Visitor Email Inbox</h3>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">Active</span>
+    <!-- Direct Email & WhatsApp Contact Configuration (2 Dedicated Cards) -->
+    <div class="grid lg:grid-cols-2 gap-6">
+      <form id="quick-contact-email-form" class="${cardCls}">
+        <div class="${cardHeaderCls}">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h3 class="text-lg font-bold text-heading-1">Direct Visitor Email Inbox</h3>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary/15 text-primary border border-primary/25">Email</span>
+            </div>
+            <p class="text-xs text-heading-3 mt-0.5">
+              Every visitor inquiry form sends directly to this email address.
+            </p>
           </div>
-          <p class="text-xs text-heading-3 mt-0.5">
-            Every visitor email from the Hero form and Contact modal is sent directly to this inbox. Update it anytime.
-          </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="send-test-email-btn" class="${btnSecondary}">
-            Send Test Email
-          </button>
-          <button type="submit" class="${btnPrimary}">
-            Update Receiving Email
-          </button>
-        </div>
-      </div>
 
-      <div class="grid md:grid-cols-12 gap-4 items-center">
-        <div class="md:col-span-7">
-          <label for="quick-receiving-email" class="${labelCls}">Receiving Email Address</label>
-          <input
-            id="quick-receiving-email"
-            type="email"
-            name="contact_email"
-            required
-            placeholder="${DEFAULT_CONTACT_EMAIL}"
-            value="${esc(state.settings.contact_email || DEFAULT_CONTACT_EMAIL)}"
-            class="${inputCls}"
-          />
+        <div class="space-y-4">
+          <div>
+            <label for="quick-receiving-email" class="${labelCls}">Receiving Email Address</label>
+            <input
+              id="quick-receiving-email"
+              type="email"
+              name="contact_email"
+              required
+              placeholder="${DEFAULT_CONTACT_EMAIL}"
+              value="${esc(state.settings.contact_email || DEFAULT_CONTACT_EMAIL)}"
+              class="${inputCls}"
+            />
+            ${
+              state.settings.contact_email === "contact@jsomtech.com"
+                ? `<div class="mt-1.5"><button type="button" id="use-default-info-email" class="text-xs text-primary font-semibold hover:underline cursor-pointer">Switch to ${DEFAULT_CONTACT_EMAIL} &rarr;</button></div>`
+                : ""
+            }
+          </div>
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button type="button" id="send-test-email-btn" class="${btnSecondary}">
+              Send Test Email
+            </button>
+            <button type="submit" class="${btnPrimary}">
+              Update Email
+            </button>
+          </div>
         </div>
-        <div class="md:col-span-5 text-xs text-heading-3 bg-body border border-box-border rounded-xl p-3.5 leading-relaxed">
-          Currently routing all visitor messages to <strong class="text-heading-1">${esc(state.settings.contact_email || DEFAULT_CONTACT_EMAIL)}</strong> and saving a backup copy below.
-          ${
-            state.settings.contact_email === "contact@jsomtech.com"
-              ? `<div class="mt-1.5"><button type="button" id="use-default-info-email" class="text-primary font-semibold hover:underline cursor-pointer">Switch to ${DEFAULT_CONTACT_EMAIL} &rarr;</button></div>`
-              : ""
-          }
+        <div id="email-test-feedback" class="hidden rounded-xl border p-3.5 text-xs font-medium leading-relaxed"></div>
+      </form>
+
+      <form id="quick-whatsapp-form" class="${cardCls}">
+        <div class="${cardHeaderCls}">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shadow-md shadow-primary/35 shrink-0">
+              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                <path d="M12.031 2C6.508 2 2.023 6.485 2.023 12.007c0 1.766.461 3.49 1.337 5.012L2 22l5.125-1.344a9.97 9.97 0 004.906 1.292h.004c5.522 0 10.007-4.485 10.007-10.007 0-2.674-1.041-5.188-2.932-7.079A9.944 9.944 0 0012.031 2zm5.822 14.129c-.246.693-1.434 1.326-1.997 1.41-.51.076-1.155.108-1.864-.117-.43-.136-.982-.319-1.69-.624-2.976-1.284-4.918-4.279-5.067-4.478-.148-.199-1.21-1.61-1.21-3.071 0-1.461.765-2.18 1.037-2.478.272-.298.593-.373.791-.373.198 0 .395.002.568.01.182.009.426-.069.667.509.247.594.84 2.053.914 2.201.074.149.123.322.025.52-.099.198-.148.322-.296.495-.149.174-.313.388-.446.52-.148.148-.303.309-.13.606.173.297.768 1.267 1.649 2.052 1.133 1.01 2.088 1.323 2.385 1.472.297.148.47.123.643-.075.173-.198.742-.866.939-1.163.198-.297.396-.248.668-.149.272.099 1.73.816 2.027.965.297.148.494.222.569.346.074.124.074.718-.172 1.411z" />
+              </svg>
+            </span>
+            <div>
+              <h3 class="text-lg font-bold text-heading-1">WhatsApp Contact Number</h3>
+              <p class="text-xs text-heading-3 mt-0.5">
+                Powers the Jsomtech-colored circular floating WhatsApp button, CTA, and product demo links.
+              </p>
+            </div>
+          </div>
         </div>
-      </div>
-      <div id="email-test-feedback" class="hidden rounded-xl border p-3.5 text-xs font-medium leading-relaxed"></div>
-    </form>
+
+        <div class="space-y-3">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label for="quick-whatsapp-number" class="${labelCls}">WhatsApp Number</label>
+              <input
+                id="quick-whatsapp-number"
+                type="text"
+                name="whatsapp_number"
+                placeholder="${DEFAULT_WHATSAPP_NUMBER}"
+                value="${esc(state.settings.whatsapp_number ?? DEFAULT_WHATSAPP_NUMBER)}"
+                class="${inputCls}"
+              />
+            </div>
+            <div>
+              <label for="quick-whatsapp-msg" class="${labelCls}">Default Chat Greeting</label>
+              <input
+                id="quick-whatsapp-msg"
+                type="text"
+                name="whatsapp_message"
+                placeholder="${DEFAULT_WHATSAPP_MESSAGE}"
+                value="${esc(state.settings.whatsapp_message || DEFAULT_WHATSAPP_MESSAGE)}"
+                class="${inputCls}"
+              />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="text-[11px] text-heading-3">Include country code (e.g. +252615868999). Clear to hide icon.</span>
+            <div class="flex items-center gap-2 ml-auto">
+              ${
+                buildWhatsAppUrl(state.settings.whatsapp_number, state.settings.whatsapp_message)
+                  ? `<a href="${esc(buildWhatsAppUrl(state.settings.whatsapp_number, state.settings.whatsapp_message))}" target="_blank" rel="noopener noreferrer" class="${btnSecondary}">Test Chat</a>`
+                  : ""
+              }
+              <button type="submit" class="${btnPrimary}">
+                Update WhatsApp
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
 
     <!-- Leads Inbox -->
     <div class="${cardCls}">
@@ -568,36 +767,48 @@ function renderOverview() {
     });
   });
 
-  const saveReceivingEmail = async (newEmailRaw: string): Promise<string | null> => {
+  const saveContactChannels = async (
+    newEmailRaw: string,
+    waNumberRaw?: string,
+    waMsgRaw?: string
+  ): Promise<string | null> => {
     const newEmail = newEmailRaw.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
       showToast("Please enter a valid receiving email address.", true);
       return null;
     }
-    const supabase = getSupabaseClient();
-    if (!supabase) return null;
+
+    const nextWaNumber =
+      waNumberRaw !== undefined ? waNumberRaw.trim() : state.settings.whatsapp_number;
+    const nextWaMsg =
+      waMsgRaw !== undefined ? waMsgRaw.trim() : state.settings.whatsapp_message;
 
     const payload = {
       ...state.settings,
       id: 1,
       nav_items: withRequiredNavItems(
-        Array.isArray(state.settings.nav_items) ? state.settings.nav_items : []
+        Array.isArray(state.settings.nav_items) ? state.settings.nav_items : [],
+        { products: state.products, services: state.services }
       ),
       contact_email: newEmail,
+      whatsapp_number: nextWaNumber,
+      whatsapp_message: nextWaMsg || DEFAULT_WHATSAPP_MESSAGE,
       updated_at: new Date().toISOString(),
     };
 
-    const { error } = await supabase.from("site_settings").upsert(payload);
+    const { error } = await upsertSiteSettingsSafe(payload);
     if (error) {
       showToast(error.message, true);
       return null;
     }
     state.settings.contact_email = newEmail;
+    state.settings.whatsapp_number = nextWaNumber;
+    state.settings.whatsapp_message = nextWaMsg || DEFAULT_WHATSAPP_MESSAGE;
     return newEmail;
   };
 
   document.getElementById("use-default-info-email")?.addEventListener("click", async () => {
-    const saved = await saveReceivingEmail(DEFAULT_CONTACT_EMAIL);
+    const saved = await saveContactChannels(DEFAULT_CONTACT_EMAIL);
     if (saved) {
       showToast(`Receiving email updated to ${saved}`);
       await loadAllAdminData();
@@ -607,9 +818,27 @@ function renderOverview() {
   document.getElementById("quick-contact-email-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target as HTMLFormElement);
-    const saved = await saveReceivingEmail(String(fd.get("contact_email") || ""));
+    const saved = await saveContactChannels(String(fd.get("contact_email") || ""));
     if (saved) {
-      showToast(`Receiving email updated to ${saved}`);
+      showToast(`Receiving email updated to ${saved}!`);
+      await loadAllAdminData();
+    }
+  });
+
+  document.getElementById("quick-whatsapp-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target as HTMLFormElement);
+    const waNum = String(fd.get("whatsapp_number") ?? "").trim();
+    const waMsg = String(fd.get("whatsapp_message") || "").trim();
+    const saved = await saveContactChannels(
+      state.settings.contact_email || DEFAULT_CONTACT_EMAIL,
+      waNum,
+      waMsg
+    );
+    if (saved) {
+      showToast(
+        waNum ? `WhatsApp number updated to ${waNum}!` : "WhatsApp buttons hidden (number cleared)."
+      );
       await loadAllAdminData();
     }
   });
@@ -627,7 +856,7 @@ function renderOverview() {
     try {
       const targetEmail = input.value.trim() || DEFAULT_CONTACT_EMAIL;
       if (targetEmail !== state.settings.contact_email) {
-        const saved = await saveReceivingEmail(targetEmail);
+        const saved = await saveContactChannels(targetEmail);
         if (!saved) return;
       }
 
@@ -716,7 +945,8 @@ function renderOverview() {
 function renderSettings() {
   const s = state.settings;
   let navItems: NavItem[] = withRequiredNavItems(
-    Array.isArray(s.nav_items) ? structuredClone(s.nav_items) : []
+    Array.isArray(s.nav_items) ? structuredClone(s.nav_items) : [],
+    { products: state.products, services: state.services }
   );
 
   const renderNavRows = () => {
@@ -725,16 +955,54 @@ function renderSettings() {
     list.innerHTML = navItems
       .map(
         (item, idx) => `
-      <div class="grid sm:grid-cols-12 gap-3 items-center p-3 rounded-xl bg-body border border-box-border">
-        <div class="sm:col-span-5">
-          <input data-nav-idx="${idx}" data-nav-field="text" value="${esc(item.text)}" placeholder="Label (e.g. Projects)" class="${inputCls}" />
+      <div class="p-4 rounded-2xl bg-body border border-box-border space-y-3">
+        <div class="grid sm:grid-cols-12 gap-3 items-center">
+          <div class="sm:col-span-4">
+            <label class="${labelCls}">Top Menu Label</label>
+            <input data-nav-idx="${idx}" data-nav-field="text" value="${esc(item.text)}" placeholder="Label (e.g. Services)" class="${inputCls} font-semibold" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="${labelCls}">Target URL</label>
+            <input data-nav-idx="${idx}" data-nav-field="href" value="${esc(item.href)}" placeholder="Link (e.g. /services)" class="${inputCls}" />
+          </div>
+          <div class="sm:col-span-4 flex flex-wrap items-end justify-end gap-2 pt-4">
+            <button type="button" data-add-subnav="${idx}" class="${btnSecondary}">+ Mega-Menu Link</button>
+            <button type="button" data-remove-nav="${idx}" class="${btnDanger}">Remove</button>
+          </div>
         </div>
-        <div class="sm:col-span-5">
-          <input data-nav-idx="${idx}" data-nav-field="href" value="${esc(item.href)}" placeholder="Link (e.g. #projects)" class="${inputCls}" />
-        </div>
-        <div class="sm:col-span-2 flex justify-end">
-          <button type="button" data-remove-nav="${idx}" class="${btnDanger}">Remove</button>
-        </div>
+        ${
+          Array.isArray(item.children) && item.children.length > 0
+            ? `<div class="pl-4 sm:pl-6 border-l-2 border-primary/30 space-y-2 pt-1">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-primary">Mega-Menu Columns &amp; Links (${item.children.length})</div>
+                ${item.children
+                  .map(
+                    (sub, sIdx) => `
+                  <div class="grid sm:grid-cols-12 gap-2 items-center">
+                    <div class="sm:col-span-3">
+                      <input data-subnav-parent="${idx}" data-subnav-idx="${sIdx}" data-subnav-field="group" value="${esc(sub.group || "")}" placeholder="Column (e.g. Software)" class="${inputCls}" />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <input data-subnav-parent="${idx}" data-subnav-idx="${sIdx}" data-subnav-field="text" value="${esc(sub.text)}" placeholder="Link Title" class="${inputCls} font-medium" />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <input data-subnav-parent="${idx}" data-subnav-idx="${sIdx}" data-subnav-field="href" value="${esc(sub.href)}" placeholder="/products" class="${inputCls}" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <select data-subnav-parent="${idx}" data-subnav-idx="${sIdx}" data-subnav-field="icon" class="${inputCls}">
+                        ${["web", "erp", "code", "mobile", "brand", "marketing", "studio", "hosting", "domain", "cloud"]
+                          .map((ic) => `<option value="${ic}" ${(sub.icon || "web") === ic ? "selected" : ""}>${ic}</option>`)
+                          .join("")}
+                      </select>
+                    </div>
+                    <div class="sm:col-span-1 flex justify-end">
+                      <button type="button" data-remove-subnav="${idx}:${sIdx}" class="${btnDanger}">Del</button>
+                    </div>
+                  </div>`
+                  )
+                  .join("")}
+              </div>`
+            : ""
+        }
       </div>`
       )
       .join("");
@@ -744,6 +1012,47 @@ function renderSettings() {
         const i = Number(inp.dataset.navIdx);
         const f = inp.dataset.navField as "text" | "href";
         if (navItems[i]) navItems[i][f] = inp.value;
+      });
+    });
+
+    list.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-subnav-field]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const pIdx = Number(inp.dataset.subnavParent);
+        const sIdx = Number(inp.dataset.subnavIdx);
+        const f = inp.dataset.subnavField as "text" | "href" | "description" | "group" | "icon";
+        if (navItems[pIdx]?.children?.[sIdx]) {
+          navItems[pIdx].children![sIdx][f] = inp.value;
+        }
+      });
+    });
+
+    list.querySelectorAll<HTMLButtonElement>("[data-add-subnav]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pIdx = Number(btn.dataset.addSubnav);
+        if (!navItems[pIdx]) return;
+        if (!Array.isArray(navItems[pIdx].children)) {
+          navItems[pIdx].children = [];
+        }
+        navItems[pIdx].children!.push({
+          text: "New Mega-Menu Link",
+          href: navItems[pIdx].href || "/",
+          group: navItems[pIdx].text || "Explore",
+          icon: "web",
+        });
+        renderNavRows();
+      });
+    });
+
+    list.querySelectorAll<HTMLButtonElement>("[data-remove-subnav]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [pIdx, sIdx] = (btn.dataset.removeSubnav || "").split(":").map(Number);
+        if (navItems[pIdx]?.children) {
+          navItems[pIdx].children!.splice(sIdx, 1);
+          if (navItems[pIdx].children!.length === 0) {
+            delete navItems[pIdx].children;
+          }
+          renderNavRows();
+        }
       });
     });
 
@@ -795,6 +1104,39 @@ function renderSettings() {
               <input type="email" name="contact_email" required placeholder="${DEFAULT_CONTACT_EMAIL}" value="${esc(s.contact_email || DEFAULT_CONTACT_EMAIL)}" class="${inputCls}" />
               <p class="text-[11px] text-heading-3 mt-1">All visitor emails and form inquiries are sent directly to this inbox.</p>
             </div>
+            <div>
+              <label class="${labelCls}">WhatsApp Number</label>
+              <input type="text" name="whatsapp_number" placeholder="${DEFAULT_WHATSAPP_NUMBER}" value="${esc(s.whatsapp_number ?? DEFAULT_WHATSAPP_NUMBER)}" class="${inputCls}" />
+              <p class="text-[11px] text-heading-3 mt-1">Include country code (e.g. +252615...). Leave empty to hide WhatsApp buttons.</p>
+            </div>
+            <div>
+              <label class="${labelCls}">Default WhatsApp Greeting</label>
+              <input type="text" name="whatsapp_message" placeholder="${DEFAULT_WHATSAPP_MESSAGE}" value="${esc(s.whatsapp_message || DEFAULT_WHATSAPP_MESSAGE)}" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${labelCls}">Phone Number</label>
+              <input type="text" name="phone_number" placeholder="${DEFAULT_PHONE_NUMBER}" value="${esc(s.phone_number || DEFAULT_PHONE_NUMBER)}" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${labelCls}">Working Hours</label>
+              <input type="text" name="working_hours" placeholder="${DEFAULT_WORKING_HOURS}" value="${esc(s.working_hours || DEFAULT_WORKING_HOURS)}" class="${inputCls}" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="${labelCls}">Office / Studio Location</label>
+              <input type="text" name="office_location" placeholder="${DEFAULT_OFFICE_LOCATION}" value="${esc(s.office_location || DEFAULT_OFFICE_LOCATION)}" class="${inputCls}" />
+              <p class="text-[11px] text-heading-3 mt-1">Displayed in the "Talk to Jsomtech" Office & Location panel so visitors see your exact address.</p>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="${labelCls}">Behance Account / Portfolio URL</label>
+              <input name="behance_url" value="${esc(s.behance_url || DEFAULT_BEHANCE_URL)}" placeholder="https://www.behance.net/jsomtech" class="${inputCls}" />
+              <p class="text-[11px] text-heading-3 mt-1">Featured in your Footer, Mega-Menu, Our Work header, and Highlights (GitHub is automatically hidden).</p>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="inline-flex items-center gap-2.5 text-xs font-semibold text-heading-1 cursor-pointer p-3 rounded-xl border border-box-border bg-body">
+                <input type="checkbox" name="show_pricing" ${s.show_pricing ? "checked" : ""} class="accent-[#6027ff] w-4 h-4" />
+                <span>Show Public Pricing Page &amp; Navigation Links (Leave unchecked to keep Pricing hidden)</span>
+              </label>
+            </div>
             <div class="sm:col-span-2">
               <label class="${labelCls}">SEO Meta Description</label>
               <input name="meta_description" value="${esc(s.meta_description)}" class="${inputCls}" />
@@ -806,10 +1148,13 @@ function renderSettings() {
       <div class="${cardCls}">
         <div class="${cardHeaderCls}">
           <div>
-            <h3 class="text-lg font-bold text-heading-1">Navigation Menu & Header CTA</h3>
-            <p class="text-xs text-heading-3 mt-0.5">Add, edit, or remove top navbar links without touching code.</p>
+            <h3 class="text-lg font-bold text-heading-1">Navigation Menu, Dropdowns & Header CTA</h3>
+            <p class="text-xs text-heading-3 mt-0.5">Add top-level links or click "+ Dropdown Item" on any menu link to create nested dropdown lists.</p>
           </div>
-          <button type="button" id="add-nav-item-btn" class="${btnSecondary}">+ Add Link</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="reset-dropdown-nav-btn" class="${btnSecondary}">Sync Smart Dropdowns</button>
+            <button type="button" id="add-nav-item-btn" class="${btnSecondary}">+ Add Top Link</button>
+          </div>
         </div>
 
         <div id="nav-links-builder" class="space-y-3"></div>
@@ -871,10 +1216,29 @@ function renderSettings() {
             <label class="${labelCls}">Testimonials Subtitle</label>
             <input name="testimonials_subtitle" value="${esc(s.testimonials_subtitle || "")}" class="${inputCls}" />
           </div>
-          <div class="sm:col-span-2">
-            <label class="${labelCls}">Behance Profile / Portfolio URL</label>
-            <input name="behance_url" value="${esc(s.behance_url || "")}" class="${inputCls}" placeholder="https://www.behance.net/your-account" />
-            <p class="text-[11px] text-heading-3 mt-1">Used for Highlights "View Details" when an item does not have its own link. You can also set a Behance project URL on each Highlight.</p>
+          <div>
+            <label class="${labelCls}">Products Title</label>
+            <input name="products_title" value="${esc(s.products_title || "")}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Products Subtitle</label>
+            <input name="products_subtitle" value="${esc(s.products_subtitle || "")}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Pricing Title</label>
+            <input name="pricing_title" value="${esc(s.pricing_title || "")}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Pricing Subtitle</label>
+            <input name="pricing_subtitle" value="${esc(s.pricing_subtitle || "")}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">FAQ Title</label>
+            <input name="faq_title" value="${esc(s.faq_title || "")}" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">FAQ Subtitle</label>
+            <input name="faq_subtitle" value="${esc(s.faq_subtitle || "")}" class="${inputCls}" />
           </div>
         </div>
       </div>
@@ -885,15 +1249,26 @@ function renderSettings() {
   bindImageUploaders();
 
   document.getElementById("add-nav-item-btn")?.addEventListener("click", () => {
-    navItems.push({ text: "New Link", href: "#" });
+    navItems.push({ text: "New Link", href: "/" });
     renderNavRows();
+  });
+
+  document.getElementById("reset-dropdown-nav-btn")?.addEventListener("click", () => {
+    navItems = buildDynamicDropdownNav({
+      products: state.products,
+      services: state.services,
+      showPricing: Boolean(state.settings.show_pricing),
+    });
+    renderNavRows();
+    showToast("Full-width Mega-Menu generated — click Save All Settings to publish!");
   });
 
   document.getElementById("settings-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const supabase = getSupabaseClient();
     if (!supabase) return;
-    const fd = new FormData(e.target as HTMLFormElement);
+    const formEl = e.target as HTMLFormElement;
+    const fd = new FormData(formEl);
 
     const payload = {
       id: 1,
@@ -901,10 +1276,33 @@ function renderSettings() {
       site_title: String(fd.get("site_title") || ""),
       logo_url: String(fd.get("logo_url") || ""),
       contact_email: String(fd.get("contact_email") || "").trim() || DEFAULT_CONTACT_EMAIL,
+      whatsapp_number: String(fd.get("whatsapp_number") ?? "").trim(),
+      whatsapp_message: String(fd.get("whatsapp_message") || "").trim() || DEFAULT_WHATSAPP_MESSAGE,
+      phone_number: String(fd.get("phone_number") || "").trim() || DEFAULT_PHONE_NUMBER,
+      office_location: String(fd.get("office_location") || "").trim() || DEFAULT_OFFICE_LOCATION,
+      working_hours: String(fd.get("working_hours") || "").trim() || DEFAULT_WORKING_HOURS,
       meta_description: String(fd.get("meta_description") || ""),
       nav_cta_text: String(fd.get("nav_cta_text") || ""),
       nav_cta_href: String(fd.get("nav_cta_href") || ""),
-      nav_items: navItems.filter((n) => n.text.trim() !== ""),
+      nav_items: navItems
+        .filter((n) => n.text.trim() !== "")
+        .map((n) => ({
+          text: n.text.trim(),
+          href: n.href.trim() || "/",
+          ...(Array.isArray(n.children) && n.children.filter((c) => c.text.trim() !== "").length > 0
+            ? {
+                children: n.children
+                  .filter((c) => c.text.trim() !== "")
+                  .map((c) => ({
+                    text: c.text.trim(),
+                    href: c.href.trim() || "/",
+                    ...(c.description?.trim() ? { description: c.description.trim() } : {}),
+                    ...(c.group?.trim() ? { group: c.group.trim() } : {}),
+                    ...(c.icon?.trim() ? { icon: c.icon.trim() } : {}),
+                  })),
+              }
+            : {}),
+        })),
       brands_title: String(fd.get("brands_title") || ""),
       services_title: String(fd.get("services_title") || ""),
       services_subtitle: String(fd.get("services_subtitle") || ""),
@@ -914,11 +1312,18 @@ function renderSettings() {
       highlights_subtitle: String(fd.get("highlights_subtitle") || ""),
       testimonials_title: String(fd.get("testimonials_title") || ""),
       testimonials_subtitle: String(fd.get("testimonials_subtitle") || ""),
-      behance_url: String(fd.get("behance_url") || ""),
+      products_title: String(fd.get("products_title") || ""),
+      products_subtitle: String(fd.get("products_subtitle") || ""),
+      pricing_title: String(fd.get("pricing_title") || ""),
+      pricing_subtitle: String(fd.get("pricing_subtitle") || ""),
+      faq_title: String(fd.get("faq_title") || ""),
+      faq_subtitle: String(fd.get("faq_subtitle") || ""),
+      behance_url: String(fd.get("behance_url") || "").trim(),
+      show_pricing: formEl.querySelector<HTMLInputElement>('input[name="show_pricing"]')?.checked ?? false,
       updated_at: new Date().toISOString(),
     };
 
-    const { error } = await supabase.from("site_settings").upsert(payload);
+    const { error } = await upsertSiteSettingsSafe(payload);
     if (error) return showToast(error.message, true);
     showToast("Site settings saved!");
     await loadAllAdminData();
@@ -986,8 +1391,8 @@ function renderHeroAndStats() {
     <div class="${cardCls}">
       <div class="${cardHeaderCls}">
         <div>
-          <h3 class="text-lg font-bold text-heading-1">Stats / By Numbers Bar</h3>
-          <p class="text-xs text-heading-3 mt-0.5">Key metrics displayed directly beneath the hero section.</p>
+          <h3 class="text-lg font-bold text-heading-1">Stats & Bento Figures ("What we have done so far")</h3>
+          <p class="text-xs text-heading-3 mt-0.5">These 4 figures power BOTH the Hero stats bar and the Bento Figures showcase with animated counters.</p>
         </div>
       </div>
 
@@ -1335,7 +1740,10 @@ function renderProjects() {
 
     <div class="${cardCls}">
       <div class="${cardHeaderCls}">
-        <h3 class="text-lg font-bold text-heading-1">Add New Project</h3>
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Add New Project</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Choose how visitors view this project (Dashboard + 2x2 Cards, 4-Floor Building, or Visual Case Study) and customize its unique showcase story.</p>
+        </div>
       </div>
       <form id="add-project-form" class="space-y-4">
         <div class="grid sm:grid-cols-3 gap-4">
@@ -1348,17 +1756,17 @@ function renderProjects() {
             <input name="category" required class="${inputCls}" value="Web Application" />
           </div>
           <div>
-            <label class="${labelCls}">Tech Tags (comma-separated)</label>
-            <input name="tags" class="${inputCls}" placeholder="Astro, Supabase, Tailwind" />
+            <label class="${labelCls}">Feature / Tech Tags (comma-separated)</label>
+            <input name="tags" class="${inputCls}" placeholder="E-Commerce, Cloud Admin, Analytics" />
           </div>
         </div>
         <div>
-          <label class="${labelCls}">Description</label>
-          <textarea name="description" rows="2" required class="${inputCls}" placeholder="Key outcomes, tech stack, and client impact..."></textarea>
+          <label class="${labelCls}">Unique Project Description</label>
+          <textarea name="description" rows="2" required class="${inputCls}" placeholder="Describe what makes this project unique and the impact delivered..."></textarea>
         </div>
-        <div class="grid sm:grid-cols-3 gap-4">
+        <div class="grid sm:grid-cols-2 gap-4">
           <div>
-            <label class="${labelCls}">Thumbnail Image URL</label>
+            <label class="${labelCls}">Cover / Dashboard Screenshot URL</label>
             <div class="flex gap-2">
               <input name="image_url" value="/images/image1.webp" class="${inputCls}" />
               <label class="${btnSecondary} shrink-0">
@@ -1367,14 +1775,11 @@ function renderProjects() {
             </div>
           </div>
           <div>
-            <label class="${labelCls}">Live Demo URL</label>
-            <input name="live_url" class="${inputCls}" placeholder="https://..." />
-          </div>
-          <div>
-            <label class="${labelCls}">GitHub URL</label>
-            <input name="github_url" class="${inputCls}" placeholder="https://github.com/..." />
+            <label class="${labelCls}">Live Website / Behance Showcase URL (Optional)</label>
+            <input name="live_url" class="${inputCls}" placeholder="https://www.behance.net/gallery/... or https://..." />
           </div>
         </div>
+        ${renderShowcaseDesignerFields(null, "dashboard_cards")}
         <div class="flex items-center justify-between pt-2">
           <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
             <input type="checkbox" name="is_featured" checked class="accent-[#6027ff]" /> Mark as Featured Project
@@ -1416,15 +1821,12 @@ function renderProjects() {
                   </label>
                 </div>
               </div>
-              <div>
-                <label class="${labelCls}">Live URL</label>
-                <input name="live_url" value="${esc(p.live_url)}" class="${inputCls}" placeholder="https://..." />
-              </div>
-              <div>
-                <label class="${labelCls}">GitHub URL</label>
-                <input name="github_url" value="${esc(p.github_url)}" class="${inputCls}" placeholder="https://github.com/..." />
+              <div class="sm:col-span-2">
+                <label class="${labelCls}">Live Website / Behance URL (Optional)</label>
+                <input name="live_url" value="${esc((p.live_url || "").toLowerCase().includes("github.com") ? "" : p.live_url)}" class="${inputCls}" placeholder="https://..." />
               </div>
             </div>
+            ${renderShowcaseDesignerFields(p.showcase_config, "dashboard_cards")}
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-box-border">
               <div class="flex gap-4">
                 <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
@@ -1434,7 +1836,8 @@ function renderProjects() {
                   <input type="checkbox" name="is_active" ${p.is_active ? "checked" : ""} class="accent-[#6027ff]" /> Active
                 </label>
               </div>
-              <div class="flex gap-2">
+              <div class="flex flex-wrap gap-2">
+                <a href="/products/view?type=project&slug=${encodeURIComponent(slugifyProductName(p.title))}" target="_blank" class="${btnSecondary}">Preview Showcase &nearr;</a>
                 <button type="submit" class="${btnSecondary}">Save Changes</button>
                 <button type="button" data-delete-row="projects:${p.id}" class="${btnDanger}">Delete</button>
               </div>
@@ -1451,57 +1854,65 @@ function renderProjects() {
 
   document.getElementById("add-project-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
     const form = e.target as HTMLFormElement;
     const fd = new FormData(form);
     const tags = String(fd.get("tags") || "")
       .split(",")
       .map((t) => t.trim())
       .filter(Boolean);
-    const { error } = await supabase.from("projects").insert({
+    const { error, strippedShowcase } = await saveTableRowSafe("projects", "insert", {
       title: String(fd.get("title") || ""),
       category: String(fd.get("category") || "Web Application"),
       description: String(fd.get("description") || ""),
       image_url: String(fd.get("image_url") || "/images/image1.webp"),
       live_url: String(fd.get("live_url") || ""),
-      github_url: String(fd.get("github_url") || ""),
+      github_url: "",
       tags,
+      showcase_config: extractShowcaseConfig(fd),
       is_featured: form.querySelector<HTMLInputElement>('input[name="is_featured"]')?.checked ?? true,
       sort_order: state.projects.length + 1,
     });
     if (error) return showToast(error.message, true);
-    showToast("Project added!");
+    showToast(
+      strippedShowcase
+        ? "Project added! Run supabase/schema.sql once to enable custom showcase layouts."
+        : "Project & showcase added!"
+    );
     await loadAllAdminData();
   });
 
   panel.querySelectorAll<HTMLFormElement>("[data-edit-project]").forEach((form) => {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const supabase = getSupabaseClient();
-      if (!supabase) return;
       const fd = new FormData(form);
       const tags = String(fd.get("tags") || "")
         .split(",")
         .map((t) => t.trim())
         .filter(Boolean);
-      const { error } = await supabase
-        .from("projects")
-        .update({
+      const { error, strippedShowcase } = await saveTableRowSafe(
+        "projects",
+        "update",
+        {
           title: String(fd.get("title") || ""),
           category: String(fd.get("category") || ""),
           description: String(fd.get("description") || ""),
           image_url: String(fd.get("image_url") || ""),
           live_url: String(fd.get("live_url") || ""),
-          github_url: String(fd.get("github_url") || ""),
+          github_url: "",
           tags,
+          showcase_config: extractShowcaseConfig(fd),
           sort_order: Number(fd.get("sort_order") || 0),
           is_featured: form.querySelector<HTMLInputElement>('input[name="is_featured"]')?.checked ?? false,
           is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
-        })
-        .eq("id", form.dataset.editProject!);
+        },
+        form.dataset.editProject!
+      );
       if (error) return showToast(error.message, true);
-      showToast("Project updated!");
+      showToast(
+        strippedShowcase
+          ? "Project saved! Run supabase/schema.sql once to persist custom showcase layouts."
+          : "Project & showcase updated!"
+      );
       await loadAllAdminData();
     });
   });
@@ -1812,14 +2223,13 @@ function renderTestimonials() {
 
   document.getElementById("testimonials-header-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
     const fd = new FormData(e.target as HTMLFormElement);
-    const { error } = await supabase.from("site_settings").upsert({
+    const { error } = await upsertSiteSettingsSafe({
       ...state.settings,
       id: 1,
       nav_items: withRequiredNavItems(
-        Array.isArray(state.settings.nav_items) ? state.settings.nav_items : []
+        Array.isArray(state.settings.nav_items) ? state.settings.nav_items : [],
+        { products: state.products, services: state.services }
       ),
       testimonials_title: String(fd.get("testimonials_title") || "What Our Clients Say"),
       testimonials_subtitle: String(fd.get("testimonials_subtitle") || ""),
@@ -1872,6 +2282,1097 @@ function renderTestimonials() {
         .eq("id", form.dataset.editTestimonial!);
       if (error) return showToast(error.message, true);
       showToast("Testimonial updated!");
+      await loadAllAdminData();
+    });
+  });
+}
+
+function parseListField(raw: string): string[] {
+  return raw
+    .split(/\n|,/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+async function saveTableRowSafe(
+  table: "products" | "projects",
+  op: "insert" | "update",
+  payload: Record<string, any>,
+  id?: string
+): Promise<{ error: any; strippedShowcase?: boolean }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { error: { message: "Supabase not connected" } };
+
+  const exec = (data: Record<string, any>) =>
+    op === "insert"
+      ? supabase.from(table).insert(data)
+      : supabase.from(table).update(data).eq("id", id!);
+
+  let res = await exec(payload);
+  if (
+    res.error &&
+    /showcase_config/i.test(String(res.error.message || "")) &&
+    "showcase_config" in payload
+  ) {
+    const fallback = { ...payload };
+    delete fallback.showcase_config;
+    res = await exec(fallback);
+    if (!res.error) return { error: null, strippedShowcase: true };
+  }
+  return { error: res.error };
+}
+
+function renderShowcaseDesignerFields(cfg?: ShowcaseConfig | null, defaultTpl: ShowcaseTemplate = "dashboard_cards"): string {
+  const c = cfg || {};
+  const tpl = c.template || defaultTpl;
+  const stagesText = Array.isArray(c.stages)
+    ? c.stages
+        .map((st) => `${st.title || ""} | ${st.summary || ""} | ${(st.modules || []).join(", ")}`)
+        .join("\n")
+    : "";
+  const stepsText = Array.isArray(c.workflowSteps)
+    ? c.workflowSteps.map((st) => `${st.title || ""} | ${st.description || ""}`).join("\n")
+    : "";
+  const faqsText = Array.isArray(c.faqs)
+    ? c.faqs.map((f) => `${f.question || ""} | ${f.answer || ""}`).join("\n")
+    : "";
+
+  return `
+    <div class="rounded-2xl border border-primary/25 bg-primary/5 p-4 space-y-3">
+      <div class="grid sm:grid-cols-2 gap-3 items-end">
+        <div>
+          <label class="${labelCls} text-primary">Visitor Showcase Design / Layout</label>
+          <select name="sc_template" class="${inputCls}">
+            <option value="dashboard_cards" ${tpl === "dashboard_cards" ? "selected" : ""}>Dashboard Hero + 2x2 Cards &amp; Receipt Calc (Recommended)</option>
+            <option value="building_floors" ${tpl === "building_floors" ? "selected" : ""}>4-Floor Building + Sticky Elevator Walkthrough</option>
+            <option value="visual_showcase" ${tpl === "visual_showcase" ? "selected" : ""}>Visual Case Study &amp; Portfolio Breakdown</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="${labelCls}">Trust Stat (e.g. 15+)</label>
+            <input name="sc_adoption_count" value="${esc(c.adoptionCount || "")}" placeholder="15+" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Trust Label</label>
+            <input name="sc_adoption_label" value="${esc(c.adoptionLabel || "")}" placeholder="clients use this" class="${inputCls}" />
+          </div>
+        </div>
+      </div>
+
+      <details class="text-xs pt-1">
+        <summary class="cursor-pointer font-semibold text-primary hover:underline select-none">
+          Customize Showcase Copy, Calculator, Stages, Steps &amp; FAQs (Optional)
+        </summary>
+        <div class="mt-3 pt-3 border-t border-primary/20 space-y-3">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="${labelCls}">Hero Headline Line 1</label>
+              <input name="sc_hero_prefix" value="${esc(c.heroPrefix || "")}" placeholder="Tickets, visas and trips" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${labelCls}">Hero Accent Highlight (Violet)</label>
+              <input name="sc_hero_highlight" value="${esc(c.heroHighlight || "")}" placeholder="at one desk" class="${inputCls}" />
+            </div>
+          </div>
+          <div>
+            <label class="${labelCls}">Custom Hero Subtitle</label>
+            <input name="sc_hero_subtitle" value="${esc(c.heroSubtitle || "")}" placeholder="Leave blank to use main description..." class="${inputCls}" />
+          </div>
+          <div class="grid sm:grid-cols-4 gap-2">
+            <div class="sm:col-span-2">
+              <label class="${labelCls}">Calculator Title</label>
+              <input name="sc_calc_title" value="${esc(c.calcTitle || "")}" placeholder="What does the team earn?" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${labelCls}">Unit Name</label>
+              <input name="sc_calc_unit" value="${esc(c.calcUnitLabel || "")}" placeholder="students / orders" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${labelCls}">Unit Price ($)</label>
+              <input name="sc_calc_price" type="number" value="${c.calcUnitPrice ?? ""}" placeholder="45" class="${inputCls}" />
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-2">
+            <div>
+              <label class="${labelCls}">Optional Add-on Checkbox Label</label>
+              <input name="sc_addon_label" value="${esc(c.calcAddonLabel || "")}" placeholder="Add extra service, $25 each" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${labelCls}">Add-on Price ($)</label>
+              <input name="sc_addon_price" type="number" value="${c.calcAddonPrice ?? ""}" placeholder="25" class="${inputCls}" />
+            </div>
+          </div>
+          <div>
+            <label class="${labelCls}">4 Stage Cards (1 per line: Title | Summary | Chip 1, Chip 2)</label>
+            <textarea name="sc_stages" rows="3" class="${inputCls} font-mono text-xs" placeholder="Admissions Desk | Register profiles in seconds | Intake, Alerts">${esc(stagesText)}</textarea>
+          </div>
+          <div>
+            <label class="${labelCls}">3 Workflow Steps (1 per line: Step Title | Step Description)</label>
+            <textarea name="sc_steps" rows="2" class="${inputCls} font-mono text-xs" placeholder="Add customer | Save contact and requirements cleanly">${esc(stepsText)}</textarea>
+          </div>
+          <div>
+            <label class="${labelCls}">Custom FAQs (1 per line: Question | Answer)</label>
+            <textarea name="sc_faqs" rows="2" class="${inputCls} font-mono text-xs" placeholder="Does it support multiple branches? | Yes, manage unlimited branches live.">${esc(faqsText)}</textarea>
+          </div>
+        </div>
+      </details>
+    </div>
+  `;
+}
+
+function extractShowcaseConfig(fd: FormData): ShowcaseConfig {
+  const cfg: ShowcaseConfig = {};
+  const tpl = String(fd.get("sc_template") || "").trim() as ShowcaseTemplate;
+  if (tpl === "dashboard_cards" || tpl === "building_floors" || tpl === "visual_showcase") {
+    cfg.template = tpl;
+  }
+  const setStr = (key: keyof ShowcaseConfig, field: string) => {
+    const val = String(fd.get(field) || "").trim();
+    if (val) (cfg as any)[key] = val;
+  };
+  setStr("heroPrefix", "sc_hero_prefix");
+  setStr("heroHighlight", "sc_hero_highlight");
+  setStr("heroSubtitle", "sc_hero_subtitle");
+  setStr("adoptionCount", "sc_adoption_count");
+  setStr("adoptionLabel", "sc_adoption_label");
+  setStr("calcTitle", "sc_calc_title");
+  setStr("calcUnitLabel", "sc_calc_unit");
+  setStr("calcAddonLabel", "sc_addon_label");
+
+  const calcPrice = Number(fd.get("sc_calc_price"));
+  if (String(fd.get("sc_calc_price") || "").trim() && !Number.isNaN(calcPrice) && calcPrice > 0) {
+    cfg.calcUnitPrice = calcPrice;
+  }
+  const addonPrice = Number(fd.get("sc_addon_price"));
+  if (String(fd.get("sc_addon_price") || "").trim() && !Number.isNaN(addonPrice) && addonPrice >= 0) {
+    cfg.calcAddonPrice = addonPrice;
+  }
+
+  const stagesRaw = String(fd.get("sc_stages") || "").trim();
+  if (stagesRaw) {
+    const stages = stagesRaw
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 4)
+      .map((line, idx) => {
+        const [title, summary, mods] = line.split("|").map((p) => (p || "").trim());
+        return {
+          code: ["G", "1", "2", "3"][idx] || String(idx),
+          title: title || `Stage ${idx + 1}`,
+          summary: summary || "",
+          modules: mods ? mods.split(",").map((m) => m.trim()).filter(Boolean) : [],
+        };
+      });
+    if (stages.length > 0) cfg.stages = stages;
+  }
+
+  const stepsRaw = String(fd.get("sc_steps") || "").trim();
+  if (stepsRaw) {
+    const steps = stepsRaw
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 3)
+      .map((line) => {
+        const [title, description] = line.split("|").map((p) => (p || "").trim());
+        return { title: title || "", description: description || "" };
+      })
+      .filter((s) => s.title);
+    if (steps.length > 0) cfg.workflowSteps = steps;
+  }
+
+  const faqsRaw = String(fd.get("sc_faqs") || "").trim();
+  if (faqsRaw) {
+    const faqs = faqsRaw
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [question, answer] = line.split("|").map((p) => (p || "").trim());
+        return { question: question || "", answer: answer || "" };
+      })
+      .filter((f) => f.question && f.answer);
+    if (faqs.length > 0) cfg.faqs = faqs;
+  }
+
+  return cfg;
+}
+
+function renderProducts() {
+  const s = state.settings;
+  panel.innerHTML = `
+    ${sectionBanner(TAB_META.products)}
+
+    <form id="products-header-form" class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Products Section Heading</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Shown above your software platforms on the Home page and /products.</p>
+        </div>
+        <button type="submit" class="${btnPrimary}">Save Heading</button>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="${labelCls}">Section Title</label>
+          <input name="products_title" value="${esc(s.products_title || "Our Software Products & Platforms")}" class="${inputCls}" required />
+        </div>
+        <div>
+          <label class="${labelCls}">Section Subtitle</label>
+          <input name="products_subtitle" value="${esc(s.products_subtitle || "")}" class="${inputCls}" />
+        </div>
+      </div>
+    </form>
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Add Software Product / Built System</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Add ERP systems, SaaS apps, or platforms you have built so clients can view them and click "Request a Demo".</p>
+        </div>
+      </div>
+      <form id="add-product-form" class="space-y-4">
+        <div class="grid sm:grid-cols-4 gap-4">
+          <div>
+            <label class="${labelCls}">Product Name</label>
+            <input name="name" required class="${inputCls}" placeholder="E-Madaaris Education ERP" />
+          </div>
+          <div>
+            <label class="${labelCls}">Tagline</label>
+            <input name="tagline" class="${inputCls}" placeholder="Complete School & University ERP" />
+          </div>
+          <div>
+            <label class="${labelCls}">Category</label>
+            <input name="category" required class="${inputCls}" value="Enterprise Software" />
+          </div>
+          <div>
+            <label class="${labelCls}">Badge Label</label>
+            <input name="badge_text" class="${inputCls}" value="Ready to Deploy" placeholder="Flagship Platform" />
+          </div>
+        </div>
+        <div>
+          <label class="${labelCls}">Description</label>
+          <textarea name="description" rows="2" required class="${inputCls}" placeholder="Overview of what the platform solves..."></textarea>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="${labelCls}">Key Modules / Features (comma or newline separated)</label>
+            <textarea name="features" rows="2" class="${inputCls}" placeholder="Student & Parent Portals, Automated Exams, Fee Billing, Analytics"></textarea>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="${labelCls}">Preview Screenshot URL</label>
+              <div class="flex gap-2">
+                <input name="image_url" value="/images/image1.webp" class="${inputCls}" />
+                <label class="${btnSecondary} shrink-0">
+                  Upload <input type="file" accept="image/*" data-upload-target="image_url" data-upload-folder="products" class="hidden" />
+                </label>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="${labelCls}">Live Preview / Demo URL (Optional)</label>
+                <input name="demo_url" class="${inputCls}" placeholder="https://..." />
+              </div>
+              <div>
+                <label class="${labelCls}">Order</label>
+                <input name="sort_order" type="number" value="${state.products.length + 1}" class="${inputCls}" />
+              </div>
+            </div>
+          </div>
+        </div>
+        ${renderShowcaseDesignerFields(null, "dashboard_cards")}
+        <div class="flex items-center justify-between pt-2">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input type="checkbox" name="is_active" checked class="accent-[#6027ff]" /> Visible on Website
+          </label>
+          <button type="submit" class="${btnPrimary}">+ Add Product</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Software Products & Systems (${state.products.length})</h3>
+      </div>
+      ${
+        state.products.length === 0
+          ? `<p class="text-sm text-heading-3 py-6 text-center">No products added yet. Run schema.sql or add your first built system above!</p>`
+          : `<div class="grid lg:grid-cols-2 gap-5">
+              ${state.products
+                .map(
+                  (prod) => `
+                <form data-edit-product="${prod.id}" class="p-5 rounded-2xl bg-body border border-box-border space-y-4">
+                  <div class="flex gap-4 items-center">
+                    <img data-img-preview="prod-${prod.id}" src="${esc(prod.image_url)}" alt="${esc(prod.name)}" class="w-24 h-16 rounded-xl object-cover border border-box-border shrink-0" />
+                    <div class="flex-1 min-w-0 grid grid-cols-2 gap-2">
+                      <input name="name" value="${esc(prod.name)}" class="${inputCls} col-span-2 font-semibold" required />
+                      <input name="category" value="${esc(prod.category)}" class="${inputCls}" required />
+                      <input name="badge_text" value="${esc(prod.badge_text)}" class="${inputCls}" placeholder="Badge" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="${labelCls}">Tagline</label>
+                    <input name="tagline" value="${esc(prod.tagline)}" class="${inputCls}" />
+                  </div>
+                  <div>
+                    <label class="${labelCls}">Description</label>
+                    <textarea name="description" rows="2" class="${inputCls}" required>${esc(prod.description)}</textarea>
+                  </div>
+                  <div>
+                    <label class="${labelCls}">Key Features (comma-separated)</label>
+                    <input name="features" value="${esc((prod.features || []).join(", "))}" class="${inputCls}" />
+                  </div>
+                  <div class="grid sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-6">
+                      <label class="${labelCls}">Image URL</label>
+                      <div class="flex gap-2">
+                        <input name="image_url" data-preview-input="prod-${prod.id}" value="${esc(prod.image_url)}" class="${inputCls}" />
+                        <label class="${btnSecondary} shrink-0">
+                          Up <input type="file" accept="image/*" data-upload-target="image_url" data-upload-folder="products" data-preview-id="prod-${prod.id}" class="hidden" />
+                        </label>
+                      </div>
+                    </div>
+                    <div class="sm:col-span-4">
+                      <label class="${labelCls}">Live Demo URL</label>
+                      <input name="demo_url" value="${esc(prod.demo_url)}" class="${inputCls}" placeholder="https://..." />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="${labelCls}">Order</label>
+                      <input name="sort_order" type="number" value="${prod.sort_order}" class="${inputCls}" />
+                    </div>
+                  </div>
+                  ${renderShowcaseDesignerFields(prod.showcase_config, "dashboard_cards")}
+                  <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-box-border">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input type="checkbox" name="is_active" ${prod.is_active ? "checked" : ""} class="accent-[#6027ff]" /> Active / Visible
+                    </label>
+                    <div class="flex flex-wrap gap-2">
+                      <a href="/products/view?slug=${encodeURIComponent(slugifyProductName(prod.name))}" target="_blank" class="${btnSecondary}">Preview Showcase &nearr;</a>
+                      <button type="submit" class="${btnSecondary}">Save Changes</button>
+                      <button type="button" data-delete-row="products:${prod.id}" class="${btnDanger}">Delete</button>
+                    </div>
+                  </div>
+                </form>`
+                )
+                .join("")}
+            </div>`
+      }
+    </div>
+  `;
+
+  bindImageUploaders();
+  bindDeleteButtons();
+
+  document.getElementById("products-header-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const fd = new FormData(e.target as HTMLFormElement);
+    const { error } = await upsertSiteSettingsSafe({
+      ...state.settings,
+      id: 1,
+      nav_items: withRequiredNavItems(
+        Array.isArray(state.settings.nav_items) ? state.settings.nav_items : [],
+        {
+          products: state.products,
+          services: state.services,
+          showPricing: Boolean(state.settings.show_pricing),
+        }
+      ),
+      products_title: String(fd.get("products_title") || ""),
+      products_subtitle: String(fd.get("products_subtitle") || ""),
+      updated_at: new Date().toISOString(),
+    });
+    if (error) return showToast(error.message, true);
+    showToast("Products heading saved!");
+    await loadAllAdminData();
+  });
+
+  document.getElementById("add-product-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const fd = new FormData(form);
+    const { error, strippedShowcase } = await saveTableRowSafe("products", "insert", {
+      name: String(fd.get("name") || "").trim(),
+      tagline: String(fd.get("tagline") || "").trim(),
+      category: String(fd.get("category") || "Enterprise Software").trim(),
+      badge_text: String(fd.get("badge_text") || "").trim(),
+      description: String(fd.get("description") || "").trim(),
+      features: parseListField(String(fd.get("features") || "")),
+      image_url: String(fd.get("image_url") || "/images/image1.webp").trim(),
+      demo_url: String(fd.get("demo_url") || "").trim(),
+      showcase_config: extractShowcaseConfig(fd),
+      sort_order: Number(fd.get("sort_order") || 0),
+      is_featured: true,
+      is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
+    });
+    if (error) return showToast(error.message, true);
+    showToast(
+      strippedShowcase
+        ? "Product added! Run supabase/schema.sql once to enable custom showcase layouts."
+        : "Software product & showcase added!"
+    );
+    await loadAllAdminData();
+  });
+
+  panel.querySelectorAll<HTMLFormElement>("[data-edit-product]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const { error, strippedShowcase } = await saveTableRowSafe(
+        "products",
+        "update",
+        {
+          name: String(fd.get("name") || "").trim(),
+          tagline: String(fd.get("tagline") || "").trim(),
+          category: String(fd.get("category") || "").trim(),
+          badge_text: String(fd.get("badge_text") || "").trim(),
+          description: String(fd.get("description") || "").trim(),
+          features: parseListField(String(fd.get("features") || "")),
+          image_url: String(fd.get("image_url") || "").trim(),
+          demo_url: String(fd.get("demo_url") || "").trim(),
+          showcase_config: extractShowcaseConfig(fd),
+          sort_order: Number(fd.get("sort_order") || 0),
+          is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
+        },
+        form.dataset.editProduct!
+      );
+      if (error) return showToast(error.message, true);
+      showToast(
+        strippedShowcase
+          ? "Product saved! Run supabase/schema.sql once to persist custom showcase layouts."
+          : "Product & showcase updated!"
+      );
+      await loadAllAdminData();
+    });
+  });
+}
+
+function renderPricing() {
+  const s = state.settings;
+  panel.innerHTML = `
+    ${sectionBanner(TAB_META.pricing)}
+
+    <form id="pricing-header-form" class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Pricing Section Heading</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Shown on /pricing above your service packages.</p>
+        </div>
+        <button type="submit" class="${btnPrimary}">Save Heading</button>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="${labelCls}">Section Title</label>
+          <input name="pricing_title" value="${esc(s.pricing_title || "Transparent Packages & Pricing")}" class="${inputCls}" required />
+        </div>
+        <div>
+          <label class="${labelCls}">Section Subtitle</label>
+          <input name="pricing_subtitle" value="${esc(s.pricing_subtitle || "")}" class="${inputCls}" />
+        </div>
+      </div>
+    </form>
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Add New Pricing Package</h3>
+      </div>
+      <form id="add-pricing-form" class="space-y-4">
+        <div class="grid sm:grid-cols-4 gap-4">
+          <div>
+            <label class="${labelCls}">Package Name</label>
+            <input name="name" required class="${inputCls}" placeholder="Growth Business & Digital" />
+          </div>
+          <div>
+            <label class="${labelCls}">Category</label>
+            <input name="category" required class="${inputCls}" value="Web & Software" />
+          </div>
+          <div>
+            <label class="${labelCls}">Price</label>
+            <input name="price" required class="${inputCls}" placeholder="$499 or Custom" />
+          </div>
+          <div>
+            <label class="${labelCls}">Billing Period</label>
+            <input name="period" class="${inputCls}" value="per project" />
+          </div>
+        </div>
+        <div>
+          <label class="${labelCls}">Short Description</label>
+          <input name="description" class="${inputCls}" placeholder="Who this package is best suited for..." />
+        </div>
+        <div>
+          <label class="${labelCls}">Included Deliverables (one per line or comma-separated)</label>
+          <textarea name="features" rows="3" required class="${inputCls}" placeholder="Dynamic Website + Admin CMS&#10;Google SEO Setup&#10;90 Days Support"></textarea>
+        </div>
+        <div class="grid sm:grid-cols-12 gap-4 items-end">
+          <div class="sm:col-span-5">
+            <label class="${labelCls}">Button Text</label>
+            <input name="cta_text" value="Get Started" class="${inputCls}" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="${labelCls}">Sort Order</label>
+            <input name="sort_order" type="number" value="${state.pricingPlans.length + 1}" class="${inputCls}" />
+          </div>
+          <div class="sm:col-span-5 flex items-center justify-between gap-3">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" name="is_popular" class="accent-[#6027ff]" /> Most Popular Badge
+            </label>
+            <button type="submit" class="${btnPrimary}">+ Add Package</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Pricing Packages (${state.pricingPlans.length})</h3>
+      </div>
+      ${
+        state.pricingPlans.length === 0
+          ? `<p class="text-sm text-heading-3 py-6 text-center">No pricing packages yet.</p>`
+          : `<div class="grid lg:grid-cols-2 gap-5">
+              ${state.pricingPlans
+                .map(
+                  (plan) => `
+                <form data-edit-pricing="${plan.id}" class="p-5 rounded-2xl bg-body border border-box-border space-y-3">
+                  <div class="grid sm:grid-cols-3 gap-2">
+                    <input name="name" value="${esc(plan.name)}" class="${inputCls} sm:col-span-2 font-semibold" required />
+                    <input name="category" value="${esc(plan.category)}" class="${inputCls}" required />
+                  </div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <div>
+                      <label class="${labelCls}">Price</label>
+                      <input name="price" value="${esc(plan.price)}" class="${inputCls}" required />
+                    </div>
+                    <div>
+                      <label class="${labelCls}">Period</label>
+                      <input name="period" value="${esc(plan.period)}" class="${inputCls}" />
+                    </div>
+                    <div>
+                      <label class="${labelCls}">Order</label>
+                      <input name="sort_order" type="number" value="${plan.sort_order}" class="${inputCls}" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="${labelCls}">Description</label>
+                    <input name="description" value="${esc(plan.description)}" class="${inputCls}" />
+                  </div>
+                  <div>
+                    <label class="${labelCls}">Deliverables (one per line)</label>
+                    <textarea name="features" rows="3" class="${inputCls}">${esc((plan.features || []).join("\n"))}</textarea>
+                  </div>
+                  <div>
+                    <label class="${labelCls}">Button Label</label>
+                    <input name="cta_text" value="${esc(plan.cta_text)}" class="${inputCls}" />
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-box-border">
+                    <div class="flex items-center gap-4">
+                      <label class="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                        <input type="checkbox" name="is_popular" ${plan.is_popular ? "checked" : ""} class="accent-[#6027ff]" /> Popular
+                      </label>
+                      <label class="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                        <input type="checkbox" name="is_active" ${plan.is_active ? "checked" : ""} class="accent-[#6027ff]" /> Visible
+                      </label>
+                    </div>
+                    <div class="flex gap-2">
+                      <button type="submit" class="${btnSecondary}">Save</button>
+                      <button type="button" data-delete-row="pricing_plans:${plan.id}" class="${btnDanger}">Delete</button>
+                    </div>
+                  </div>
+                </form>`
+                )
+                .join("")}
+            </div>`
+      }
+    </div>
+  `;
+
+  bindDeleteButtons();
+
+  document.getElementById("pricing-header-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const fd = new FormData(e.target as HTMLFormElement);
+    const { error } = await supabase.from("site_settings").upsert({
+      ...state.settings,
+      id: 1,
+      nav_items: withRequiredNavItems(
+        Array.isArray(state.settings.nav_items) ? state.settings.nav_items : []
+      ),
+      pricing_title: String(fd.get("pricing_title") || ""),
+      pricing_subtitle: String(fd.get("pricing_subtitle") || ""),
+      updated_at: new Date().toISOString(),
+    });
+    if (error) return showToast(error.message, true);
+    showToast("Pricing heading saved!");
+    await loadAllAdminData();
+  });
+
+  document.getElementById("add-pricing-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const form = e.target as HTMLFormElement;
+    const fd = new FormData(form);
+    const { error } = await supabase.from("pricing_plans").insert({
+      name: String(fd.get("name") || "").trim(),
+      category: String(fd.get("category") || "Web & Software").trim(),
+      price: String(fd.get("price") || "").trim(),
+      period: String(fd.get("period") || "").trim(),
+      description: String(fd.get("description") || "").trim(),
+      features: parseListField(String(fd.get("features") || "")),
+      cta_text: String(fd.get("cta_text") || "Get Started").trim(),
+      is_popular: form.querySelector<HTMLInputElement>('input[name="is_popular"]')?.checked ?? false,
+      sort_order: Number(fd.get("sort_order") || 0),
+      is_active: true,
+    });
+    if (error) return showToast(error.message, true);
+    showToast("Pricing package added!");
+    await loadAllAdminData();
+  });
+
+  panel.querySelectorAll<HTMLFormElement>("[data-edit-pricing]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const supabase = getSupabaseClient();
+      if (!supabase) return;
+      const fd = new FormData(form);
+      const { error } = await supabase
+        .from("pricing_plans")
+        .update({
+          name: String(fd.get("name") || "").trim(),
+          category: String(fd.get("category") || "").trim(),
+          price: String(fd.get("price") || "").trim(),
+          period: String(fd.get("period") || "").trim(),
+          description: String(fd.get("description") || "").trim(),
+          features: parseListField(String(fd.get("features") || "")),
+          cta_text: String(fd.get("cta_text") || "Get Started").trim(),
+          is_popular: form.querySelector<HTMLInputElement>('input[name="is_popular"]')?.checked ?? false,
+          is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
+          sort_order: Number(fd.get("sort_order") || 0),
+        })
+        .eq("id", form.dataset.editPricing!);
+      if (error) return showToast(error.message, true);
+      showToast("Pricing package updated!");
+      await loadAllAdminData();
+    });
+  });
+}
+
+function renderFaqs() {
+  const s = state.settings;
+  panel.innerHTML = `
+    ${sectionBanner(TAB_META.faqs)}
+
+    <form id="faq-header-form" class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">FAQ Section Heading</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Shown on the Home page and /faq Help Center.</p>
+        </div>
+        <button type="submit" class="${btnPrimary}">Save Heading</button>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="${labelCls}">Section Title</label>
+          <input name="faq_title" value="${esc(s.faq_title || "Frequently Asked Questions")}" class="${inputCls}" required />
+        </div>
+        <div>
+          <label class="${labelCls}">Section Subtitle</label>
+          <input name="faq_subtitle" value="${esc(s.faq_subtitle || "")}" class="${inputCls}" />
+        </div>
+      </div>
+    </form>
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Add New FAQ</h3>
+      </div>
+      <form id="add-faq-form" class="space-y-4">
+        <div class="grid sm:grid-cols-12 gap-4">
+          <div class="sm:col-span-7">
+            <label class="${labelCls}">Question</label>
+            <input name="question" required class="${inputCls}" placeholder="Can I request a live demo of your software platforms?" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="${labelCls}">Category</label>
+            <input name="category" value="Products & Demos" class="${inputCls}" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="${labelCls}">Order</label>
+            <input name="sort_order" type="number" value="${state.faqs.length + 1}" class="${inputCls}" />
+          </div>
+        </div>
+        <div>
+          <label class="${labelCls}">Answer</label>
+          <textarea name="answer" rows="3" required class="${inputCls}" placeholder="Clear, helpful answer..."></textarea>
+        </div>
+        <div class="flex items-center justify-between">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input type="checkbox" name="is_active" checked class="accent-[#6027ff]" /> Visible
+          </label>
+          <button type="submit" class="${btnPrimary}">+ Add Question</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Published FAQs (${state.faqs.length})</h3>
+      </div>
+      ${
+        state.faqs.length === 0
+          ? `<p class="text-sm text-heading-3 py-6 text-center">No FAQs added yet.</p>`
+          : `<div class="space-y-4">
+              ${state.faqs
+                .map(
+                  (f) => `
+                <form data-edit-faq="${f.id}" class="p-5 rounded-2xl bg-body border border-box-border space-y-3">
+                  <div class="grid sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-7">
+                      <label class="${labelCls}">Question</label>
+                      <input name="question" value="${esc(f.question)}" class="${inputCls} font-semibold" required />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="${labelCls}">Category</label>
+                      <input name="category" value="${esc(f.category)}" class="${inputCls}" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="${labelCls}">Order</label>
+                      <input name="sort_order" type="number" value="${f.sort_order}" class="${inputCls}" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="${labelCls}">Answer</label>
+                    <textarea name="answer" rows="2" class="${inputCls}" required>${esc(f.answer)}</textarea>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-box-border">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input type="checkbox" name="is_active" ${f.is_active ? "checked" : ""} class="accent-[#6027ff]" /> Active / Visible
+                    </label>
+                    <div class="flex gap-2">
+                      <button type="submit" class="${btnSecondary}">Save Changes</button>
+                      <button type="button" data-delete-row="faqs:${f.id}" class="${btnDanger}">Delete</button>
+                    </div>
+                  </div>
+                </form>`
+                )
+                .join("")}
+            </div>`
+      }
+    </div>
+  `;
+
+  bindDeleteButtons();
+
+  document.getElementById("faq-header-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const fd = new FormData(e.target as HTMLFormElement);
+    const { error } = await supabase.from("site_settings").upsert({
+      ...state.settings,
+      id: 1,
+      nav_items: withRequiredNavItems(
+        Array.isArray(state.settings.nav_items) ? state.settings.nav_items : []
+      ),
+      faq_title: String(fd.get("faq_title") || ""),
+      faq_subtitle: String(fd.get("faq_subtitle") || ""),
+      updated_at: new Date().toISOString(),
+    });
+    if (error) return showToast(error.message, true);
+    showToast("FAQ heading saved!");
+    await loadAllAdminData();
+  });
+
+  document.getElementById("add-faq-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const form = e.target as HTMLFormElement;
+    const fd = new FormData(form);
+    const { error } = await supabase.from("faqs").insert({
+      question: String(fd.get("question") || "").trim(),
+      answer: String(fd.get("answer") || "").trim(),
+      category: String(fd.get("category") || "General").trim(),
+      sort_order: Number(fd.get("sort_order") || 0),
+      is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
+    });
+    if (error) return showToast(error.message, true);
+    showToast("FAQ added!");
+    await loadAllAdminData();
+  });
+
+  panel.querySelectorAll<HTMLFormElement>("[data-edit-faq]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const supabase = getSupabaseClient();
+      if (!supabase) return;
+      const fd = new FormData(form);
+      const { error } = await supabase
+        .from("faqs")
+        .update({
+          question: String(fd.get("question") || "").trim(),
+          answer: String(fd.get("answer") || "").trim(),
+          category: String(fd.get("category") || "").trim(),
+          sort_order: Number(fd.get("sort_order") || 0),
+          is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
+        })
+        .eq("id", form.dataset.editFaq!);
+      if (error) return showToast(error.message, true);
+      showToast("FAQ updated!");
+      await loadAllAdminData();
+    });
+  });
+}
+
+function renderArticles() {
+  const s = state.settings;
+  panel.innerHTML = `
+    ${sectionBanner(TAB_META.articles)}
+
+    <form id="blog-header-form" class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Blog Section Heading</h3>
+          <p class="text-xs text-heading-3 mt-0.5">Shown above Latest Articles on the Home page and /blog.</p>
+        </div>
+        <button type="submit" class="${btnPrimary}">Save Heading</button>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="${labelCls}">Section Title</label>
+          <input name="blog_title" value="${esc(s.blog_title || "Latest articles")}" class="${inputCls}" required />
+        </div>
+        <div>
+          <label class="${labelCls}">Section Subtitle</label>
+          <input name="blog_subtitle" value="${esc(s.blog_subtitle || "")}" class="${inputCls}" />
+        </div>
+      </div>
+    </form>
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Publish New Article</h3>
+      </div>
+      <form id="add-article-form" class="space-y-4">
+        <div class="grid sm:grid-cols-4 gap-4">
+          <div class="sm:col-span-2">
+            <label class="${labelCls}">Article Title</label>
+            <input name="title" required class="${inputCls}" placeholder="How Modern ERP Systems Accelerate Growth" />
+          </div>
+          <div>
+            <label class="${labelCls}">Category</label>
+            <input name="category" required class="${inputCls}" value="TECHNOLOGY" />
+          </div>
+          <div>
+            <label class="${labelCls}">Language</label>
+            <select name="language" class="${inputCls}">
+              <option value="ENGLISH">ENGLISH</option>
+              <option value="SOMALI">SOMALI</option>
+              <option value="ARABIC">ARABIC</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-4">
+          <div>
+            <label class="${labelCls}">Cover Image URL</label>
+            <div class="flex gap-2">
+              <input name="cover_image_url" value="/images/image1.webp" class="${inputCls}" />
+              <label class="${btnSecondary} shrink-0">
+                Upload <input type="file" accept="image/*" data-upload-target="cover_image_url" data-upload-folder="blog" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <div>
+            <label class="${labelCls}">Published Date</label>
+            <input name="published_at" value="Apr 2026" class="${inputCls}" />
+          </div>
+          <div>
+            <label class="${labelCls}">Read Time</label>
+            <input name="read_time" value="4 min read" class="${inputCls}" />
+          </div>
+        </div>
+        <div>
+          <label class="${labelCls}">Short Excerpt</label>
+          <textarea name="excerpt" rows="2" required class="${inputCls}" placeholder="2-sentence preview shown on the article card..."></textarea>
+        </div>
+        <div>
+          <label class="${labelCls}">Full Article Content</label>
+          <textarea name="content" rows="5" required class="${inputCls}" placeholder="Write your full article paragraphs here..."></textarea>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-4">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" name="is_featured" class="accent-[#6027ff]" /> Featured (Large Left Card)
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" name="is_active" checked class="accent-[#6027ff]" /> Published
+            </label>
+          </div>
+          <button type="submit" class="${btnPrimary}">+ Publish Article</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <h3 class="text-lg font-bold text-heading-1">Published Articles (${state.articles.length})</h3>
+      </div>
+      ${
+        state.articles.length === 0
+          ? `<p class="text-sm text-heading-3 py-6 text-center">No articles in Supabase yet. Run schema.sql or publish one above!</p>`
+          : `<div class="space-y-4">
+              ${state.articles
+                .map(
+                  (art) => `
+                <form data-edit-article="${art.id}" class="p-5 rounded-2xl bg-body border border-box-border space-y-3">
+                  <div class="grid sm:grid-cols-12 gap-3 items-center">
+                    <div class="sm:col-span-5">
+                      <label class="${labelCls}">Title</label>
+                      <input name="title" value="${esc(art.title)}" class="${inputCls} font-semibold" required />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="${labelCls}">Category</label>
+                      <input name="category" value="${esc(art.category)}" class="${inputCls}" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="${labelCls}">Language</label>
+                      <input name="language" value="${esc(art.language)}" class="${inputCls}" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="${labelCls}">Order</label>
+                      <input name="sort_order" type="number" value="${art.sort_order}" class="${inputCls}" />
+                    </div>
+                  </div>
+                  <div class="grid sm:grid-cols-3 gap-3">
+                    <div>
+                      <label class="${labelCls}">Cover Image</label>
+                      <div class="flex gap-2">
+                        <input name="cover_image_url" value="${esc(art.cover_image_url)}" class="${inputCls}" />
+                        <label class="${btnSecondary} shrink-0">
+                          Up <input type="file" accept="image/*" data-upload-target="cover_image_url" data-upload-folder="blog" class="hidden" />
+                        </label>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="${labelCls}">Date</label>
+                      <input name="published_at" value="${esc(art.published_at)}" class="${inputCls}" />
+                    </div>
+                    <div>
+                      <label class="${labelCls}">Read Time</label>
+                      <input name="read_time" value="${esc(art.read_time)}" class="${inputCls}" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="${labelCls}">Excerpt</label>
+                    <textarea name="excerpt" rows="2" class="${inputCls}">${esc(art.excerpt)}</textarea>
+                  </div>
+                  <div>
+                    <label class="${labelCls}">Full Content</label>
+                    <textarea name="content" rows="4" class="${inputCls}">${esc(art.content)}</textarea>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-box-border">
+                    <div class="flex items-center gap-4">
+                      <label class="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                        <input type="checkbox" name="is_featured" ${art.is_featured ? "checked" : ""} class="accent-[#6027ff]" /> Featured
+                      </label>
+                      <label class="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                        <input type="checkbox" name="is_active" ${art.is_active ? "checked" : ""} class="accent-[#6027ff]" /> Published
+                      </label>
+                    </div>
+                    <div class="flex gap-2">
+                      <button type="submit" class="${btnSecondary}">Save Changes</button>
+                      <button type="button" data-delete-row="articles:${art.id}" class="${btnDanger}">Delete</button>
+                    </div>
+                  </div>
+                </form>`
+                )
+                .join("")}
+            </div>`
+      }
+    </div>
+  `;
+
+  bindImageUploaders();
+  bindDeleteButtons();
+
+  document.getElementById("blog-header-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target as HTMLFormElement);
+    const { error } = await upsertSiteSettingsSafe({
+      ...state.settings,
+      id: 1,
+      nav_items: withRequiredNavItems(
+        Array.isArray(state.settings.nav_items) ? state.settings.nav_items : [],
+        { products: state.products, services: state.services }
+      ),
+      blog_title: String(fd.get("blog_title") || "Latest articles"),
+      blog_subtitle: String(fd.get("blog_subtitle") || ""),
+      updated_at: new Date().toISOString(),
+    });
+    if (error) return showToast(error.message, true);
+    showToast("Blog heading saved!");
+    await loadAllAdminData();
+  });
+
+  document.getElementById("add-article-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const form = e.target as HTMLFormElement;
+    const fd = new FormData(form);
+    const title = String(fd.get("title") || "").trim();
+    const slug = title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const { error } = await supabase.from("articles").insert({
+      title,
+      slug,
+      category: String(fd.get("category") || "TECHNOLOGY").trim(),
+      language: String(fd.get("language") || "ENGLISH").trim(),
+      cover_image_url: String(fd.get("cover_image_url") || "/images/image1.webp").trim(),
+      published_at: String(fd.get("published_at") || "Apr 2026").trim(),
+      read_time: String(fd.get("read_time") || "4 min read").trim(),
+      excerpt: String(fd.get("excerpt") || "").trim(),
+      content: String(fd.get("content") || "").trim(),
+      is_featured: form.querySelector<HTMLInputElement>('input[name="is_featured"]')?.checked ?? false,
+      is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
+      sort_order: state.articles.length + 1,
+    });
+    if (error) return showToast(error.message, true);
+    showToast("Article published!");
+    await loadAllAdminData();
+  });
+
+  panel.querySelectorAll<HTMLFormElement>("[data-edit-article]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const supabase = getSupabaseClient();
+      if (!supabase) return;
+      const fd = new FormData(form);
+      const { error } = await supabase
+        .from("articles")
+        .update({
+          title: String(fd.get("title") || "").trim(),
+          category: String(fd.get("category") || "").trim(),
+          language: String(fd.get("language") || "ENGLISH").trim(),
+          cover_image_url: String(fd.get("cover_image_url") || "").trim(),
+          published_at: String(fd.get("published_at") || "").trim(),
+          read_time: String(fd.get("read_time") || "").trim(),
+          excerpt: String(fd.get("excerpt") || "").trim(),
+          content: String(fd.get("content") || "").trim(),
+          sort_order: Number(fd.get("sort_order") || 0),
+          is_featured: form.querySelector<HTMLInputElement>('input[name="is_featured"]')?.checked ?? false,
+          is_active: form.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked ?? true,
+        })
+        .eq("id", form.dataset.editArticle!);
+      if (error) return showToast(error.message, true);
+      showToast("Article updated!");
       await loadAllAdminData();
     });
   });
@@ -2124,7 +3625,15 @@ function renderFeatures() {
 function renderCtaFooter() {
   const c = state.cta;
   const ft = state.footer;
-  let socialLinks: SocialLink[] = Array.isArray(ft.social_links) ? structuredClone(ft.social_links) : [];
+  let socialLinks: SocialLink[] = (Array.isArray(ft.social_links) ? structuredClone(ft.social_links) : []).filter(
+    (s) => s.platform.toLowerCase() !== "github" && !String(s.url || "").toLowerCase().includes("github.com")
+  );
+  if (!socialLinks.some((s) => s.platform.toLowerCase() === "behance")) {
+    socialLinks.unshift({
+      platform: "behance",
+      url: state.settings.behance_url || DEFAULT_BEHANCE_URL,
+    });
+  }
   let navGroups: FooterNavGroup[] = Array.isArray(ft.nav_groups) ? structuredClone(ft.nav_groups) : [];
 
   const renderSocialRows = () => {
@@ -2136,13 +3645,13 @@ function renderCtaFooter() {
       <div class="grid sm:grid-cols-12 gap-3 items-center p-3 rounded-xl bg-body border border-box-border">
         <div class="sm:col-span-4">
           <select data-social-idx="${idx}" data-social-field="platform" class="${inputCls}">
-            ${["github", "linkedin", "twitter", "facebook"]
+            ${["behance", "linkedin", "facebook", "twitter", "instagram", "whatsapp"]
               .map((p) => `<option value="${p}" ${s.platform.toLowerCase() === p ? "selected" : ""}>${p.toUpperCase()}</option>`)
               .join("")}
           </select>
         </div>
         <div class="sm:col-span-6">
-          <input data-social-idx="${idx}" data-social-field="url" value="${esc(s.url)}" placeholder="https://..." class="${inputCls}" />
+          <input data-social-idx="${idx}" data-social-field="url" value="${esc(s.url)}" placeholder="https://www.behance.net/..." class="${inputCls}" />
         </div>
         <div class="sm:col-span-2 flex justify-end">
           <button type="button" data-remove-social="${idx}" class="${btnDanger}">Remove</button>
@@ -2284,24 +3793,15 @@ function renderCtaFooter() {
         <textarea name="description" rows="2" class="${inputCls}">${esc(ft.description)}</textarea>
       </div>
 
-      <div class="grid sm:grid-cols-3 gap-4">
-        <div>
-          <label class="${labelCls}">Copyright Text</label>
-          <input name="copyright_text" value="${esc(ft.copyright_text)}" class="${inputCls}" />
-        </div>
-        <div>
-          <label class="${labelCls}">Credits Text</label>
-          <input name="credits_text" value="${esc(ft.credits_text)}" class="${inputCls}" />
-        </div>
-        <div>
-          <label class="${labelCls}">Credits URL</label>
-          <input name="credits_url" value="${esc(ft.credits_url)}" class="${inputCls}" />
-        </div>
+      <div>
+        <label class="${labelCls}">Copyright Text</label>
+        <input name="copyright_text" value="${esc(ft.copyright_text)}" class="${inputCls}" />
+        <p class="text-[11px] text-heading-3 mt-1">"Powered by" credits and GitHub links are automatically hidden on the public website for brand privacy.</p>
       </div>
 
       <div class="space-y-3 pt-2 border-t border-box-border">
         <div class="flex items-center justify-between">
-          <label class="${labelCls} mb-0">Social Links</label>
+          <label class="${labelCls} mb-0">Social Links (Behance, LinkedIn, Facebook, Twitter, Instagram)</label>
           <button type="button" id="add-social-btn" class="${btnSecondary}">+ Add Social</button>
         </div>
         <div id="social-links-builder" class="space-y-2.5"></div>
@@ -2318,7 +3818,7 @@ function renderCtaFooter() {
   renderFooterGroups();
 
   document.getElementById("add-social-btn")?.addEventListener("click", () => {
-    socialLinks.push({ platform: "github", url: "https://github.com/" });
+    socialLinks.push({ platform: "behance", url: state.settings.behance_url || DEFAULT_BEHANCE_URL });
     renderSocialRows();
   });
 
@@ -2352,9 +3852,11 @@ function renderCtaFooter() {
       id: 1,
       description: String(fd.get("description") || ""),
       copyright_text: String(fd.get("copyright_text") || ""),
-      credits_text: String(fd.get("credits_text") || ""),
-      credits_url: String(fd.get("credits_url") || ""),
-      social_links: socialLinks.filter((s) => s.url.trim() !== ""),
+      credits_text: "",
+      credits_url: "",
+      social_links: socialLinks.filter(
+        (s) => s.url.trim() !== "" && s.platform.toLowerCase() !== "github"
+      ),
       nav_groups: navGroups,
       updated_at: new Date().toISOString(),
     });

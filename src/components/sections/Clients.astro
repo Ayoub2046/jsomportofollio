@@ -4,33 +4,71 @@ import Title from "../shared/Title.astro";
 import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
 
 export interface Props {
-    siteData?: FullSiteData;
+  siteData?: FullSiteData;
 }
 
 const { siteData = DEFAULT_SITE_DATA } = Astro.props;
 const { settings, brands } = siteData;
+const marqueeItems = [...brands, ...brands];
 ---
 
 <section id="clients" class="relative">
-    <Container className="space-y-8">
-        <div class="max-w-3xl mx-auto text-center">
-            <p class="text-primary text-sm font-semibold uppercase tracking-wider mb-3">Clients</p>
-            <Title>
-                <span data-clients-title>{settings.brands_title}</span>
-            </Title>
-        </div>
+  <Container className="space-y-8">
+    <div class="max-w-3xl mx-auto text-center">
+      <p class="text-primary text-sm font-semibold uppercase tracking-wider mb-3">Clients & Partners</p>
+      <Title>
+        <span data-clients-title>{settings.brands_title}</span>
+      </Title>
+    </div>
 
-        <div class="rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow p-4 sm:p-5">
-            <div
-                data-clients-list
-                class="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3 sm:gap-4"
+    <!-- Smooth Infinite Logo Ticker (Pauses on Hover) -->
+    <div class="rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow p-4 sm:p-6 space-y-5">
+      <div class="jsom-marquee-mask py-1">
+        <div data-clients-marquee class="jsom-marquee-track">
+          {marqueeItems.map((client) => (
+            <a
+              href={client.website_url || "#"}
+              aria-label={client.name}
+              class="flex h-20 w-44 shrink-0 items-center justify-center rounded-2xl border border-box-border bg-body/60 px-5 hover:-translate-y-1 hover:border-primary/50 transition duration-300"
             >
-                {brands.map((client, idx) => (
-                    <a href={client.website_url || "#"} aria-label={client.name} data-animate-image data-animate-delay={String(idx * 60)} class="img-reveal flex min-h-[5.5rem] items-center justify-center rounded-2xl border border-box-border bg-body/60 p-4 shadow-sm shadow-box-shadow hover:-translate-y-1 hover:border-primary/50 transition duration-300">
-                        <img src={client.logo_url} width="160" height="60" loading="lazy" decoding="async" alt={client.name} class="max-h-12 w-auto max-w-full object-contain ease-linear duration-300" />
-                    </a>
-                ))}
-            </div>
+              <img
+                src={client.logo_url}
+                width="160"
+                height="60"
+                loading="lazy"
+                decoding="async"
+                alt={client.name}
+                class="max-h-10 w-auto max-w-full object-contain transition duration-300 hover:scale-105"
+              />
+            </a>
+          ))}
         </div>
-    </Container>
+      </div>
+
+      <div
+        data-clients-list
+        class="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3 sm:gap-4 pt-2 border-t border-box-border"
+      >
+        {brands.map((client, idx) => (
+          <a
+            href={client.website_url || "#"}
+            aria-label={client.name}
+            data-animate-image
+            data-animate-delay={String(idx * 60)}
+            class="img-reveal flex min-h-[5.5rem] items-center justify-center rounded-2xl border border-box-border bg-body/60 p-4 shadow-sm shadow-box-shadow hover:-translate-y-1 hover:border-primary/50 transition duration-300"
+          >
+            <img
+              src={client.logo_url}
+              width="160"
+              height="60"
+              loading="lazy"
+              decoding="async"
+              alt={client.name}
+              class="max-h-12 w-auto max-w-full object-contain ease-linear duration-300 hover:scale-105"
+            />
+          </a>
+        ))}
+      </div>
+    </div>
+  </Container>
 </section>

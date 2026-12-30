@@ -1,0 +1,264 @@
+---
+import Container from "../shared/Container.astro";
+import {
+  buildWhatsAppUrl,
+  DEFAULT_CONTACT_EMAIL,
+  type FullSiteData,
+  type ProductItem,
+} from "../../utils/data";
+import type { ProductTourContent } from "../../utils/product-tours";
+
+export interface Props {
+  siteData: FullSiteData;
+  product: ProductItem;
+  tour: ProductTourContent;
+}
+
+const { siteData, product, tour } = Astro.props;
+const { settings } = siteData;
+const contactEmail = settings.contact_email || DEFAULT_CONTACT_EMAIL;
+const waDemoUrl = buildWhatsAppUrl(
+  settings.whatsapp_number,
+  `Hello ${settings.brand_name}! I would like to see ${product.name} with our own example.`
+);
+const firstFaq = tour.faqs[0];
+const tf = tour.teamFeatures;
+---
+
+<!-- Section 6: 3-Panel Full-Width Illustrated Workflow Strip (Screenshot 6 top) -->
+<section class="py-12 md:py-16 space-y-8">
+  <Container className="space-y-2">
+    <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
+      <span class="w-2 h-2 rounded-sm bg-primary"></span>
+      <span>{tour.workflowEyebrow}</span>
+    </p>
+    <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">{tour.workflowTitle}</h2>
+    <p class="text-sm sm:text-base text-heading-3 max-w-2xl">{tour.workflowSubtitle}</p>
+  </Container>
+
+  <div class="grid md:grid-cols-3 border-y border-box-border">
+    {tour.workflowSteps.slice(0, 3).map((st, idx) => {
+      const panelTone =
+        idx === 0
+          ? "bg-primary/10 dark:bg-primary/15 text-heading-1"
+          : idx === 1
+            ? "bg-[#8f67ff]/15 dark:bg-[#8f67ff]/20 text-heading-1"
+            : "bg-gradient-to-br from-[#6027ff] to-[#3914a8] text-white";
+      const subTone = idx === 2 ? "text-white/85" : "text-heading-3";
+      const numTone = idx === 2 ? "text-white" : "text-primary";
+      return (
+        <article class={`p-8 sm:p-10 lg:p-12 flex flex-col justify-between gap-8 min-h-[280px] ${panelTone}`}>
+          <div class="space-y-3">
+            <div class={`text-4xl sm:text-5xl font-bold leading-none ${numTone}`}>
+              {idx + 1}
+            </div>
+            <h3 class="text-xl sm:text-2xl font-bold">{st.title}</h3>
+            <p class={`text-sm sm:text-base leading-relaxed max-w-sm ${subTone}`}>
+              {st.description}
+            </p>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest opacity-80">
+            <span class={`w-6 h-6 rounded-full inline-flex items-center justify-center ${idx === 2 ? "bg-white text-primary" : "bg-primary text-white"}`}>
+              &checkmark;
+            </span>
+            <span>Stage 0{idx + 1} Verified</span>
+          </div>
+        </article>
+      );
+    })}
+  </div>
+</section>
+
+<!-- Section 7: What Your Team Can Manage — Asymmetric 6-Card Bento Grid (Screenshots 6 & 7) -->
+<section class="py-12 md:py-16">
+  <Container className="space-y-8">
+    <div class="max-w-2xl space-y-2">
+      <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
+        <span class="w-2 h-2 rounded-sm bg-primary"></span>
+        <span>System features</span>
+      </p>
+      <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">What your team can manage</h2>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-5">
+      <!-- Left 2 columns stacked: Card 0 wide on top + Card 2 & Card 3 side-by-side -->
+      <div class="md:col-span-2 grid sm:grid-cols-2 gap-5">
+        {tf[0] && (
+          <article class="sm:col-span-2 rounded-3xl border border-primary/20 bg-primary/10 dark:bg-primary/15 p-6 sm:p-7 flex flex-col justify-between gap-4 shadow-sm hover:-translate-y-0.5 transition">
+            <div class="space-y-2 max-w-lg">
+              <h3 class="text-xl font-bold text-heading-1">{tf[0].title}</h3>
+              <p class="text-sm text-heading-3 leading-relaxed">{tf[0].description}</p>
+            </div>
+            <span class="text-xs font-bold uppercase tracking-wider text-primary">Core Module 01</span>
+          </article>
+        )}
+        {tf[2] && (
+          <article class="rounded-3xl border border-box-border bg-box-bg p-6 flex flex-col justify-between gap-4 shadow-sm hover:-translate-y-0.5 transition">
+            <div class="space-y-2">
+              <h3 class="text-lg font-bold text-heading-1">{tf[2].title}</h3>
+              <p class="text-sm text-heading-3 leading-relaxed">{tf[2].description}</p>
+            </div>
+            <span class="text-xs font-bold uppercase tracking-wider text-primary">Core Module 03</span>
+          </article>
+        )}
+        {tf[3] && (
+          <article class="rounded-3xl border border-[#8f67ff]/25 bg-[#8f67ff]/15 dark:bg-[#8f67ff]/20 p-6 flex flex-col justify-between gap-4 shadow-sm hover:-translate-y-0.5 transition">
+            <div class="space-y-2">
+              <h3 class="text-lg font-bold text-heading-1">{tf[3].title}</h3>
+              <p class="text-sm text-heading-3 leading-relaxed">{tf[3].description}</p>
+            </div>
+            <span class="text-xs font-bold uppercase tracking-wider text-primary">Core Module 04</span>
+          </article>
+        )}
+      </div>
+
+      <!-- Right Tall Midnight Card (Card 1) -->
+      {tf[1] && (
+        <article class="rounded-3xl border border-white/10 bg-[#130c2d] text-[#eef0f4] p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-xl hover:-translate-y-0.5 transition">
+          <div class="space-y-3">
+            <h3 class="text-xl font-bold text-white">{tf[1].title}</h3>
+            <p class="text-sm text-[#eef0f4]/75 leading-relaxed">{tf[1].description}</p>
+          </div>
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-2 text-xs">
+            <div class="flex items-center justify-between text-white font-semibold">
+              <span>Live Module</span>
+              <span class="text-[#8f67ff]">Active</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full w-4/5 bg-gradient-to-r from-[#6027ff] to-[#8f67ff] rounded-full"></div>
+            </div>
+          </div>
+        </article>
+      )}
+
+      <!-- Bottom Row: Dark Card (Card 4) + Wide Clean Box Card (Card 5) -->
+      {tf[4] && (
+        <article class="rounded-3xl border border-white/10 bg-[#0d0821] text-[#eef0f4] p-6 sm:p-7 flex flex-col justify-between gap-4 shadow-lg hover:-translate-y-0.5 transition">
+          <div class="space-y-2">
+            <h3 class="text-lg font-bold text-white">{tf[4].title}</h3>
+            <p class="text-sm text-[#eef0f4]/75 leading-relaxed">{tf[4].description}</p>
+          </div>
+          <span class="text-xs font-bold uppercase tracking-wider text-[#8f67ff]">Core Module 05</span>
+        </article>
+      )}
+      {tf[5] && (
+        <article class="md:col-span-2 rounded-3xl border border-box-border bg-box-bg p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-sm hover:-translate-y-0.5 transition">
+          <div class="space-y-2 max-w-lg">
+            <h3 class="text-xl font-bold text-heading-1">{tf[5].title}</h3>
+            <p class="text-sm text-heading-3 leading-relaxed">{tf[5].description}</p>
+          </div>
+          <div aria-hidden="true" class="flex items-end gap-2 shrink-0">
+            <span class="w-3.5 h-8 rounded-t bg-primary/30"></span>
+            <span class="w-3.5 h-12 rounded-t bg-primary/55"></span>
+            <span class="w-3.5 h-16 rounded-t bg-primary/80"></span>
+            <span class="w-3.5 h-20 rounded-t bg-primary"></span>
+          </div>
+        </article>
+      )}
+    </div>
+  </Container>
+</section>
+
+<!-- Section 8: Interactive Split FAQ (Screenshot 7 middle) -->
+<section class="py-12 md:py-16 border-t border-box-border">
+  <Container className="space-y-8">
+    <div class="max-w-2xl space-y-2">
+      <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
+        <span class="w-2 h-2 rounded-sm bg-primary"></span>
+        <span>FAQ</span>
+      </p>
+      <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">Frequently asked questions</h2>
+    </div>
+
+    <div data-tour-faq class="grid lg:grid-cols-12 gap-6 items-stretch">
+      <div class="lg:col-span-6 space-y-2.5">
+        {tour.faqs.map((faq, idx) => (
+          <button
+            type="button"
+            data-tour-faq-btn={String(idx)}
+            data-faq-q={faq.question}
+            data-faq-a={faq.answer}
+            class={`w-full text-left px-5 py-4 rounded-2xl border font-semibold text-sm sm:text-base flex items-center justify-between gap-4 transition cursor-pointer ${
+              idx === 0
+                ? "bg-primary text-white border-primary shadow-md shadow-primary/25"
+                : "bg-box-bg text-heading-1 border-box-border hover:border-primary/50"
+            }`}
+          >
+            <span>{faq.question}</span>
+            <span aria-hidden="true" class="shrink-0">&rarr;</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="lg:col-span-6 rounded-3xl bg-[#130c2d] text-[#eef0f4] p-7 sm:p-9 shadow-xl border border-white/10 flex flex-col justify-between gap-6 relative overflow-hidden">
+        <div class="space-y-3 relative z-10">
+          <p data-tour-faq-question class="text-xs font-bold uppercase tracking-wider text-[#8f67ff]">
+            {firstFaq?.question}
+          </p>
+          <p data-tour-faq-answer class="text-lg sm:text-xl font-medium text-white leading-relaxed">
+            {firstFaq?.answer}
+          </p>
+        </div>
+        <div class="flex items-center justify-between text-xs font-semibold text-[#eef0f4]/60 pt-4 border-t border-white/10 relative z-10">
+          <span data-tour-faq-counter>1 / {tour.faqs.length}</span>
+          <span>{product.name} Help</span>
+        </div>
+        <span aria-hidden="true" class="absolute -bottom-8 -right-4 text-[10rem] font-bold text-white/5 leading-none select-none pointer-events-none">?</span>
+      </div>
+    </div>
+  </Container>
+</section>
+
+<!-- Section 9: Full-Width Brand-Colored Conversion Banner (Screenshot 7 bottom) -->
+<section class="bg-gradient-to-r from-[#6027ff] via-[#5220e0] to-[#3914a8] text-white py-16 md:py-20 relative overflow-hidden">
+  <div aria-hidden="true" class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/10 blur-3xl pointer-events-none"></div>
+  <div aria-hidden="true" class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#130c2d]/40 blur-3xl pointer-events-none"></div>
+  <Container className="relative z-10 text-center space-y-6 max-w-3xl">
+    <p class="inline-flex items-center gap-2 text-white/85 text-xs font-bold uppercase tracking-widest">
+      <span class="w-2 h-2 rounded-sm bg-white"></span>
+      <span>Talk to {settings.brand_name}</span>
+    </p>
+    <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight">
+      See {product.name} with your own example
+    </h2>
+    <p class="text-sm sm:text-base text-white/85 max-w-xl mx-auto leading-relaxed">
+      Tell us what your team needs and how many branches or users you have. We will walk you through a live setup tailored to you.
+    </p>
+    <div class="pt-2 flex flex-wrap justify-center gap-3.5">
+      {waDemoUrl ? (
+        <a
+          data-whatsapp-topic={`Hello ${settings.brand_name}! I would like to see ${product.name} with our own example.`}
+          href={waDemoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-primary text-sm font-bold hover:bg-[#eef0f4] transition shadow-lg"
+        >
+          <span>Ask for a demo</span>
+        </a>
+      ) : (
+        <button
+          type="button"
+          data-open-inquiry
+          data-inquiry-topic={`Product Demo: ${product.name}`}
+          class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-primary text-sm font-bold hover:bg-[#eef0f4] transition shadow-lg cursor-pointer"
+        >
+          <span>Ask for a demo</span>
+        </button>
+      )}
+      <button
+        type="button"
+        data-open-inquiry
+        data-inquiry-topic={`Product Demo: ${product.name}`}
+        class="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-white/35 bg-white/10 text-white text-sm font-semibold hover:bg-white/20 transition cursor-pointer"
+      >
+        <span>Email us</span>
+      </button>
+      <a
+        href={`mailto:${contactEmail}`}
+        class="inline-flex items-center gap-1.5 px-4 py-3 text-xs font-semibold text-white/80 hover:text-white transition"
+      >
+        <span>{contactEmail}</span>
+      </a>
+    </div>
+  </Container>
+</section>

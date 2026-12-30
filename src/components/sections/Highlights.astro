@@ -14,8 +14,8 @@ const { settings, highlights } = siteData;
 ---
 
 <section id="highlights">
-  <Container className="space-y-10 md:space-y-12">
-    <div class="text-center max-w-3xl mx-auto space-y-4">
+  <Container className="space-y-7 md:space-y-9">
+    <div class="text-center max-w-3xl mx-auto space-y-3">
       <Title>
         <span data-highlights-title>{settings.highlights_title}</span>
       </Title>
@@ -31,9 +31,21 @@ const { settings, highlights } = siteData;
           <article
             data-animate-image
             data-animate-delay={String(idx * 60)}
+            data-gallery-item
+            data-gallery-group="highlights"
+            data-gallery-title={item.title}
+            data-gallery-category={item.category}
+            data-gallery-image={item.image_url || "/images/image1.webp"}
+            data-gallery-description={`${item.category} showcase crafted by ${settings.brand_name}.`}
+            data-gallery-link={viewDetailsUrl !== "#" && viewDetailsUrl !== "/cta" ? viewDetailsUrl : ""}
             class="img-reveal p-5 sm:p-6 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow relative overflow-hidden flex flex-col group hover:-translate-y-1 transition duration-300"
           >
-            <div class="relative rounded-2xl overflow-hidden bg-[#eef0f4] dark:bg-[#130c2d] aspect-[4/3] border border-box-border">
+            <button
+              type="button"
+              data-open-lightbox
+              class="relative rounded-2xl overflow-hidden bg-[#eef0f4] dark:bg-[#130c2d] aspect-[4/3] border border-box-border w-full text-left cursor-pointer"
+              aria-label={`Preview ${item.title}`}
+            >
               <img
                 src={item.image_url || "/images/image1.webp"}
                 alt={`${item.title} - ${item.category} highlight`}
@@ -44,7 +56,7 @@ const { settings, highlights } = siteData;
                 loading="lazy"
                 decoding="async"
               />
-            </div>
+            </button>
 
             <div class="mt-5 flex-1 flex flex-col relative">
               <p class="text-primary text-sm font-semibold">{item.category}</p>
@@ -52,15 +64,28 @@ const { settings, highlights } = siteData;
                 {item.title}
               </h3>
 
-              <a
-                href={viewDetailsUrl}
-                class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-              >
-                <span>View Details</span>
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12h15m0 0l-6.75-6.75M19.5 12l-6.75 6.75" />
-                </svg>
-              </a>
+              <div class="mt-4 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  data-open-lightbox
+                  class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  <span>Preview Gallery</span>
+                  <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12h15m0 0l-6.75-6.75M19.5 12l-6.75 6.75" />
+                  </svg>
+                </button>
+                {viewDetailsUrl && viewDetailsUrl !== "#" && viewDetailsUrl !== "/cta" && (
+                  <a
+                    href={viewDetailsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-xs font-semibold text-heading-3 hover:text-primary transition"
+                  >
+                    Behance &nearr;
+                  </a>
+                )}
+              </div>
             </div>
 
             <span class="absolute w-32 aspect-square -bottom-16 -right-16 bg-primary/10 rounded-full pointer-events-none"></span>

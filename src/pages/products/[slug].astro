@@ -1,0 +1,53 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import TourHeroAndFloors from "../../components/product-tour/TourHeroAndFloors.astro";
+import TourBentoAndDemo from "../../components/product-tour/TourBentoAndDemo.astro";
+import TourFeaturesAndFaq from "../../components/product-tour/TourFeaturesAndFaq.astro";
+import { fetchFullSiteData } from "../../lib/supabase";
+import { DEFAULT_SITE_DATA, type FullSiteData, type ProductItem } from "../../utils/data";
+import { getProductTourContent, slugifyProductName } from "../../utils/product-tours";
+
+export async function getStaticPaths() {
+  const siteData = await fetchFullSiteData();
+  const seen = new Set<string>();
+  const combined: ProductItem[] = [...siteData.products, ...DEFAULT_SITE_DATA.products];
+  const paths: Array<{
+    params: { slug: string };
+    props: { product: ProductItem; siteData: FullSiteData };
+  }> = [];
+
+  for (const product of combined) {
+    const slug = slugifyProductName(product.name);
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
+    paths.push({
+      params: { slug },
+      props: { product, siteData },
+    });
+  }
+
+  return paths;
+}
+
+export interface Props {
+  product: ProductItem;
+  siteData: FullSiteData;
+}
+
+const { product, siteData } = Astro.props;
+const tour = getProductTourContent(product);
+---
+
+<Layout title={`${product.name} — Interactive Tour`} siteData={siteData}>
+  <main class="overflow-x-clip">
+    <TourHeroAndFloors siteData={siteData} product={product} tour={tour} />
+    <TourBentoAndDemo siteData={siteData} product={product} tour={tour} />
+    <TourFeaturesAndFaq siteData={siteData} product={product} tour={tour} />
+  </main>
+</Layout>
+
+<script>
+  import "../../scripts/site-sync";
+  import "../../scripts/animations";
+  import "../../scripts/product-tour";
+</script>

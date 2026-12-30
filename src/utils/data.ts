@@ -1,6 +1,64 @@
+export interface NavSubItem {
+  text: string;
+  href: string;
+  description?: string;
+  group?: string;
+  icon?: string;
+}
+
 export interface NavItem {
   text: string;
   href: string;
+  children?: NavSubItem[];
+}
+
+export type ShowcaseTemplate = "dashboard_cards" | "building_floors" | "visual_showcase";
+
+export interface ShowcaseStageInput {
+  code?: string;
+  label?: string;
+  title: string;
+  summary: string;
+  modules?: string[];
+}
+
+export interface ShowcaseWorkflowInput {
+  title: string;
+  description: string;
+}
+
+export interface ShowcaseFaqInput {
+  question: string;
+  answer: string;
+}
+
+export interface ShowcaseConfig {
+  template?: ShowcaseTemplate;
+  heroPrefix?: string;
+  heroHighlight?: string;
+  heroSubtitle?: string;
+  adoptionCount?: string;
+  adoptionLabel?: string;
+  adoptionDesc?: string;
+  dashboardImage?: string;
+  bentoHeading?: string;
+  calcTitle?: string;
+  calcDescription?: string;
+  calcUnitLabel?: string;
+  calcUnitSingular?: string;
+  calcUnitPrice?: number;
+  calcFeeLabel?: string;
+  calcFee?: number;
+  calcAddonLabel?: string;
+  calcAddonPrice?: number;
+  calcDefaultQty?: number;
+  workflowEyebrow?: string;
+  workflowTitle?: string;
+  workflowSubtitle?: string;
+  stages?: ShowcaseStageInput[];
+  workflowSteps?: ShowcaseWorkflowInput[];
+  faqs?: ShowcaseFaqInput[];
+  galleryImages?: string[];
 }
 
 export interface SiteSettings {
@@ -21,9 +79,24 @@ export interface SiteSettings {
   highlights_subtitle: string;
   testimonials_title: string;
   testimonials_subtitle: string;
-  /** Optional Behance profile/portfolio URL used for Highlights "View Details" fallback. */
+  products_title: string;
+  products_subtitle: string;
+  pricing_title: string;
+  pricing_subtitle: string;
+  faq_title: string;
+  faq_subtitle: string;
+  blog_title: string;
+  blog_subtitle: string;
+  /** Behance account/portfolio URL shown across Footer, Mega-Menu, and Highlights. */
   behance_url: string;
+  /** Pricing visibility toggle (hidden by default). */
+  show_pricing?: boolean;
   contact_email: string;
+  whatsapp_number: string;
+  whatsapp_message: string;
+  phone_number: string;
+  office_location: string;
+  working_hours: string;
 }
 
 export interface HeroSection {
@@ -76,6 +149,61 @@ export interface TestimonialItem {
   is_active: boolean;
 }
 
+export interface ProductItem {
+  id: string;
+  name: string;
+  tagline: string;
+  category: string;
+  description: string;
+  features: string[];
+  image_url: string;
+  demo_url: string;
+  badge_text: string;
+  showcase_config?: ShowcaseConfig;
+  is_featured: boolean;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface PricingPlanItem {
+  id: string;
+  name: string;
+  category: string;
+  price: string;
+  period: string;
+  description: string;
+  features: string[];
+  cta_text: string;
+  is_popular: boolean;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface ArticleItem {
+  id: string;
+  title: string;
+  slug: string;
+  category: string;
+  language: string;
+  excerpt: string;
+  content: string;
+  cover_image_url: string;
+  read_time: string;
+  published_at: string;
+  is_featured: boolean;
+  sort_order: number;
+  is_active: boolean;
+}
+
 export interface ServiceItem {
   id: string;
   title: string;
@@ -94,6 +222,7 @@ export interface ProjectItem {
   live_url: string;
   github_url: string;
   tags: string[];
+  showcase_config?: ShowcaseConfig;
   is_featured: boolean;
   sort_order: number;
   is_active: boolean;
@@ -143,6 +272,8 @@ export interface CtaSection {
 export interface SocialLink {
   platform: string;
   url: string;
+  number?: string;
+  message?: string;
 }
 
 export interface FooterNavGroup {
@@ -179,6 +310,10 @@ export interface FullSiteData {
   projects: ProjectItem[];
   highlights: HighlightItem[];
   testimonials: TestimonialItem[];
+  products: ProductItem[];
+  pricingPlans: PricingPlanItem[];
+  faqs: FaqItem[];
+  articles: ArticleItem[];
   about: AboutSection;
   aboutCards: AboutCardItem[];
   features: FeaturesSection;
@@ -188,6 +323,61 @@ export interface FullSiteData {
 }
 
 export const DEFAULT_CONTACT_EMAIL = "info@jsomtech.com";
+export const DEFAULT_BEHANCE_URL = "https://www.behance.net/jsomtech";
+export const DEFAULT_WHATSAPP_NUMBER = "+252615000000";
+export const DEFAULT_PHONE_NUMBER = "+252 61 500 0000";
+export const DEFAULT_OFFICE_LOCATION = "Jsomtech Digital Studio (Update your location in /admin)";
+export const DEFAULT_WORKING_HOURS = "Saturday – Thursday, 8:00 AM – 5:00 PM";
+export const DEFAULT_WHATSAPP_MESSAGE =
+  "Hello Jsomtech! I would like to inquire about your services or request a project demo.";
+
+export function buildWhatsAppUrl(
+  rawPhone: string | null | undefined,
+  customMessage?: string
+): string {
+  const digits = String(rawPhone || "").replace(/[^\d]/g, "");
+  if (!digits) return "";
+  const msg = (customMessage || DEFAULT_WHATSAPP_MESSAGE).trim();
+  return `https://wa.me/${digits}${msg ? `?text=${encodeURIComponent(msg)}` : ""}`;
+}
+
+export function applyWhatsAppFallback(
+  rawSettings: Partial<SiteSettings> | null | undefined,
+  mergedSettings: SiteSettings,
+  footer: FooterSection
+): SiteSettings {
+  const hasExplicitDbColumn =
+    rawSettings !== null &&
+    rawSettings !== undefined &&
+    Object.prototype.hasOwnProperty.call(rawSettings, "whatsapp_number");
+
+  if (hasExplicitDbColumn) {
+    return mergedSettings;
+  }
+
+  const waEntry = Array.isArray(footer?.social_links)
+    ? footer.social_links.find((s) => s.platform?.toLowerCase() === "whatsapp")
+    : undefined;
+
+  if (waEntry) {
+    if (waEntry.number !== undefined) {
+      return {
+        ...mergedSettings,
+        whatsapp_number: waEntry.number,
+        whatsapp_message: waEntry.message || mergedSettings.whatsapp_message,
+      };
+    }
+    const match = String(waEntry.url || "").match(/wa\.me\/(\d+)/);
+    if (match?.[1]) {
+      return {
+        ...mergedSettings,
+        whatsapp_number: `+${match[1]}`,
+      };
+    }
+  }
+
+  return mergedSettings;
+}
 
 export const DEFAULT_SITE_DATA: FullSiteData = {
   settings: {
@@ -199,13 +389,107 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       "Jsomtech - Digital Solutions, Web Development & Marketing Agency",
     nav_items: [
       { text: "Home", href: "/" },
-      { text: "Clients", href: "/clients" },
-      { text: "Services", href: "/services" },
-      { text: "Projects", href: "/projects" },
-      { text: "Highlights", href: "/highlights" },
-      { text: "Testimonials", href: "/testimonials" },
-      { text: "About us", href: "/about-us" },
-      { text: "Features", href: "/features" },
+      {
+        text: "Services",
+        href: "/services",
+        children: [
+          { text: "ERP solutions", href: "/products", group: "Software Solutions", icon: "erp" },
+          { text: "Custom software", href: "/services", group: "Software Solutions", icon: "code" },
+          { text: "Mobile apps", href: "/services", group: "Software Solutions", icon: "mobile" },
+          { text: "Web design", href: "/services", group: "Software Solutions", icon: "web" },
+          { text: "Branding", href: "/highlights", group: "Creative Services", icon: "brand" },
+          { text: "Digital marketing", href: "/services", group: "Creative Services", icon: "marketing" },
+          { text: "Jsomtech Studio", href: "/projects", group: "Creative Services", icon: "studio" },
+          { text: "Web hosting", href: "/services", group: "Cloud Services", icon: "hosting" },
+          { text: "Domain registration", href: "/cta", group: "Cloud Services", icon: "domain" },
+          { text: "Cloud solutions", href: "/features", group: "Cloud Services", icon: "cloud" },
+        ],
+      },
+      {
+        text: "Products",
+        href: "/products",
+        children: [
+          {
+            text: "E-Madaaris Education ERP",
+            href: "/products/e-madaaris-education-erp",
+            description: "School, academy & university management",
+            group: "Education & Healthcare",
+            icon: "erp",
+          },
+          {
+            text: "Jsomtech ERP & POS",
+            href: "/products/jsomtech-erp-pos",
+            description: "Inventory, POS sales, HR & accounting",
+            group: "Business & Operations",
+            icon: "code",
+          },
+          {
+            text: "MediCore Hospital & Clinic",
+            href: "/products/medicore-hospital-clinic",
+            description: "Patient EMR, pharmacy & clinical billing",
+            group: "Education & Healthcare",
+            icon: "cloud",
+          },
+          {
+            text: "HoyFlow Property & Rental",
+            href: "/products/hoyflow-property-rental",
+            description: "Real estate leases & automated rent tracking",
+            group: "Business & Operations",
+            icon: "web",
+          },
+        ],
+      },
+      { text: "Our Work", href: "/projects" },
+      {
+        text: "Resources",
+        href: "/blog",
+        children: [
+          {
+            text: "Insights & Blog",
+            href: "/blog",
+            description: "Articles on software, AI & digital growth",
+            group: "Knowledge & Stories",
+            icon: "web",
+          },
+          {
+            text: "Client Stories",
+            href: "/testimonials",
+            description: "Verified reviews from partner organizations",
+            group: "Knowledge & Stories",
+            icon: "brand",
+          },
+          {
+            text: "Highlights Gallery",
+            href: "/highlights",
+            description: "Creative branding, SMM & visual campaigns",
+            group: "Knowledge & Stories",
+            icon: "studio",
+          },
+          {
+            text: "Core Features",
+            href: "/features",
+            description: "Speed, Core Web Vitals & CMS architecture",
+            group: "Help & Architecture",
+            icon: "code",
+          },
+          {
+            text: "Our Clients",
+            href: "/clients",
+            description: "Companies and institutions we serve",
+            group: "Help & Architecture",
+            icon: "hosting",
+          },
+          {
+            text: "FAQs & Support",
+            href: "/faq",
+            description: "Answers on demos, timelines & support",
+            group: "Help & Architecture",
+            icon: "domain",
+          },
+        ],
+      },
+      { text: "About", href: "/about-us" },
+      { text: "Contact", href: "/cta" },
     ],
     nav_cta_text: "Get Started",
     nav_cta_href: "#cta",
@@ -221,8 +505,26 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
     testimonials_title: "What Our Clients Say",
     testimonials_subtitle:
       "Real feedback from founders, brands, and growing teams who partnered with Jsomtech.",
-    behance_url: "",
+    products_title: "Find your system",
+    products_subtitle:
+      "Ready-to-deploy digital platforms and enterprise systems engineered by Jsomtech for businesses, schools, and institutions.",
+    pricing_title: "Custom Solutions & Quotes",
+    pricing_subtitle:
+      "Tell us what you are building and our engineering team will prepare a tailored proposal.",
+    faq_title: "Frequently Asked Questions",
+    faq_subtitle:
+      "Everything you need to know about our software products, custom development, demos, and support.",
+    blog_title: "Latest articles",
+    blog_subtitle:
+      "Insights on software engineering, digital growth, AI, and technology from the Jsomtech team.",
+    behance_url: DEFAULT_BEHANCE_URL,
+    show_pricing: false,
     contact_email: DEFAULT_CONTACT_EMAIL,
+    whatsapp_number: DEFAULT_WHATSAPP_NUMBER,
+    whatsapp_message: DEFAULT_WHATSAPP_MESSAGE,
+    phone_number: DEFAULT_PHONE_NUMBER,
+    office_location: DEFAULT_OFFICE_LOCATION,
+    working_hours: DEFAULT_WORKING_HOURS,
   },
   hero: {
     id: 1,
@@ -311,11 +613,12 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       title: "Jsomtech Commerce Suite",
       category: "Web Application",
       description:
-        "Full-stack e-commerce and analytics platform with real-time inventory management, Stripe checkout, and custom admin portal.",
+        "Full-stack e-commerce and multi-branch order platform with live stock control, instant checkout, and executive sales reporting.",
       image_url: "/images/image1.webp",
-      live_url: "https://github.com/Jsomtech",
-      github_url: "https://github.com/Jsomtech",
-      tags: ["Astro", "Supabase", "Tailwind CSS"],
+      live_url: "",
+      github_url: "",
+      tags: ["E-Commerce", "Inventory Sync", "Cloud Admin"],
+      showcase_config: { template: "dashboard_cards" },
       is_featured: true,
       sort_order: 1,
       is_active: true,
@@ -325,11 +628,12 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       title: "Pulse Marketing CRM",
       category: "SaaS Dashboard",
       description:
-        "Automated client lead pipeline and campaign performance tracker built for fast-growing digital teams.",
+        "Automated client lead pipeline, campaign attribution, and sales follow-up portal built for fast-growing digital teams.",
       image_url: "/images/dev-with-c-1.webp",
-      live_url: "https://github.com/Jsomtech",
-      github_url: "https://github.com/Jsomtech",
-      tags: ["TypeScript", "PostgreSQL", "Auth"],
+      live_url: "",
+      github_url: "",
+      tags: ["CRM Pipeline", "Campaign Analytics", "Automation"],
+      showcase_config: { template: "dashboard_cards" },
       is_featured: true,
       sort_order: 2,
       is_active: true,
@@ -337,13 +641,14 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
     {
       id: "proj-3",
       title: "Nova Brand & Growth Portal",
-      category: "Brand & SEO",
+      category: "Brand & Web Design",
       description:
-        "High-converting agency showcase and SEO landing system achieving 99+ Lighthouse performance scores.",
+        "Complete visual brand identity, high-converting marketing portal, and SEO architecture achieving 99+ Lighthouse speed.",
       image_url: "/images/dev-with-c.webp",
-      live_url: "https://github.com/Jsomtech",
-      github_url: "https://github.com/Jsomtech",
-      tags: ["SEO", "Performance", "UI/UX"],
+      live_url: "",
+      github_url: "",
+      tags: ["Brand Identity", "UI/UX Design", "Technical SEO"],
+      showcase_config: { template: "visual_showcase" },
       is_featured: true,
       sort_order: 3,
       is_active: true,
@@ -470,6 +775,273 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
       is_active: true,
     },
   ],
+  products: [
+    {
+      id: "prod-1",
+      name: "E-Madaaris Education ERP",
+      tagline: "Complete School, Academy & University Management System",
+      category: "Education Technology",
+      description:
+        "All-in-one academic platform managing student admissions, attendance, exams, grading, fee billing, parent portals, and real-time analytics.",
+      features: [
+        "Student & Parent Portals",
+        "Automated Exams & Transcripts",
+        "Fee Billing & SMS/Email Alerts",
+        "Multi-Campus Role Permissions",
+      ],
+      image_url: "/images/image1.webp",
+      demo_url: "",
+      badge_text: "Flagship Platform",
+      is_featured: true,
+      sort_order: 1,
+      is_active: true,
+    },
+    {
+      id: "prod-2",
+      name: "Jsomtech ERP & POS",
+      tagline: "Inventory, Accounting, HR & Retail Operations Suite",
+      category: "Business ERP",
+      description:
+        "Streamline stock control, multi-branch POS sales, supplier invoicing, payroll, and financial reporting in one cloud dashboard.",
+      features: [
+        "Real-Time Stock & Barcode POS",
+        "Supplier & Customer Ledgers",
+        "Staff Attendance & Payroll",
+        "Instant Profit & Loss Reports",
+      ],
+      image_url: "/images/dev-with-c-1.webp",
+      demo_url: "",
+      badge_text: "Enterprise Ready",
+      is_featured: true,
+      sort_order: 2,
+      is_active: true,
+    },
+    {
+      id: "prod-3",
+      name: "MediCore Hospital & Clinic",
+      tagline: "Patient Records, Pharmacy & Appointment Management",
+      category: "Healthcare Software",
+      description:
+        "Modern clinical platform built for hospitals, clinics, and pharmacies to coordinate patient history, lab results, prescriptions, and billing.",
+      features: [
+        "Electronic Medical Records (EMR)",
+        "Doctor Scheduling & Queue",
+        "Integrated Pharmacy Inventory",
+        "Insurance & Invoice Billing",
+      ],
+      image_url: "/images/dev-with-c.webp",
+      demo_url: "",
+      badge_text: "Healthcare Suite",
+      is_featured: true,
+      sort_order: 3,
+      is_active: true,
+    },
+    {
+      id: "prod-4",
+      name: "HoyFlow Property & Rental",
+      tagline: "Real Estate, Tenant Leases & Automated Rent Collection",
+      category: "Property Tech",
+      description:
+        "Manage apartments, commercial units, tenant contracts, maintenance tickets, and recurring rent receipts effortlessly.",
+      features: [
+        "Unit & Lease Tracking",
+        "Automated Rent Reminders",
+        "Maintenance Request Portal",
+        "Owner Payout Statements",
+      ],
+      image_url: "/images/image1.webp",
+      demo_url: "",
+      badge_text: "Cloud SaaS",
+      is_featured: true,
+      sort_order: 4,
+      is_active: true,
+    },
+  ],
+  pricingPlans: [
+    {
+      id: "plan-1",
+      name: "Starter Brand & Web",
+      category: "Web & Branding",
+      price: "$199",
+      period: "starting / project",
+      description:
+        "Ideal for new businesses launching a professional brand identity and fast responsive website.",
+      features: [
+        "Custom Responsive Website (up to 5 pages)",
+        "Brand Logo & Visual Style Guide",
+        "Mobile & Technical SEO Setup",
+        "WhatsApp & Direct Email Lead Forms",
+        "30 Days Free Launch Support",
+      ],
+      cta_text: "Get Started",
+      is_popular: false,
+      sort_order: 1,
+      is_active: true,
+    },
+    {
+      id: "plan-2",
+      name: "Growth Business & Digital",
+      category: "Web & Marketing",
+      price: "$499",
+      period: "per project",
+      description:
+        "Full dynamic CMS website, custom admin dashboard, and growth marketing setup built to convert clients.",
+      features: [
+        "Dynamic Website + Full Admin CMS",
+        "Custom Portfolio / Products Showcase",
+        "Google Search SEO & Speed Optimization",
+        "Social Media Branding & Launch Kit",
+        "Domain, Cloud Hosting & SSL Setup",
+        "90 Days Priority Support",
+      ],
+      cta_text: "Choose Growth Plan",
+      is_popular: true,
+      sort_order: 2,
+      is_active: true,
+    },
+    {
+      id: "plan-3",
+      name: "Enterprise ERP & Custom SaaS",
+      category: "Enterprise Software",
+      price: "Custom",
+      period: "tailored quote",
+      description:
+        "Dedicated software engineering, ERP deployment (School, Business, Healthcare), mobile apps, and cloud systems.",
+      features: [
+        "Full-Stack Custom Web & Mobile App",
+        "ERP Deployment & Data Migration",
+        "Role-Based Auth, APIs & Cloud Database",
+        "Staff Training & Documentation",
+        "Dedicated SLA & Ongoing Maintenance",
+      ],
+      cta_text: "Request Custom Quote",
+      is_popular: false,
+      sort_order: 3,
+      is_active: true,
+    },
+  ],
+  faqs: [
+    {
+      id: "faq-1",
+      question:
+        "Can I request a live demo of your ready-made software products (like Education ERP or Business POS)?",
+      answer:
+        'Yes! Click "Request a Demo" on any product card or message us directly on WhatsApp. Our team will schedule a live walkthrough tailored to your organization and customize modules to fit your workflow.',
+      category: "Products & Demos",
+      sort_order: 1,
+      is_active: true,
+    },
+    {
+      id: "faq-2",
+      question:
+        "How long does it take Jsomtech to design and launch a custom website or web application?",
+      answer:
+        "Standard business and agency websites typically launch within 1 to 2 weeks. Custom full-stack web applications, SaaS dashboards, and ERP deployments take 3 to 8 weeks depending on scope and integrations.",
+      category: "Development",
+      sort_order: 2,
+      is_active: true,
+    },
+    {
+      id: "faq-3",
+      question:
+        "Will I get an Admin Dashboard to update my own content, projects, and settings?",
+      answer:
+        "Absolutely. Every Jsomtech platform includes a secure, easy-to-use Admin CMS so your team can update pages, upload images, manage products/projects, and track incoming leads without touching code.",
+      category: "CMS & Support",
+      sort_order: 3,
+      is_active: true,
+    },
+    {
+      id: "faq-4",
+      question:
+        "Do you also handle domain registration, cloud hosting, branding, and digital marketing?",
+      answer:
+        "Yes — just like a full-service ICT partner, we cover domain setup, high-speed cloud deployment, brand identity design, SEO, and social media marketing campaigns under one roof.",
+      category: "Services",
+      sort_order: 4,
+      is_active: true,
+    },
+    {
+      id: "faq-5",
+      question:
+        "How does ongoing support and maintenance work after launch?",
+      answer:
+        "Every launch includes free post-launch support, security updates, and team onboarding. We also offer flexible monthly maintenance and feature-expansion retainers as your organization grows.",
+      category: "CMS & Support",
+      sort_order: 5,
+      is_active: true,
+    },
+  ],
+  articles: [
+    {
+      id: "art-1",
+      title: "The Future of Digital Transformation & Smart ERP Systems in East Africa",
+      slug: "future-of-digital-transformation-east-africa",
+      category: "AFRICA TECH",
+      language: "ENGLISH",
+      excerpt:
+        "Organizations across the region are moving from manual spreadsheets to unified cloud platforms — here is how modern ERP, education, and SaaS systems accelerate growth.",
+      content:
+        "Digital transformation is no longer reserved for multinational enterprises. Across East Africa and global emerging markets, schools, clinics, retailers, and service agencies are adopting cloud-first systems to automate billing, inventory, analytics, and customer engagement.\n\nAt Jsomtech, we build fast, lightweight, mobile-ready web applications and ERPs designed for real operational speed. By combining reliable cloud databases, automated WhatsApp and email workflows, and intuitive admin portals, teams cut manual overhead by over 60% while delivering better client experiences.",
+      cover_image_url: "/images/image1.webp",
+      read_time: "4 min read",
+      published_at: "Apr 28, 2026",
+      is_featured: true,
+      sort_order: 1,
+      is_active: true,
+    },
+    {
+      id: "art-2",
+      title: "How Modern School ERP Systems Save Hours Every Week for Teachers & Admins",
+      slug: "modern-school-erp-systems-guide",
+      category: "EDTECH",
+      language: "ENGLISH",
+      excerpt:
+        "From digital attendance and automated report cards to transparent parent fee portals, explore the pillars of a modern academic platform.",
+      content:
+        "Managing student admissions, exams, grading, and parent communications across multiple campuses quickly overwhelms paper or disconnected spreadsheets.\n\nPlatforms like E-Madaaris bring admissions, real-time attendance, exam transcripts, and fee invoicing into one unified dashboard — empowering school leaders with instant reports and giving parents transparent access from any phone.",
+      cover_image_url: "/images/dev-with-c-1.webp",
+      read_time: "3 min read",
+      published_at: "Mar 18, 2026",
+      is_featured: false,
+      sort_order: 2,
+      is_active: true,
+    },
+    {
+      id: "art-3",
+      title: "High-Converting Agency Websites: Speed, SEO & WhatsApp Lead Capture",
+      slug: "high-converting-agency-websites-seo-whatsapp",
+      category: "WEB GROWTH",
+      language: "ENGLISH",
+      excerpt:
+        "Why sub-second load times, structured Google SEO schemas, and instant WhatsApp + direct email inquiries double visitor conversion rates.",
+      content:
+        "Most business websites lose potential clients in the first three seconds due to slow images, unclear calls to action, or buried contact information.\n\nBy pairing static-first architecture with compressed WebP media, structured Schema.org metadata, direct inbox delivery, and one-tap WhatsApp messaging, your website becomes a 24/7 sales engine.",
+      cover_image_url: "/images/dev-with-c.webp",
+      read_time: "3 min read",
+      published_at: "Mar 6, 2026",
+      is_featured: false,
+      sort_order: 3,
+      is_active: true,
+    },
+    {
+      id: "art-4",
+      title: "How Generative AI & Automation Are Transforming Business Operations",
+      slug: "generative-ai-automation-business-operations",
+      category: "GENERATIVE AI",
+      language: "ENGLISH",
+      excerpt:
+        "Practical ways growing companies are using AI workflows, automated customer pipelines, and cloud analytics to scale faster.",
+      content:
+        "Artificial intelligence and workflow automation are reshaping how modern teams market, sell, and support customers.\n\nFrom instant lead routing and smart content workflows to automated reporting dashboards, adopting practical AI tools helps small teams operate with enterprise-level consistency and speed.",
+      cover_image_url: "/images/image1.webp",
+      read_time: "4 min read",
+      published_at: "Feb 20, 2026",
+      is_featured: false,
+      sort_order: 4,
+      is_active: true,
+    },
+  ],
   about: {
     id: 1,
     title: "We help drive your business forward faster",
@@ -525,50 +1097,51 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
   footer: {
     id: 1,
     description:
-      "Jsomtech is a modern technology & digital marketing studio crafting high-performing web apps, brands, and growth systems.",
-    copyright_text: "Jsomtech. All rights reserved",
-    credits_text: "Jsomtech Studio",
-    credits_url: "https://github.com/Jsomtech",
+      "Jsomtech is a modern technology & digital marketing studio crafting high-performing software systems, brands, and cloud platforms.",
+    copyright_text: "Jsomtech. All rights reserved.",
+    credits_text: "",
+    credits_url: "",
     social_links: [
-      { platform: "facebook", url: "#" },
+      { platform: "behance", url: DEFAULT_BEHANCE_URL },
       { platform: "linkedin", url: "#" },
+      { platform: "facebook", url: "#" },
       { platform: "twitter", url: "#" },
-      { platform: "github", url: "https://github.com/Jsomtech" },
     ],
     nav_groups: [
       {
+        title: "Products",
+        items: [
+          { itemText: "Find Your System", itemLink: "/products" },
+          { itemText: "E-Madaaris ERP", itemLink: "/products/e-madaaris-education-erp" },
+          { itemText: "Jsomtech ERP & POS", itemLink: "/products/jsomtech-erp-pos" },
+          { itemText: "MediCore & HoyFlow", itemLink: "/products" },
+        ],
+      },
+      {
+        title: "Services",
+        items: [
+          { itemText: "Software Solutions", itemLink: "/services" },
+          { itemText: "Creative Services", itemLink: "/services" },
+          { itemText: "Cloud & Hosting", itemLink: "/services" },
+          { itemText: "Core Features", itemLink: "/features" },
+        ],
+      },
+      {
         title: "Company",
         items: [
-          { itemText: "About", itemLink: "#about-us" },
-          { itemText: "Projects", itemLink: "#projects" },
-          { itemText: "Services", itemLink: "#services" },
-          { itemText: "Features", itemLink: "#features" },
+          { itemText: "Our Work", itemLink: "/projects" },
+          { itemText: "About Jsomtech", itemLink: "/about-us" },
+          { itemText: "Insights & Blog", itemLink: "/blog" },
+          { itemText: "Behance Portfolio", itemLink: DEFAULT_BEHANCE_URL },
         ],
       },
       {
-        title: "Solutions",
+        title: "Help & Contact",
         items: [
-          { itemText: "Web Engineering", itemLink: "#services" },
-          { itemText: "Digital Marketing", itemLink: "#services" },
-          { itemText: "UI/UX Design", itemLink: "#projects" },
-          { itemText: "Analytics", itemLink: "#features" },
-        ],
-      },
-      {
-        title: "Support",
-        items: [
-          { itemText: "Get Started", itemLink: "#cta" },
-          { itemText: "Admin Portal", itemLink: "/admin" },
-          { itemText: "FAQ", itemLink: "#features" },
-          { itemText: "Contact", itemLink: "#cta" },
-        ],
-      },
-      {
-        title: "Resources",
-        items: [
-          { itemText: "GitHub", itemLink: "https://github.com/Jsomtech" },
-          { itemText: "Privacy", itemLink: "#" },
-          { itemText: "Terms", itemLink: "#" },
+          { itemText: "Request a Demo", itemLink: "/cta" },
+          { itemText: "FAQs", itemLink: "/faq" },
+          { itemText: "Client Stories", itemLink: "/testimonials" },
+          { itemText: "Contact Us", itemLink: "/cta" },
         ],
       },
     ],

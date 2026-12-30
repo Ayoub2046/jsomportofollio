@@ -3,11 +3,17 @@ import Layout from "./Layout.astro";
 import Hero from "../components/sections/Hero.astro";
 import Clients from "../components/sections/Clients.astro";
 import Services from "../components/sections/Services.astro";
+import Products from "../components/sections/Products.astro";
 import Projects from "../components/sections/Projects.astro";
+import Figures from "../components/sections/Figures.astro";
+import Pricing from "../components/sections/Pricing.astro";
 import Highlights from "../components/sections/Highlights.astro";
 import Testimonials from "../components/sections/Testimonials.astro";
+import Blog from "../components/sections/Blog.astro";
+import FAQ from "../components/sections/FAQ.astro";
 import AboutUs from "../components/sections/AboutUs.astro";
 import Features from "../components/sections/Features.astro";
+import TalkToUs from "../components/sections/TalkToUs.astro";
 import CTA from "../components/sections/CTA.astro";
 import { fetchFullSiteData } from "../lib/supabase";
 import { hashSiteData } from "../utils/data";
@@ -19,9 +25,13 @@ export interface Props {
     | "home"
     | "clients"
     | "services"
+    | "products"
     | "projects"
+    | "pricing"
     | "highlights"
     | "testimonials"
+    | "blog"
+    | "faq"
     | "about"
     | "features"
     | "cta";
@@ -34,15 +44,24 @@ const siteHash = hashSiteData(siteData);
 ---
 
 <Layout title={title || siteData.settings.site_title} siteData={siteData}>
-  <main data-site-hash={siteHash} class={`flex flex-col gap-y-16 md:gap-y-24 pb-20 min-h-screen overflow-hidden ${section === "hero" || section === "home" ? "" : "pt-32"}`}>
+  <main data-site-hash={siteHash} class={`flex flex-col gap-y-12 md:gap-y-16 pb-10 md:pb-14 overflow-hidden ${section === "hero" || section === "home" ? "" : "pt-24 sm:pt-28"}`}>
     {(section === "hero" || section === "home") && <Hero siteData={siteData} />}
     {(section === "home" || section === "clients") && <Clients siteData={siteData} />}
+    {section === "home" && <Services siteData={siteData} compact={true} />}
     {section === "services" && <Services siteData={siteData} />}
-    {section === "projects" && <Projects siteData={siteData} />}
+    {section === "home" && <Products siteData={siteData} compact={true} />}
+    {section === "products" && <Products siteData={siteData} />}
+    {(section === "home" || section === "projects") && <Projects siteData={siteData} />}
+    {section === "home" && <Figures siteData={siteData} />}
     {section === "highlights" && <Highlights siteData={siteData} />}
+    {section === "pricing" && <Pricing siteData={siteData} />}
     {section === "about" && <AboutUs siteData={siteData} />}
     {(section === "home" || section === "features") && <Features siteData={siteData} />}
     {(section === "home" || section === "testimonials") && <Testimonials siteData={siteData} />}
+    {section === "home" && <Blog siteData={siteData} />}
+    {section === "blog" && <Blog siteData={siteData} showAll={true} />}
+    {(section === "home" || section === "faq") && <FAQ siteData={siteData} />}
+    {(section === "home" || section === "cta") && <TalkToUs siteData={siteData} />}
     {(section === "home" || section === "cta") && <CTA siteData={siteData} />}
   </main>
 </Layout>

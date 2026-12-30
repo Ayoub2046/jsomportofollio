@@ -1,0 +1,303 @@
+---
+import {
+  buildWhatsAppUrl,
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_SITE_DATA,
+  type FullSiteData,
+} from "../../utils/data";
+
+export interface Props {
+  siteData?: FullSiteData;
+}
+
+const { siteData = DEFAULT_SITE_DATA } = Astro.props;
+const { settings, services, products } = siteData;
+const contactEmail = settings.contact_email || DEFAULT_CONTACT_EMAIL;
+const waUrl = buildWhatsAppUrl(settings.whatsapp_number, settings.whatsapp_message);
+---
+
+<!-- Global Contact & Request-a-Demo Modal (available on every public page) -->
+<div
+  id="contact-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="contact-modal-title"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-[#130c2d]/70 backdrop-blur-sm p-4"
+>
+  <div class="w-full max-w-lg rounded-3xl bg-box-bg border border-box-border shadow-2xl p-6 sm:p-8 relative max-h-[92vh] overflow-y-auto">
+    <button
+      type="button"
+      data-close-contact-modal
+      aria-label="Close contact dialog"
+      class="absolute top-5 right-5 text-heading-3 hover:text-heading-1 p-1 cursor-pointer"
+    >
+      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+
+    <h2 id="contact-modal-title" data-contact-modal-heading class="text-2xl font-bold text-heading-1 pr-8">
+      Start a Project or Request a Demo
+    </h2>
+    <p class="mt-2 text-sm text-heading-3">
+      Send us your details directly to{" "}
+      <a data-site-contact-email-link href={`mailto:${contactEmail}`} class="font-semibold text-primary hover:underline">
+        <span data-site-contact-email>{contactEmail}</span>
+      </a>{" "}
+      or chat immediately on WhatsApp.
+    </p>
+
+    <form
+      data-contact-modal-form
+      data-contact-email={contactEmail}
+      data-whatsapp-number={settings.whatsapp_number || ""}
+      class="mt-6 space-y-4"
+    >
+      <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+      <div>
+        <label for="contact-modal-name" class="block text-sm font-medium text-heading-2 mb-1">Your Name</label>
+        <input
+          id="contact-modal-name"
+          type="text"
+          name="name"
+          required
+          placeholder="Jane Doe"
+          class="w-full px-4 py-3 rounded-xl border border-box-border bg-body text-heading-1 outline-none focus:border-primary"
+        />
+      </div>
+      <div>
+        <label for="contact-modal-email" class="block text-sm font-medium text-heading-2 mb-1">Email Address</label>
+        <input
+          id="contact-modal-email"
+          type="email"
+          name="email"
+          required
+          placeholder="jane@company.com"
+          class="w-full px-4 py-3 rounded-xl border border-box-border bg-body text-heading-1 outline-none focus:border-primary"
+        />
+      </div>
+      <div>
+        <label for="contact-modal-service" class="block text-sm font-medium text-heading-2 mb-1">Service / Product Needed</label>
+        <select
+          id="contact-modal-service"
+          name="service"
+          data-contact-service-select
+          class="w-full px-4 py-3 rounded-xl border border-box-border bg-body text-heading-1 outline-none focus:border-primary"
+        >
+          <optgroup label="Software Products (Request a Demo)">
+            {products.map((prod) => (
+              <option value={`Product Demo: ${prod.name}`}>Product Demo: {prod.name}</option>
+            ))}
+          </optgroup>
+          <optgroup label="Agency & Engineering Services">
+            {services.map((srv) => (
+              <option value={srv.title}>{srv.title}</option>
+            ))}
+            <option value="Custom Project / Consultation">Custom Project / Consultation</option>
+          </optgroup>
+        </select>
+      </div>
+      <div>
+        <label for="contact-modal-message" class="block text-sm font-medium text-heading-2 mb-1">Project or Demo Details</label>
+        <textarea
+          id="contact-modal-message"
+          name="message"
+          rows="3"
+          required
+          placeholder="Tell us about your organization, timeline, or demo requirements..."
+          class="w-full px-4 py-3 rounded-xl border border-box-border bg-body text-heading-1 outline-none focus:border-primary"
+        ></textarea>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-3 pt-1">
+        <button
+          type="submit"
+          class="w-full py-3 px-4 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer"
+        >
+          Send Email Inquiry
+        </button>
+        <button
+          type="button"
+          data-modal-whatsapp-btn
+          class={`w-full py-3 px-4 rounded-full bg-[#130c2d] dark:bg-primary/20 border border-primary/40 text-white text-sm font-semibold hover:bg-primary transition cursor-pointer items-center justify-center gap-2 ${
+            waUrl ? "inline-flex" : "hidden"
+          }`}
+        >
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
+            <path d="M12.031 2C6.508 2 2.023 6.485 2.023 12.007c0 1.766.461 3.49 1.337 5.012L2 22l5.125-1.344a9.97 9.97 0 004.906 1.292h.004c5.522 0 10.007-4.485 10.007-10.007 0-2.674-1.041-5.188-2.932-7.079A9.944 9.944 0 0012.031 2zm5.822 14.129c-.246.693-1.434 1.326-1.997 1.41-.51.076-1.155.108-1.864-.117-.43-.136-.982-.319-1.69-.624-2.976-1.284-4.918-4.279-5.067-4.478-.148-.199-1.21-1.61-1.21-3.071 0-1.461.765-2.18 1.037-2.478.272-.298.593-.373.791-.373.198 0 .395.002.568.01.182.009.426-.069.667.509.247.594.84 2.053.914 2.201.074.149.123.322.025.52-.099.198-.148.322-.296.495-.149.174-.313.388-.446.52-.148.148-.303.309-.13.606.173.297.768 1.267 1.649 2.052 1.133 1.01 2.088 1.323 2.385 1.472.297.148.47.123.643-.075.173-.198.742-.866.939-1.163.198-.297.396-.248.668-.149.272.099 1.73.816 2.027.965.297.148.494.222.569.346.074.124.074.718-.172 1.411z" />
+          </svg>
+          <span>Send on WhatsApp</span>
+        </button>
+      </div>
+      <p data-contact-modal-status class="text-sm font-medium hidden"></p>
+    </form>
+  </div>
+</div>
+
+<!-- Full-Screen Portfolio & Highlights Lightbox Gallery Modal (JTech-style Top Bar + Arrows) -->
+<div
+  id="jsom-lightbox-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="lightbox-title"
+  class="fixed inset-0 z-[65] hidden flex-col bg-body/98 backdrop-blur-xl"
+>
+  <div class="h-16 px-4 sm:px-8 border-b border-box-border bg-box-bg/95 flex items-center justify-between gap-4 shrink-0">
+    <div class="flex items-center gap-3 min-w-0">
+      <span data-lightbox-category class="text-[11px] font-bold uppercase tracking-widest text-primary shrink-0">
+        PROJECT
+      </span>
+      <h2 id="lightbox-title" data-lightbox-title class="text-sm sm:text-base font-bold text-heading-1 truncate">
+        Showcase Item
+      </h2>
+    </div>
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button
+        type="button"
+        data-lightbox-prev
+        aria-label="Previous item"
+        class="w-9 h-9 rounded-full border border-box-border bg-body text-heading-1 hover:border-primary hover:text-primary transition flex items-center justify-center cursor-pointer"
+      >
+        &larr;
+      </button>
+      <button
+        type="button"
+        data-lightbox-next
+        aria-label="Next item"
+        class="w-9 h-9 rounded-full border border-box-border bg-body text-heading-1 hover:border-primary hover:text-primary transition flex items-center justify-center cursor-pointer"
+      >
+        &rarr;
+      </button>
+      <button
+        type="button"
+        data-lightbox-close
+        class="px-3.5 py-2 rounded-full border border-box-border bg-body text-heading-1 text-xs font-semibold hover:border-primary hover:text-primary transition inline-flex items-center gap-1.5 cursor-pointer"
+      >
+        <span>Close</span>
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8">
+    <div class="max-w-5xl mx-auto space-y-6">
+      <div class="rounded-3xl overflow-hidden border border-box-border bg-[#130c2d] shadow-2xl">
+        <img
+          data-lightbox-image
+          src="/images/image1.webp"
+          alt="Showcase preview"
+          class="w-full max-h-[68vh] object-contain mx-auto"
+        />
+      </div>
+
+      <div class="rounded-2xl border border-box-border bg-box-bg p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1 max-w-2xl">
+          <p data-lightbox-description class="text-sm sm:text-base text-heading-2 leading-relaxed"></p>
+          <div data-lightbox-tags class="flex flex-wrap gap-2 pt-2"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <a
+            data-lightbox-external
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden px-4 py-2.5 rounded-full border border-box-border bg-body text-heading-1 text-xs sm:text-sm font-semibold hover:border-primary hover:text-primary transition"
+          >
+            Open Live Link &nearr;
+          </a>
+          <button
+            type="button"
+            data-lightbox-inquire
+            class="px-5 py-2.5 rounded-full bg-primary text-white text-xs sm:text-sm font-semibold hover:opacity-90 transition cursor-pointer"
+          >
+            Request Similar Project &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Blog Article Reader Modal -->
+<div
+  id="jsom-article-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="article-modal-title"
+  class="fixed inset-0 z-[65] hidden items-center justify-center bg-[#130c2d]/75 backdrop-blur-sm p-4"
+>
+  <div class="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-box-bg border border-box-border shadow-2xl">
+    <div class="sticky top-0 z-10 px-6 py-4 bg-box-bg/95 backdrop-blur-md border-b border-box-border flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+        <span data-reader-category class="text-primary">INSIGHTS</span>
+        <span class="text-heading-3">&middot;</span>
+        <span data-reader-language class="text-heading-3">ENGLISH</span>
+      </div>
+      <button
+        type="button"
+        data-reader-close
+        class="px-3 py-1.5 rounded-full border border-box-border bg-body text-heading-1 text-xs font-semibold hover:border-primary hover:text-primary transition cursor-pointer"
+      >
+        Close &times;
+      </button>
+    </div>
+
+    <div class="p-6 sm:p-8 space-y-6">
+      <div class="space-y-3">
+        <h2 id="article-modal-title" data-reader-title class="text-2xl sm:text-3xl font-bold text-heading-1 leading-tight">
+          Article Title
+        </h2>
+        <p data-reader-meta class="text-xs sm:text-sm text-heading-3 font-medium"></p>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden border border-box-border bg-[#130c2d]">
+        <img data-reader-image src="/images/image1.webp" alt="" class="w-full max-h-[380px] object-cover" />
+      </div>
+
+      <div data-reader-body class="space-y-4 text-sm sm:text-base text-heading-2 leading-relaxed"></div>
+
+      <div class="pt-6 border-t border-box-border flex flex-wrap items-center justify-between gap-3">
+        <span class="text-xs sm:text-sm text-heading-3">Want Jsomtech to build something like this for your organization?</span>
+        <button
+          type="button"
+          data-reader-inquire
+          class="px-5 py-2.5 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer"
+        >
+          Talk to Our Team &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Bottom-Right Circular Actions: Back-to-Top + Circular WhatsApp -->
+<div class="fixed bottom-6 right-6 z-40 flex items-center gap-3">
+  <button
+    type="button"
+    data-back-to-top
+    aria-label="Scroll back to top"
+    title="Back to top"
+    class="hidden w-11 h-11 rounded-full items-center justify-center bg-box-bg border border-box-border text-heading-1 shadow-lg shadow-box-shadow hover:border-primary hover:text-primary hover:-translate-y-0.5 transition duration-200 cursor-pointer"
+  >
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" class="w-4 h-4">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+    </svg>
+  </button>
+
+  <a
+    data-whatsapp-float
+    data-whatsapp-link
+    href={waUrl || "#contact"}
+    target="_blank"
+    rel="noopener noreferrer"
+    title="Chat with us on WhatsApp"
+    aria-label="Chat with Jsomtech on WhatsApp"
+    class={`w-14 h-14 rounded-full items-center justify-center bg-primary hover:bg-[#4e1be0] text-white shadow-xl shadow-primary/40 hover:scale-110 transition duration-300 ${
+      waUrl ? "inline-flex" : "hidden"
+    }`}
+  >
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7">
+      <path d="M12.031 2C6.508 2 2.023 6.485 2.023 12.007c0 1.766.461 3.49 1.337 5.012L2 22l5.125-1.344a9.97 9.97 0 004.906 1.292h.004c5.522 0 10.007-4.485 10.007-10.007 0-2.674-1.041-5.188-2.932-7.079A9.944 9.944 0 0012.031 2zm5.822 14.129c-.246.693-1.434 1.326-1.997 1.41-.51.076-1.155.108-1.864-.117-.43-.136-.982-.319-1.69-.624-2.976-1.284-4.918-4.279-5.067-4.478-.148-.199-1.21-1.61-1.21-3.071 0-1.461.765-2.18 1.037-2.478.272-.298.593-.373.791-.373.198 0 .395.002.568.01.182.009.426-.069.667.509.247.594.84 2.053.914 2.201.074.149.123.322.025.52-.099.198-.148.322-.296.495-.149.174-.313.388-.446.52-.148.148-.303.309-.13.606.173.297.768 1.267 1.649 2.052 1.133 1.01 2.088 1.323 2.385 1.472.297.148.47.123.643-.075.173-.198.742-.866.939-1.163.198-.297.396-.248.668-.149.272.099 1.73.816 2.027.965.297.148.494.222.569.346.074.124.074.718-.172 1.411z" />
+    </svg>
+  </a>
+</div>

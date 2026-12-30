@@ -3,124 +3,207 @@ import GroupFooterNav from "../blocks/GroupFooterNav.astro";
 import Container from "../shared/Container.astro";
 import FooterNav from "../shared/FooterNav.astro";
 import Paragraph from "../shared/Paragraph.astro";
-import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+import {
+  buildWhatsAppUrl,
+  DEFAULT_BEHANCE_URL,
+  DEFAULT_SITE_DATA,
+  type FullSiteData,
+  type SocialLink,
+} from "../../utils/data";
 
 export interface Props {
-    siteData?: FullSiteData;
+  siteData?: FullSiteData;
 }
 
 const { siteData = DEFAULT_SITE_DATA } = Astro.props;
 const { settings, footer } = siteData;
+const waUrl = buildWhatsAppUrl(settings.whatsapp_number, settings.whatsapp_message);
+const behanceUrl = (settings.behance_url || DEFAULT_BEHANCE_URL).trim();
 
-const leftGroups = footer.nav_groups.slice(0, 2);
-const rightGroups = footer.nav_groups.slice(2, 4);
+// Sanitize footer nav groups: never expose GitHub, Admin Portal, or hidden Pricing publicly
+const showPricing = Boolean(settings.show_pricing);
+const sanitizedNavGroups = (footer.nav_groups || []).map((grp) => ({
+  ...grp,
+  items: (grp.items || []).filter((item) => {
+    const label = String(item.itemText || "").toLowerCase();
+    const link = String(item.itemLink || "").toLowerCase();
+    if (label.includes("github") || link.includes("github.com")) return false;
+    if (!showPricing && (label.includes("pricing") || link.includes("/pricing"))) return false;
+    return true;
+  }),
+}));
+
+const leftGroups = sanitizedNavGroups.slice(0, 2);
+const rightGroups = sanitizedNavGroups.slice(2, 4);
+
+// Sanitize social links: hide GitHub and guarantee Behance account appears prominently
+const filteredSocials: SocialLink[] = (footer.social_links || []).filter((s) => {
+  const plat = String(s.platform || "").toLowerCase();
+  const url = String(s.url || "").toLowerCase();
+  return plat !== "github" && !url.includes("github.com");
+});
+
+if (behanceUrl && !filteredSocials.some((s) => s.platform.toLowerCase() === "behance")) {
+  filteredSocials.unshift({ platform: "behance", url: behanceUrl });
+}
 
 const socialIcons: Record<string, string> = {
-    facebook: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-5 h-5" viewBox="0 0 16 16"><path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951z"/></svg>`,
-    linkedin: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-5 h-5" viewBox="0 0 16 16"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854V1.146zm4.943 12.248V6.169H2.542v7.225h2.401zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248-.822 0-1.359.54-1.359 1.248 0 .694.521 1.248 1.327 1.248h.016zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016a5.54 5.54 0 0 1 .016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225h2.4z"/></svg>`,
-    twitter: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-5 h-5" viewBox="0 0 16 16"><path d="M5.026 15c6.038 0 9.341-5.003 9.341-9.334 0-.14 0-.282-.006-.422A6.685 6.685 0 0 0 16 3.542a6.658 6.658 0 0 1-1.889.518 3.301 3.301 0 0 0 1.447-1.817 6.533 6.533 0 0 1-2.087.793A3.286 3.286 0 0 0 7.875 6.03a9.325 9.325 0 0 1-6.767-3.429 3.289 3.289 0 0 0 1.018 4.382A3.323 3.323 0 0 1 .64 6.575v.045a3.288 3.288 0 0 0 2.632 3.218 3.203 3.203 0 0 1-.865.115 3.23 3.23 0 0 1-.614-.057 3.283 3.283 0 0 0 3.067 2.277A6.588 6.588 0 0 1 .78 13.58a6.32 6.32 0 0 1-.78-.045A9.344 9.344 0 0 0 5.026 15z"/></svg>`,
-    github: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-5 h-5" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>`,
+  behance: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="w-5 h-5" viewBox="0 0 24 24"><path d="M8.84 10.89c1.25-.45 1.91-1.36 1.91-2.66 0-2.16-1.62-3.23-4.24-3.23H1v14h5.72c2.87 0 4.65-1.38 4.65-3.85 0-1.91-.95-3.09-2.53-3.26zM3.8 7.36h2.25c1.19 0 1.88.45 1.88 1.38 0 .97-.7 1.44-1.9 1.44H3.8V7.36zm2.46 9.28H3.8v-3.17h2.46c1.38 0 2.15.55 2.15 1.61 0 1.09-.77 1.56-2.15 1.56zM15.16 6.27h5.34V7.9h-5.34V6.27zm2.72 2.47c-3.06 0-5.13 2.13-5.13 5.26 0 3.21 2.02 5.23 5.25 5.23 2.38 0 4.13-1.08 4.78-3.08h-2.54c-.34.72-1.09 1.13-2.15 1.13-1.56 0-2.58-.86-2.72-2.46h7.56c.05-.34.08-.77.08-1.15 0-3.04-1.96-4.93-5.13-4.93zm-2.49 4.21c.19-1.33 1.1-2.21 2.45-2.21 1.34 0 2.26.86 2.39 2.21h-4.84z"/></svg>`,
+  facebook: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-5 h-5" viewBox="0 0 16 16"><path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951z"/></svg>`,
+  linkedin: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-5 h-5" viewBox="0 0 16 16"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854V1.146zm4.943 12.248V6.169H2.542v7.225h2.401zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248-.822 0-1.359.54-1.359 1.248 0 .694.521 1.248 1.327 1.248h.016zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016a5.54 5.54 0 0 1 .016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225h2.4z"/></svg>`,
+  twitter: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-5 h-5" viewBox="0 0 16 16"><path d="M5.026 15c6.038 0 9.341-5.003 9.341-9.334 0-.14 0-.282-.006-.422A6.685 6.685 0 0 0 16 3.542a6.658 6.658 0 0 1-1.889.518 3.301 3.301 0 0 0 1.447-1.817 6.533 6.533 0 0 1-2.087.793A3.286 3.286 0 0 0 7.875 6.03a9.325 9.325 0 0 1-6.767-3.429 3.289 3.289 0 0 0 1.018 4.382A3.323 3.323 0 0 1 .64 6.575v.045a3.288 3.288 0 0 0 2.632 3.218 3.203 3.203 0 0 1-.865.115 3.23 3.23 0 0 1-.614-.057 3.283 3.283 0 0 0 3.067 2.277A6.588 6.588 0 0 1 .78 13.58a6.32 6.32 0 0 1-.78-.045A9.344 9.344 0 0 0 5.026 15z"/></svg>`,
+  instagram: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-5 h-5" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>`,
+  whatsapp: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-5 h-5" viewBox="0 0 24 24"><path d="M12.031 2C6.508 2 2.023 6.485 2.023 12.007c0 1.766.461 3.49 1.337 5.012L2 22l5.125-1.344a9.97 9.97 0 004.906 1.292h.004c5.522 0 10.007-4.485 10.007-10.007 0-2.674-1.041-5.188-2.932-7.079A9.944 9.944 0 0012.031 2zm5.822 14.129c-.246.693-1.434 1.326-1.997 1.41-.51.076-1.155.108-1.864-.117-.43-.136-.982-.319-1.69-.624-2.976-1.284-4.918-4.279-5.067-4.478-.148-.199-1.21-1.61-1.21-3.071 0-1.461.765-2.18 1.037-2.478.272-.298.593-.373.791-.373.198 0 .395.002.568.01.182.009.426-.069.667.509.247.594.84 2.053.914 2.201.074.149.123.322.025.52-.099.198-.148.322-.296.495-.149.174-.313.388-.446.52-.148.148-.303.309-.13.606.173.297.768 1.267 1.649 2.052 1.133 1.01 2.088 1.323 2.385 1.472.297.148.47.123.643-.075.173-.198.742-.866.939-1.163.198-.297.396-.248.668-.149.272.099 1.73.816 2.027.965.297.148.494.222.569.346.074.124.074.718-.172 1.411z"/></svg>`,
 };
 ---
-<div class="mt-16"></div>
-<footer class="relative bg-gradient-to-tr from-white to-[#eef0f4] dark:from-[#000000] dark:to-[#130c2d]/70 border-t border-box-border pt-28 rounded-t-3xl">
-    <div class="absolute right-0 top-0 h-full w-full flex justify-end pointer-events-none">
-        <div class="w-28 h-28 overflow-auto flex rounded-xl relative blur-2xl">
-            <span class="absolute w-16 h-16 -top-1 -right-1 bg-[#6027ff] rounded-md rotate-45"></span>
-            <span class="absolute w-16 h-16 -bottom-1 -right-1 bg-[#8f67ff] rounded-md rotate-45"></span>
-            <span class="absolute w-16 h-16 -bottom-1 -left-1 bg-primary rounded-md rotate-45"></span>
-        </div>
+<footer class="relative bg-gradient-to-tr from-white to-[#eef0f4] dark:from-[#000000] dark:to-[#130c2d]/70 border-t border-box-border pt-12 md:pt-14 rounded-t-3xl">
+  <div class="absolute right-0 top-0 h-full w-full flex justify-end pointer-events-none">
+    <div class="w-28 h-28 overflow-auto flex rounded-xl relative blur-2xl">
+      <span class="absolute w-16 h-16 -top-1 -right-1 bg-[#6027ff] rounded-md rotate-45"></span>
+      <span class="absolute w-16 h-16 -bottom-1 -right-1 bg-[#8f67ff] rounded-md rotate-45"></span>
+      <span class="absolute w-16 h-16 -bottom-1 -left-1 bg-primary rounded-md rotate-45"></span>
     </div>
+  </div>
 
-    <div class="absolute left-0 bottom-0 h-full w-full flex items-end pointer-events-none">
-        <div class="w-28 h-28 overflow-auto flex rounded-xl relative blur-2xl">
-            <span class="absolute w-16 h-16 -top-1 -right-1 bg-[#6027ff] rounded-md rotate-45"></span>
-            <span class="absolute w-16 h-16 -bottom-1 -right-1 bg-[#8f67ff] rounded-md rotate-45"></span>
-            <span class="absolute w-16 h-16 -bottom-1 -left-1 bg-primary rounded-md rotate-45"></span>
-        </div>
+  <div class="absolute left-0 bottom-0 h-full w-full flex items-end pointer-events-none">
+    <div class="w-28 h-28 overflow-auto flex rounded-xl relative blur-2xl">
+      <span class="absolute w-16 h-16 -top-1 -right-1 bg-[#6027ff] rounded-md rotate-45"></span>
+      <span class="absolute w-16 h-16 -bottom-1 -right-1 bg-[#8f67ff] rounded-md rotate-45"></span>
+      <span class="absolute w-16 h-16 -bottom-1 -left-1 bg-primary rounded-md rotate-45"></span>
     </div>
+  </div>
 
-    <Container className="pb-8 relative overflow-auto">
-        <span class="absolute top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 blur-2xl opacity-20 w-24 h-16 sm:w-48 sm:h-36 rounded-full rotate-12 skew-x-6 bg-primary pointer-events-none"></span>
-        <div class="grid grid-cols-2 lg:grid-cols-3 lg:items-stretch gap-8 relative">
-            <div class="col-span-2 lg:col-span-1 h-auto flex flex-col">
-                <div class="h-full">
-                    <a href="/" class="relative flex items-center gap-3">
-                        <img
-                            src={settings.logo_url || "/images/jsomtech-logo.webp"}
-                            alt={`${settings.brand_name} logo`}
-                            width="36"
-                            height="36"
-                            loading="lazy"
-                            decoding="async"
-                            data-site-logo
-                            class="w-9 h-9 rounded-full object-cover border border-box-border shadow-sm"
-                        />
-                        <div data-site-brand-name class="inline-flex text-lg font-semibold text-heading-1">
-                            {settings.brand_name}
-                        </div>
-                    </a>
-                    <Paragraph className={"mt-8"} >
-                        <span data-footer-description>{footer.description}</span>
-                    </Paragraph>
-                    <div class="mt-4">
-                        <a
-                            data-site-contact-email-link
-                            href={`mailto:${settings.contact_email || "info@jsomtech.com"}`}
-                            class="inline-flex items-center gap-2 text-sm font-semibold text-heading-2 hover:text-primary transition"
-                        >
-                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 text-primary">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
-                            </svg>
-                            <span data-site-contact-email>{settings.contact_email || "info@jsomtech.com"}</span>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- social links -->
-                <div data-footer-socials class="min-h-max flex items-center gap-4 text-heading-3 mt-8">
-                    {footer.social_links.map((s) => (
-                        <a href={s.url} aria-label={`${s.platform} profile`} target={s.url.startsWith("http") ? "_blank" : undefined} rel={s.url.startsWith("http") ? "noopener noreferrer" : undefined} class="transition hover:text-primary hover:scale-105">
-                            <span aria-hidden="true"><Fragment set:html={socialIcons[s.platform.toLowerCase()] || socialIcons.github} /></span>
-                            <span class="sr-only">{s.platform}</span>
-                        </a>
-                    ))}
-                </div>
+  <Container className="pb-8 relative overflow-auto">
+    <span class="absolute top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 blur-2xl opacity-20 w-24 h-16 sm:w-48 sm:h-36 rounded-full rotate-12 skew-x-6 bg-primary pointer-events-none"></span>
+    <div class="grid grid-cols-2 lg:grid-cols-3 lg:items-stretch gap-8 relative">
+      <div class="col-span-2 lg:col-span-1 h-auto flex flex-col">
+        <div class="h-full">
+          <a href="/" class="relative flex items-center gap-3">
+            <img
+              src={settings.logo_url || "/images/jsomtech-logo.webp"}
+              alt={`${settings.brand_name} logo`}
+              width="36"
+              height="36"
+              loading="lazy"
+              decoding="async"
+              data-site-logo
+              class="w-9 h-9 rounded-full object-cover border border-box-border shadow-sm"
+            />
+            <div data-site-brand-name class="inline-flex text-lg font-semibold text-heading-1">
+              {settings.brand_name}
             </div>
-
-            <div data-footer-groups-left class="contents">
-                <GroupFooterNav>
-                    {leftGroups.map((group) => (
-                        <FooterNav title={group.title} navItems={group.items} />
-                    ))}
-                </GroupFooterNav>
-            </div>
-
-            <div data-footer-groups-right class="contents">
-                <GroupFooterNav>
-                    {rightGroups.map((group) => (
-                        <FooterNav title={group.title} navItems={group.items} />
-                    ))}
-                </GroupFooterNav>
-            </div>
+          </a>
+          <Paragraph className="mt-5">
+            <span data-footer-description>{footer.description}</span>
+          </Paragraph>
+          <div class="mt-4 flex flex-col gap-2">
+            <a
+              data-site-contact-email-link
+              href={`mailto:${settings.contact_email || "info@jsomtech.com"}`}
+              class="inline-flex items-center gap-2 text-sm font-semibold text-heading-2 hover:text-primary transition w-max"
+            >
+              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 text-primary">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+              </svg>
+              <span data-site-contact-email>{settings.contact_email || "info@jsomtech.com"}</span>
+            </a>
+            <a
+              data-whatsapp-link
+              data-footer-whatsapp
+              href={waUrl || "#contact"}
+              target="_blank"
+              rel="noopener noreferrer"
+              class={`items-center gap-2 text-sm font-semibold text-primary hover:underline transition w-max ${
+                waUrl ? "inline-flex" : "hidden"
+              }`}
+            >
+              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
+                <path d="M12.031 2C6.508 2 2.023 6.485 2.023 12.007c0 1.766.461 3.49 1.337 5.012L2 22l5.125-1.344a9.97 9.97 0 004.906 1.292h.004c5.522 0 10.007-4.485 10.007-10.007 0-2.674-1.041-5.188-2.932-7.079A9.944 9.944 0 0012.031 2zm5.822 14.129c-.246.693-1.434 1.326-1.997 1.41-.51.076-1.155.108-1.864-.117-.43-.136-.982-.319-1.69-.624-2.976-1.284-4.918-4.279-5.067-4.478-.148-.199-1.21-1.61-1.21-3.071 0-1.461.765-2.18 1.037-2.478.272-.298.593-.373.791-.373.198 0 .395.002.568.01.182.009.426-.069.667.509.247.594.84 2.053.914 2.201.074.149.123.322.025.52-.099.198-.148.322-.296.495-.149.174-.313.388-.446.52-.148.148-.303.309-.13.606.173.297.768 1.267 1.649 2.052 1.133 1.01 2.088 1.323 2.385 1.472.297.148.47.123.643-.075.173-.198.742-.866.939-1.163.198-.297.396-.248.668-.149.272.099 1.73.816 2.027.965.297.148.494.222.569.346.074.124.074.718-.172 1.411z" />
+              </svg>
+              <span data-site-whatsapp-number>{settings.whatsapp_number}</span>
+            </a>
+            {behanceUrl && (
+              <a
+                data-site-behance-link
+                href={behanceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 text-sm font-semibold text-heading-2 hover:text-primary transition w-max"
+              >
+                <span aria-hidden="true" class="text-primary"><Fragment set:html={socialIcons.behance} /></span>
+                <span>Behance Portfolio</span>
+              </a>
+            )}
+          </div>
         </div>
+
+        <!-- social links (Behance, LinkedIn, Facebook, Twitter, Instagram — GitHub hidden) -->
+        <div data-footer-socials class="min-h-max flex items-center gap-4 text-heading-3 mt-6">
+          {filteredSocials.map((s) => (
+            <a
+              href={s.url}
+              aria-label={`${s.platform} profile`}
+              target={s.url.startsWith("http") ? "_blank" : undefined}
+              rel={s.url.startsWith("http") ? "noopener noreferrer" : undefined}
+              class="transition hover:text-primary hover:scale-105"
+            >
+              <span aria-hidden="true">
+                <Fragment set:html={socialIcons[s.platform.toLowerCase()] || socialIcons.behance} />
+              </span>
+              <span class="sr-only">{s.platform}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div data-footer-groups-left class="contents">
+        <GroupFooterNav>
+          {leftGroups.map((group) => (
+            <FooterNav title={group.title} navItems={group.items} />
+          ))}
+        </GroupFooterNav>
+      </div>
+
+      <div data-footer-groups-right class="contents">
+        <GroupFooterNav>
+          {rightGroups.map((group) => (
+            <FooterNav title={group.title} navItems={group.items} />
+          ))}
+        </GroupFooterNav>
+      </div>
+    </div>
+  </Container>
+
+  <!-- Clean Bottom Bar (Powered by & GitHub removed for brand privacy) -->
+  <div class="bg-gradient-to-tl from-box-bg py-3 border-t border-box-border/60 relative">
+    <Container>
+      <div class="flex flex-wrap justify-between items-center gap-4 text-sm md:text-base text-heading-3">
+        <div>
+          &copy; <span id="year">{new Date().getFullYear()}</span>{" "}
+          <span data-footer-copyright>{footer.copyright_text}</span>
+        </div>
+        <div class="flex items-center gap-5 text-sm font-medium">
+          {behanceUrl && (
+            <a
+              data-site-behance-link
+              href={behanceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:text-primary transition"
+            >
+              Behance
+            </a>
+          )}
+          <a href="/about-us" class="hover:text-primary transition">About</a>
+          <a href="/cta" class="hover:text-primary transition">Contact</a>
+        </div>
+      </div>
     </Container>
-    <div class="bg-gradient-to-tl from-box-bg py-2 relative">
-        <Container>
-            <div class="flex flex-wrap justify-between items-center gap-4 md:text-lg text-heading-3">
-                <div>
-                    &copy; <span id="year">{new Date().getFullYear()}</span> <span data-footer-copyright>{footer.copyright_text}</span>
-                </div>
-                <div>
-                    Powered by <a data-footer-credits href={footer.credits_url} target="_blank" rel="noopener noreferrer" class="font-semibold text-heading-1 hover:text-primary transition">{footer.credits_text}</a>
-                </div>
-            </div>
-        </Container>
-    </div>
+  </div>
 </footer>
 <script>
-    const yearEl = document.getElementById("year");
-    if (yearEl) {
-        yearEl.textContent = String(new Date().getFullYear());
-    }
+  const yearEl = document.getElementById("year");
+  if (yearEl) {
+    yearEl.textContent = String(new Date().getFullYear());
+  }
 </script>

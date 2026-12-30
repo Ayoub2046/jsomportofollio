@@ -1,0 +1,12 @@
+---
+import SectionPage from "../layouts/SectionPage.astro";
+import { fetchFullSiteData } from "../lib/supabase";
+
+const siteData = await fetchFullSiteData();
+const showPricing = Boolean(siteData.settings.show_pricing);
+---
+
+<SectionPage
+  title={showPricing ? "Packages & Pricing" : "Request a Custom Quote"}
+  section={showPricing ? "pricing" : "cta"}
+/>

@@ -1,4 +1,9 @@
-import { DEFAULT_CONTACT_EMAIL, DEFAULT_SITE_DATA, type FullSiteData } from "../utils/data";
+import {
+  applyWhatsAppFallback,
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_SITE_DATA,
+  type FullSiteData,
+} from "../utils/data";
 
 const envUrl = (import.meta.env.PUBLIC_SUPABASE_URL as string | undefined || "").trim().replace(/\/+$/, "");
 const envKey = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined || "").trim();
@@ -35,6 +40,10 @@ export async function fetchFullSiteDataRest(): Promise<FullSiteData> {
       projects,
       highlights,
       testimonials,
+      products,
+      pricingPlans,
+      faqs,
+      articles,
       aboutArr,
       aboutCards,
       featuresArr,
@@ -50,6 +59,10 @@ export async function fetchFullSiteDataRest(): Promise<FullSiteData> {
       restGet<typeof DEFAULT_SITE_DATA.projects>("projects", "is_active=eq.true&order=sort_order.asc&select=*"),
       restGet<typeof DEFAULT_SITE_DATA.highlights>("highlights", "is_active=eq.true&order=sort_order.asc&select=*"),
       restGet<typeof DEFAULT_SITE_DATA.testimonials>("testimonials", "is_active=eq.true&order=sort_order.asc&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.products>("products", "is_active=eq.true&order=sort_order.asc&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.pricingPlans>("pricing_plans", "is_active=eq.true&order=sort_order.asc&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.faqs>("faqs", "is_active=eq.true&order=sort_order.asc&select=*"),
+      restGet<typeof DEFAULT_SITE_DATA.articles>("articles", "is_active=eq.true&order=sort_order.asc&select=*"),
       restGet<typeof DEFAULT_SITE_DATA.about[]>("about_section", "id=eq.1&select=*"),
       restGet<typeof DEFAULT_SITE_DATA.aboutCards>("about_cards", "is_active=eq.true&order=sort_order.asc&select=*"),
       restGet<typeof DEFAULT_SITE_DATA.features[]>("features_section", "id=eq.1&select=*"),
@@ -58,8 +71,15 @@ export async function fetchFullSiteDataRest(): Promise<FullSiteData> {
       restGet<typeof DEFAULT_SITE_DATA.footer[]>("footer_section", "id=eq.1&select=*"),
     ]);
 
+    const resolvedFooter = footerArr?.[0]
+      ? { ...DEFAULT_SITE_DATA.footer, ...footerArr[0] }
+      : DEFAULT_SITE_DATA.footer;
+    const baseSettings = settingsArr?.[0]
+      ? { ...DEFAULT_SITE_DATA.settings, ...settingsArr[0] }
+      : DEFAULT_SITE_DATA.settings;
+
     return {
-      settings: settingsArr?.[0] ? { ...DEFAULT_SITE_DATA.settings, ...settingsArr[0] } : DEFAULT_SITE_DATA.settings,
+      settings: applyWhatsAppFallback(settingsArr?.[0], baseSettings, resolvedFooter),
       hero: heroArr?.[0] ? { ...DEFAULT_SITE_DATA.hero, ...heroArr[0] } : DEFAULT_SITE_DATA.hero,
       stats: stats && stats.length > 0 ? stats : DEFAULT_SITE_DATA.stats,
       brands: brands && brands.length > 0 ? brands : DEFAULT_SITE_DATA.brands,
@@ -67,12 +87,16 @@ export async function fetchFullSiteDataRest(): Promise<FullSiteData> {
       projects: projects && projects.length > 0 ? projects : DEFAULT_SITE_DATA.projects,
       highlights: highlights && highlights.length > 0 ? highlights : DEFAULT_SITE_DATA.highlights,
       testimonials: testimonials && testimonials.length > 0 ? testimonials : DEFAULT_SITE_DATA.testimonials,
+      products: products && products.length > 0 ? products : DEFAULT_SITE_DATA.products,
+      pricingPlans: pricingPlans && pricingPlans.length > 0 ? pricingPlans : DEFAULT_SITE_DATA.pricingPlans,
+      faqs: faqs && faqs.length > 0 ? faqs : DEFAULT_SITE_DATA.faqs,
+      articles: articles && articles.length > 0 ? articles : DEFAULT_SITE_DATA.articles,
       about: aboutArr?.[0] ? { ...DEFAULT_SITE_DATA.about, ...aboutArr[0] } : DEFAULT_SITE_DATA.about,
       aboutCards: aboutCards && aboutCards.length > 0 ? aboutCards : DEFAULT_SITE_DATA.aboutCards,
       features: featuresArr?.[0] ? { ...DEFAULT_SITE_DATA.features, ...featuresArr[0] } : DEFAULT_SITE_DATA.features,
       featureItems: featureItems && featureItems.length > 0 ? featureItems : DEFAULT_SITE_DATA.featureItems,
       cta: ctaArr?.[0] ? { ...DEFAULT_SITE_DATA.cta, ...ctaArr[0] } : DEFAULT_SITE_DATA.cta,
-      footer: footerArr?.[0] ? { ...DEFAULT_SITE_DATA.footer, ...footerArr[0] } : DEFAULT_SITE_DATA.footer,
+      footer: resolvedFooter,
     };
   } catch {
     return DEFAULT_SITE_DATA;

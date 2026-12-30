@@ -1,7 +1,7 @@
 ---
 import Container from "../shared/Container.astro";
 import Paragraph from "../shared/Paragraph.astro";
-import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+import { buildWhatsAppUrl, DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
 import { resolveSiteHref } from "../../utils/routes";
 
 export interface Props {
@@ -9,11 +9,12 @@ export interface Props {
 }
 
 const { siteData = DEFAULT_SITE_DATA } = Astro.props;
-const { cta, settings, services } = siteData;
+const { cta, settings } = siteData;
 const contactEmail = settings.contact_email || "info@jsomtech.com";
+const waUrl = buildWhatsAppUrl(settings.whatsapp_number, settings.whatsapp_message);
 ---
 
-<section id="cta" class="pb-20">
+<section id="cta">
   <Container>
     <div
       class="w-full relative py-8 md:py-10 px-6 md:px-8 rounded-2xl bg-gradient-to-tr from-white to-[#eef0f4] dark:from-[#000000] dark:to-[#130c2d]/70 border border-box-border"
@@ -40,20 +41,38 @@ const contactEmail = settings.contact_email || "info@jsomtech.com";
           font-bold text-heading-1"
         >
           <span data-cta-prefix>{cta.headline_prefix}</span>{" "}
-          <span data-cta-highlight class="text-transparent bg-clip-text bg-gradient-to-br from-[#6027ff] from-20% via-primary via-50% to-[#130c2d] dark:to-[#eef0f4]">{cta.headline_highlight}</span>{" "}
+          <span data-cta-highlight class="text-gradient-animate text-transparent bg-clip-text bg-gradient-to-br from-[#6027ff] from-20% via-primary via-50% to-[#130c2d] dark:to-[#eef0f4]">{cta.headline_highlight}</span>{" "}
           <span data-cta-suffix>{cta.headline_suffix}</span>
         </h2>
-        <Paragraph className={"pt-10"}>
+        <Paragraph className={"pt-5 md:pt-6"}>
           <span data-cta-description>{cta.description}</span>
         </Paragraph>
-        <div class="mx-auto max-w-md sm:max-w-xl pt-10 flex flex-col items-center gap-4">
-          <a
-            data-cta-action
-            href={resolveSiteHref(cta.button_link || "#contact")}
-            class="inline-flex items-center justify-center px-6 py-3 rounded-full outline-none relative overflow-hidden border duration-300 ease-linear bg-primary border-transparent after:absolute after:inset-x-0 after:aspect-square after:scale-0 after:opacity-70 after:origin-center after:duration-300 after:ease-linear after:rounded-full after:top-0 after:left-0 after:bg-[#130c2d] dark:after:bg-[#000000] hover:border-[#130c2d] hover:after:opacity-100 hover:after:scale-[2.5]"
-          >
-            <span data-cta-button-text class="text-white relative z-10">{cta.button_text}</span>
-          </a>
+        <div class="mx-auto max-w-md sm:max-w-xl pt-6 md:pt-7 flex flex-col items-center gap-3.5">
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <a
+              data-cta-action
+              href={resolveSiteHref(cta.button_link || "#contact")}
+              class="inline-flex items-center justify-center px-6 py-3 rounded-full outline-none relative overflow-hidden border duration-300 ease-linear bg-primary border-transparent after:absolute after:inset-x-0 after:aspect-square after:scale-0 after:opacity-70 after:origin-center after:duration-300 after:ease-linear after:rounded-full after:top-0 after:left-0 after:bg-[#130c2d] dark:after:bg-[#000000] hover:border-[#130c2d] hover:after:opacity-100 hover:after:scale-[2.5]"
+            >
+              <span data-cta-button-text class="text-white relative z-10">{cta.button_text}</span>
+            </a>
+
+            <a
+              data-whatsapp-link
+              data-whatsapp-cta
+              href={waUrl || "#contact"}
+              target="_blank"
+              rel="noopener noreferrer"
+              class={`items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#130c2d] dark:bg-primary/20 border border-primary/40 hover:bg-primary text-white font-semibold transition shadow-md shadow-primary/20 ${
+                waUrl ? "inline-flex" : "hidden"
+              }`}
+            >
+              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                <path d="M12.031 2C6.508 2 2.023 6.485 2.023 12.007c0 1.766.461 3.49 1.337 5.012L2 22l5.125-1.344a9.97 9.97 0 004.906 1.292h.004c5.522 0 10.007-4.485 10.007-10.007 0-2.674-1.041-5.188-2.932-7.079A9.944 9.944 0 0012.031 2zm5.822 14.129c-.246.693-1.434 1.326-1.997 1.41-.51.076-1.155.108-1.864-.117-.43-.136-.982-.319-1.69-.624-2.976-1.284-4.918-4.279-5.067-4.478-.148-.199-1.21-1.61-1.21-3.071 0-1.461.765-2.18 1.037-2.478.272-.298.593-.373.791-.373.198 0 .395.002.568.01.182.009.426-.069.667.509.247.594.84 2.053.914 2.201.074.149.123.322.025.52-.099.198-.148.322-.296.495-.149.174-.313.388-.446.52-.148.148-.303.309-.13.606.173.297.768 1.267 1.649 2.052 1.133 1.01 2.088 1.323 2.385 1.472.297.148.47.123.643-.075.173-.198.742-.866.939-1.163.198-.297.396-.248.668-.149.272.099 1.73.816 2.027.965.297.148.494.222.569.346.074.124.074.718-.172 1.411z" />
+              </svg>
+              <span>WhatsApp Us</span>
+            </a>
+          </div>
           <p class="text-sm text-heading-3">
             Or email us directly at{" "}
             <a
@@ -68,50 +87,4 @@ const contactEmail = settings.contact_email || "info@jsomtech.com";
       </div>
     </div>
   </Container>
-
-  <!-- Contact Modal triggered by #contact CTA -->
-  <div id="contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#130c2d]/70 backdrop-blur-sm p-4">
-    <div class="w-full max-w-lg rounded-3xl bg-box-bg border border-box-border shadow-2xl p-6 sm:p-8 relative">
-      <button type="button" data-close-contact-modal aria-label="Close contact dialog" class="absolute top-5 right-5 text-heading-3 hover:text-heading-1 p-1 cursor-pointer">
-        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
-      <h2 id="contact-modal-title" class="text-2xl font-bold text-heading-1">Start a Project with Jsomtech</h2>
-      <p class="mt-2 text-sm text-heading-3">
-        Send us your details and we will respond promptly, or write to{" "}
-        <a data-site-contact-email-link href={`mailto:${contactEmail}`} class="font-semibold text-primary hover:underline">
-          <span data-site-contact-email>{contactEmail}</span>
-        </a>.
-      </p>
-      <form data-contact-modal-form data-contact-email={contactEmail} class="mt-6 space-y-4">
-        <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
-        <div>
-          <label for="contact-modal-name" class="block text-sm font-medium text-heading-2 mb-1">Your Name</label>
-          <input id="contact-modal-name" type="text" name="name" required placeholder="Jane Doe" class="w-full px-4 py-3 rounded-xl border border-box-border bg-body text-heading-1 outline-none focus:border-primary" />
-        </div>
-        <div>
-          <label for="contact-modal-email" class="block text-sm font-medium text-heading-2 mb-1">Email Address</label>
-          <input id="contact-modal-email" type="email" name="email" required placeholder="jane@company.com" class="w-full px-4 py-3 rounded-xl border border-box-border bg-body text-heading-1 outline-none focus:border-primary" />
-        </div>
-        <div>
-          <label for="contact-modal-service" class="block text-sm font-medium text-heading-2 mb-1">Service Needed</label>
-          <select id="contact-modal-service" name="service" data-contact-service-select class="w-full px-4 py-3 rounded-xl border border-box-border bg-body text-heading-1 outline-none focus:border-primary">
-            {services.map((srv) => (
-              <option value={srv.title}>{srv.title}</option>
-            ))}
-            <option value="Custom Project / Consultation">Custom Project / Consultation</option>
-          </select>
-        </div>
-        <div>
-          <label for="contact-modal-message" class="block text-sm font-medium text-heading-2 mb-1">Project Details</label>
-          <textarea id="contact-modal-message" name="message" rows="3" required placeholder="Tell us about your website, app, or campaign..." class="w-full px-4 py-3 rounded-xl border border-box-border bg-body text-heading-1 outline-none focus:border-primary"></textarea>
-        </div>
-        <button type="submit" class="w-full py-3 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition cursor-pointer">
-          Send Message
-        </button>
-        <p data-contact-modal-status class="text-sm font-medium hidden"></p>
-      </form>
-    </div>
-  </div>
 </section>

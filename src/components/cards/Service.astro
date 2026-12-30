@@ -9,17 +9,17 @@ export interface Props{
 
 const {title, description, icon} = Astro.props
 ---
-<div class="p-5 sm:p-6 lg:p-8 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow relative overflow-hidden">
-    <div class="rounded-xl bg-[#eef0f4] dark:bg-[#130c2d] p-3 text-primary w-max relative">
+<div class="group p-5 sm:p-6 lg:p-8 rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow relative overflow-hidden hover:-translate-y-1.5 hover:border-primary/40 transition duration-300">
+    <div class="rounded-xl bg-[#eef0f4] dark:bg-[#130c2d] p-3 text-primary w-max relative group-hover:bg-primary group-hover:text-white group-hover:scale-110 group-hover:-rotate-3 transition duration-300">
         <Fragment set:html={icon} />
     </div>
     <div class="mt-6 space-y-4 relative">
-        <h3 class="text-lg md:text-xl font-semibold text-heading-2">
+        <h3 class="text-lg md:text-xl font-semibold text-heading-2 group-hover:text-primary transition duration-300">
             {title}
         </h3>
         <Paragraph>
             {description}
         </Paragraph>
     </div>
-    <span class="absolute w-32 aspect-square -bottom-16 -right-16 bg-primary/10 rounded-full"></span>
+    <span class="absolute w-32 aspect-square -bottom-16 -right-16 bg-primary/10 rounded-full group-hover:scale-125 transition duration-500 pointer-events-none"></span>
 </div>

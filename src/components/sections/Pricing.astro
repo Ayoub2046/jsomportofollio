@@ -1,0 +1,116 @@
+---
+import Container from "../shared/Container.astro";
+import Paragraph from "../shared/Paragraph.astro";
+import Title from "../shared/Title.astro";
+import { buildWhatsAppUrl, DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+
+export interface Props {
+  siteData?: FullSiteData;
+}
+
+const { siteData = DEFAULT_SITE_DATA } = Astro.props;
+const { settings, pricingPlans } = siteData;
+---
+
+<section id="pricing" class="relative">
+  <Container className="space-y-7 md:space-y-9">
+    <div class="text-center max-w-3xl mx-auto space-y-3">
+      <p class="text-primary text-sm font-semibold uppercase tracking-wider">Service Packages</p>
+      <Title>
+        <span data-pricing-title>{settings.pricing_title || "Transparent Packages & Pricing"}</span>
+      </Title>
+      <Paragraph>
+        <span data-pricing-subtitle>
+          {settings.pricing_subtitle || "Flexible packages for startups, growing brands, and enterprise organizations."}
+        </span>
+      </Paragraph>
+    </div>
+
+    <div data-pricing-grid class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+      {pricingPlans.map((plan, idx) => {
+        const waLink = buildWhatsAppUrl(
+          settings.whatsapp_number,
+          `Hello ${settings.brand_name}! I am interested in the "${plan.name}" (${plan.price}) package.`
+        );
+        return (
+          <article
+            data-animate-image
+            data-animate-delay={String(idx * 70)}
+            class={`img-reveal p-6 sm:p-8 rounded-3xl border bg-box-bg shadow-lg shadow-box-shadow relative overflow-hidden flex flex-col justify-between transition duration-300 hover:-translate-y-1 ${
+              plan.is_popular
+                ? "border-primary ring-2 ring-primary/20"
+                : "border-box-border"
+            }`}
+          >
+            {plan.is_popular && (
+              <span class="absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold bg-primary text-white shadow-sm">
+                Most Popular
+              </span>
+            )}
+
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-primary">
+                {plan.category}
+              </p>
+              <h3 class="mt-2 text-xl sm:text-2xl font-bold text-heading-1">
+                {plan.name}
+              </h3>
+              <div class="mt-4 flex items-baseline gap-2">
+                <span class="text-3xl sm:text-4xl font-bold text-heading-1">{plan.price}</span>
+                {plan.period && (
+                  <span class="text-xs sm:text-sm font-medium text-heading-3">/ {plan.period}</span>
+                )}
+              </div>
+              {plan.description && (
+                <p class="mt-3 text-sm text-heading-3 leading-relaxed">
+                  {plan.description}
+                </p>
+              )}
+
+              {Array.isArray(plan.features) && plan.features.length > 0 && (
+                <ul class="mt-6 pt-6 border-t border-box-border space-y-3 text-sm text-heading-2">
+                  {plan.features.map((feat) => (
+                    <li class="flex items-start gap-2.5">
+                      <span class="w-5 h-5 rounded-full bg-primary/15 text-primary inline-flex items-center justify-center shrink-0 text-xs font-bold mt-0.5" aria-hidden="true">
+                        &checkmark;
+                      </span>
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div class="mt-8 pt-4 space-y-2.5 relative z-10">
+              <button
+                type="button"
+                data-open-inquiry
+                data-inquiry-topic={`Package: ${plan.name} (${plan.price})`}
+                class={`w-full py-3 px-5 rounded-full text-sm font-semibold transition cursor-pointer ${
+                  plan.is_popular
+                    ? "bg-primary text-white hover:opacity-90 shadow-md shadow-primary/25"
+                    : "bg-[#eef0f4] dark:bg-[#130c2d] text-heading-1 border border-box-border hover:border-primary hover:bg-primary hover:text-white"
+                }`}
+              >
+                {plan.cta_text || "Get Started"}
+              </button>
+              {waLink && (
+                <a
+                  data-whatsapp-topic={`Hello ${settings.brand_name}! I am interested in the "${plan.name}" (${plan.price}) package.`}
+                  href={waLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="w-full py-2.5 px-4 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold hover:bg-primary hover:text-white transition flex items-center justify-center gap-1.5"
+                >
+                  <span>Discuss on WhatsApp</span>
+                </a>
+              )}
+            </div>
+
+            <span class="absolute w-32 aspect-square -bottom-16 -right-16 bg-primary/10 rounded-full pointer-events-none"></span>
+          </article>
+        );
+      })}
+    </div>
+  </Container>
+</section>

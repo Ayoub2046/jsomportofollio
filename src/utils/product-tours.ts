@@ -1,4 +1,10 @@
-import type { ProductItem, ProjectItem, ShowcaseConfig, ShowcaseTemplate } from "./data";
+import type {
+  ProductItem,
+  ProjectItem,
+  ShowcaseConfig,
+  ShowcaseTemplate,
+  ShowcaseVisualMode,
+} from "./data";
 
 export interface ProductFloorModule {
   name: string;
@@ -11,6 +17,7 @@ export interface ProductFloor {
   shortName: string; // "ADMISSIONS"
   title: string;
   summary: string;
+  imageUrl?: string;
   modules: ProductFloorModule[];
 }
 
@@ -65,11 +72,13 @@ export interface ProductFaqItem {
 export interface ProductTourContent {
   slug: string;
   template: ShowcaseTemplate;
+  visualMode: ShowcaseVisualMode;
   itemType: "product" | "project";
   heroPrefix: string;
   heroHighlight: string;
   heroSubtitle: string;
   dashboardImage: string;
+  spotlightImage?: string;
   adoptionCount: string;
   adoptionLabel: string;
   adoptionDesc: string;
@@ -94,7 +103,10 @@ export function slugifyProductName(name: string): string {
   );
 }
 
-type PresetTour = Omit<ProductTourContent, "slug" | "itemType" | "dashboardImage">;
+type PresetTour = Omit<
+  ProductTourContent,
+  "slug" | "itemType" | "dashboardImage" | "visualMode" | "spotlightImage"
+>;
 
 const PRESET_TOURS: Record<string, PresetTour> = {
   "e-madaaris-education-erp": {
@@ -1409,10 +1421,12 @@ function mergeCustomShowcase(
   const next: ProductTourContent = {
     ...base,
     template: cfg.template || base.template,
+    visualMode: cfg.visualMode || base.visualMode,
     heroPrefix: cfg.heroPrefix?.trim() || base.heroPrefix,
     heroHighlight: cfg.heroHighlight?.trim() || base.heroHighlight,
     heroSubtitle: cfg.heroSubtitle?.trim() || base.heroSubtitle,
     dashboardImage: cfg.dashboardImage?.trim() || base.dashboardImage,
+    spotlightImage: cfg.spotlightImage?.trim() || base.spotlightImage,
     adoptionCount: cfg.adoptionCount?.trim() || base.adoptionCount,
     adoptionLabel: cfg.adoptionLabel?.trim() || base.adoptionLabel,
     adoptionDesc: cfg.adoptionDesc?.trim() || base.adoptionDesc,
@@ -1452,14 +1466,24 @@ function mergeCustomShowcase(
               description: `Included inside ${st.title || fallback.title}.`,
             }))
           : fallback.modules;
+      const stageImg =
+        st.imageUrl?.trim() ||
+        (Array.isArray(cfg.stageImages) ? cfg.stageImages[idx]?.trim() : "") ||
+        fallback.imageUrl;
       return {
         code: st.code || codes[idx] || String(idx),
         floorLabel: st.label?.trim() || fallback.floorLabel,
         shortName: (st.label?.trim() || fallback.shortName).split("·").pop()?.trim() || fallback.shortName,
         title: st.title?.trim() || fallback.title,
         summary: st.summary?.trim() || fallback.summary,
+        ...(stageImg ? { imageUrl: stageImg } : {}),
         modules: mods,
       };
+    });
+  } else if (Array.isArray(cfg.stageImages) && cfg.stageImages.some((u) => Boolean(u?.trim()))) {
+    next.floors = next.floors.map((fl, idx) => {
+      const img = cfg.stageImages?.[idx]?.trim();
+      return img ? { ...fl, imageUrl: img } : fl;
     });
   }
 
@@ -1492,6 +1516,7 @@ export function getProductTourContent(
     const preset: ProductTourContent = {
       slug,
       itemType,
+      visualMode: "auto",
       dashboardImage,
       ...PRESET_TOURS[slug],
     };
@@ -1511,6 +1536,7 @@ export function getProductTourContent(
   const generated: ProductTourContent = {
     slug,
     template: defaultTemplate,
+    visualMode: "auto",
     itemType,
     dashboardImage,
     heroPrefix: product.name,

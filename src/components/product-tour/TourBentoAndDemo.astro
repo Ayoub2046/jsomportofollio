@@ -2,6 +2,10 @@
 import Container from "../shared/Container.astro";
 import type { FullSiteData, ProductItem } from "../../utils/data";
 import type { ProductTourContent } from "../../utils/product-tours";
+import {
+  renderBentoMiniVisualHtml,
+  renderSpotlightDashboardHtml,
+} from "../../utils/animated-dashboards";
 
 export interface Props {
   siteData: FullSiteData;
@@ -44,14 +48,17 @@ function bentoToneClasses(tone: string) {
               <h3 class="text-xl font-bold">{card.title}</h3>
               <p class={`text-sm leading-relaxed ${st.sub}`}>{card.description}</p>
             </div>
-            <div class="flex items-center justify-between pt-2">
-              <div class="flex items-center gap-2">
-                <span class="w-8 h-8 rounded-xl bg-primary/20 text-primary font-bold text-xs flex items-center justify-center">
-                  0{idx + 1}
-                </span>
-                <span class={`text-xs font-semibold ${st.sub}`}>Built into {product.name}</span>
+            <div class="space-y-3">
+              <Fragment set:html={renderBentoMiniVisualHtml(idx, card.title)} />
+              <div class="flex items-center justify-between pt-1">
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-primary/20 text-primary font-bold text-[11px] flex items-center justify-center">
+                    0{idx + 1}
+                  </span>
+                  <span class={`text-xs font-semibold ${st.sub}`}>Built into {product.name}</span>
+                </div>
+                <span aria-hidden="true" class="text-sm font-bold opacity-70">&rarr;</span>
               </div>
-              <span aria-hidden="true" class="text-sm font-bold opacity-70">&rarr;</span>
             </div>
           </article>
         );
@@ -71,25 +78,7 @@ function bentoToneClasses(tone: string) {
         <p class="text-sm text-[#eef0f4]/75 leading-relaxed">{tour.adoptionDesc}</p>
       </div>
       <div class="lg:col-span-8">
-        <div class="rounded-3xl border border-white/15 bg-black/40 p-2.5 sm:p-3 shadow-2xl">
-          <div class="flex items-center gap-1.5 px-2.5 pb-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-rose-400/80"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
-            <span class="ml-2 text-[11px] text-white/55 font-mono truncate">
-              {tour.slug}.jsomtech.com
-            </span>
-          </div>
-          <img
-            src={tour.dashboardImage}
-            alt={`${product.name} executive dashboard preview`}
-            width="920"
-            height="540"
-            loading="lazy"
-            decoding="async"
-            class="w-full aspect-[16/9] object-cover rounded-2xl"
-          />
-        </div>
+        <Fragment set:html={renderSpotlightDashboardHtml(product, tour)} />
       </div>
     </div>
 

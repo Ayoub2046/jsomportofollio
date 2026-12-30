@@ -2326,6 +2326,8 @@ async function saveTableRowSafe(
 function renderShowcaseDesignerFields(cfg?: ShowcaseConfig | null, defaultTpl: ShowcaseTemplate = "dashboard_cards"): string {
   const c = cfg || {};
   const tpl = c.template || defaultTpl;
+  const vMode = c.visualMode || "auto";
+  const stageImgs = Array.isArray(c.stageImages) ? c.stageImages : [];
   const stagesText = Array.isArray(c.stages)
     ? c.stages
         .map((st) => `${st.title || ""} | ${st.summary || ""} | ${(st.modules || []).join(", ")}`)
@@ -2342,30 +2344,74 @@ function renderShowcaseDesignerFields(cfg?: ShowcaseConfig | null, defaultTpl: S
     <div class="rounded-2xl border border-primary/25 bg-primary/5 p-4 space-y-3">
       <div class="grid sm:grid-cols-2 gap-3 items-end">
         <div>
-          <label class="${labelCls} text-primary">Visitor Showcase Design / Layout</label>
+          <label class="${labelCls} text-primary">Visitor Showcase Layout</label>
           <select name="sc_template" class="${inputCls}">
             <option value="dashboard_cards" ${tpl === "dashboard_cards" ? "selected" : ""}>Dashboard Hero + 2x2 Cards &amp; Receipt Calc (Recommended)</option>
             <option value="building_floors" ${tpl === "building_floors" ? "selected" : ""}>4-Floor Building + Sticky Elevator Walkthrough</option>
             <option value="visual_showcase" ${tpl === "visual_showcase" ? "selected" : ""}>Visual Case Study &amp; Portfolio Breakdown</option>
           </select>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="${labelCls}">Trust Stat (e.g. 15+)</label>
-            <input name="sc_adoption_count" value="${esc(c.adoptionCount || "")}" placeholder="15+" class="${inputCls}" />
-          </div>
-          <div>
-            <label class="${labelCls}">Trust Label</label>
-            <input name="sc_adoption_label" value="${esc(c.adoptionLabel || "")}" placeholder="clients use this" class="${inputCls}" />
-          </div>
+        <div>
+          <label class="${labelCls} text-primary">Section Dashboard Visuals</label>
+          <select name="sc_visual_mode" class="${inputCls}">
+            <option value="auto" ${vMode === "auto" ? "selected" : ""}>Smart: Uploaded Dashboards + Unique Animated UIs (Recommended)</option>
+            <option value="animated" ${vMode === "animated" ? "selected" : ""}>Always Use Unique Animated Dashboards (No Extra Uploads)</option>
+            <option value="images" ${vMode === "images" ? "selected" : ""}>Prefer Custom Uploaded Section Dashboards</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="${labelCls}">Trust Stat (e.g. 15+)</label>
+          <input name="sc_adoption_count" value="${esc(c.adoptionCount || "")}" placeholder="15+" class="${inputCls}" />
+        </div>
+        <div>
+          <label class="${labelCls}">Trust Label</label>
+          <input name="sc_adoption_label" value="${esc(c.adoptionLabel || "")}" placeholder="clients use this" class="${inputCls}" />
         </div>
       </div>
 
       <details class="text-xs pt-1">
         <summary class="cursor-pointer font-semibold text-primary hover:underline select-none">
-          Customize Showcase Copy, Calculator, Stages, Steps &amp; FAQs (Optional)
+          Upload Different Dashboard Per Section &amp; Customize Copy / Calc / FAQs
         </summary>
         <div class="mt-3 pt-3 border-t border-primary/20 space-y-3">
+          <div class="p-3 rounded-xl bg-body/80 border border-box-border space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-primary">
+              Optional Per-Section Dashboard Screenshots (Leave blank to auto-show Unique Animated Dashboards)
+            </div>
+            <div class="grid sm:grid-cols-2 gap-2.5">
+              ${[
+                { name: "sc_stage_img_0", label: "Card 1 (G) Dashboard Image", val: stageImgs[0] || c.stages?.[0]?.imageUrl || "" },
+                { name: "sc_stage_img_1", label: "Card 2 (1) Dashboard Image", val: stageImgs[1] || c.stages?.[1]?.imageUrl || "" },
+                { name: "sc_stage_img_2", label: "Card 3 (2) Dashboard Image", val: stageImgs[2] || c.stages?.[2]?.imageUrl || "" },
+                { name: "sc_stage_img_3", label: "Card 4 (3) Dashboard Image", val: stageImgs[3] || c.stages?.[3]?.imageUrl || "" },
+              ]
+                .map(
+                  (slot) => `
+                <div>
+                  <label class="${labelCls}">${slot.label}</label>
+                  <div class="flex gap-1.5">
+                    <input name="${slot.name}" value="${esc(slot.val)}" placeholder="Auto animated UI if empty" class="${inputCls}" />
+                    <label class="${btnSecondary} shrink-0">
+                      Up <input type="file" accept="image/*" data-upload-target="${slot.name}" data-upload-folder="dashboards" class="hidden" />
+                    </label>
+                  </div>
+                </div>`
+                )
+                .join("")}
+            </div>
+            <div>
+              <label class="${labelCls}">Executive Spotlight Dashboard Image (Section 4 Dark Band)</label>
+              <div class="flex gap-1.5">
+                <input name="sc_spotlight_img" value="${esc(c.spotlightImage || "")}" placeholder="Leave empty for Live Animated Command Center dashboard" class="${inputCls}" />
+                <label class="${btnSecondary} shrink-0">
+                  Upload <input type="file" accept="image/*" data-upload-target="sc_spotlight_img" data-upload-folder="dashboards" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+
           <div class="grid sm:grid-cols-2 gap-3">
             <div>
               <label class="${labelCls}">Hero Headline Line 1</label>
@@ -2428,6 +2474,10 @@ function extractShowcaseConfig(fd: FormData): ShowcaseConfig {
   if (tpl === "dashboard_cards" || tpl === "building_floors" || tpl === "visual_showcase") {
     cfg.template = tpl;
   }
+  const vMode = String(fd.get("sc_visual_mode") || "").trim();
+  if (vMode === "auto" || vMode === "animated" || vMode === "images") {
+    cfg.visualMode = vMode;
+  }
   const setStr = (key: keyof ShowcaseConfig, field: string) => {
     const val = String(fd.get(field) || "").trim();
     if (val) (cfg as any)[key] = val;
@@ -2437,9 +2487,15 @@ function extractShowcaseConfig(fd: FormData): ShowcaseConfig {
   setStr("heroSubtitle", "sc_hero_subtitle");
   setStr("adoptionCount", "sc_adoption_count");
   setStr("adoptionLabel", "sc_adoption_label");
+  setStr("spotlightImage", "sc_spotlight_img");
   setStr("calcTitle", "sc_calc_title");
   setStr("calcUnitLabel", "sc_calc_unit");
   setStr("calcAddonLabel", "sc_addon_label");
+
+  const stageImages = [0, 1, 2, 3].map((i) => String(fd.get(`sc_stage_img_${i}`) || "").trim());
+  if (stageImages.some(Boolean)) {
+    cfg.stageImages = stageImages;
+  }
 
   const calcPrice = Number(fd.get("sc_calc_price"));
   if (String(fd.get("sc_calc_price") || "").trim() && !Number.isNaN(calcPrice) && calcPrice > 0) {

@@ -2,6 +2,7 @@
 import Container from "../shared/Container.astro";
 import { buildWhatsAppUrl, type FullSiteData, type ProductItem } from "../../utils/data";
 import type { ProductTourContent } from "../../utils/product-tours";
+import { renderStageVisualHtml } from "../../utils/animated-dashboards";
 
 export interface Props {
   siteData: FullSiteData;
@@ -194,21 +195,13 @@ function stageCardStyle(idx: number) {
                   </div>
                 </div>
                 <div class="md:col-span-5">
-                  <div class="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-3 shadow-xl">
-                    <div class="flex items-center justify-between text-xs">
+                  <div class="rounded-3xl border border-white/10 bg-white/5 p-4 space-y-3 shadow-xl">
+                    <div class="flex items-center justify-between text-xs px-1">
                       <span class="px-2.5 py-1 rounded-full bg-[#6027ff] text-white font-bold">Floor {fl.code}</span>
                       <span class="text-[#eef0f4]/60 font-mono text-[11px]">{fl.shortName}</span>
                     </div>
-                    <img
-                      src={tour.dashboardImage}
-                      alt={`${product.name} - ${fl.shortName}`}
-                      width="480"
-                      height="300"
-                      loading="lazy"
-                      decoding="async"
-                      class="w-full aspect-[16/10] object-cover rounded-2xl border border-white/10"
-                    />
-                    <div class="flex items-center justify-between text-xs text-[#eef0f4]/70 pt-1">
+                    <Fragment set:html={renderStageVisualHtml(fl, fIdx, product, tour.visualMode)} />
+                    <div class="flex items-center justify-between text-xs text-[#eef0f4]/70 px-1">
                       <span>Shared live workspace</span>
                       <span class="text-[#8f67ff] font-semibold">Module {fIdx + 1} of 4</span>
                     </div>
@@ -454,18 +447,8 @@ function stageCardStyle(idx: number) {
           {tour.floors.map((fl, idx) => {
             const st = stageCardStyle(idx);
             return (
-              <article class={`rounded-3xl border p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-lg shadow-box-shadow hover:-translate-y-1 transition duration-300 ${st.card}`}>
-                <div class="rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 bg-[#130c2d]/20 aspect-[16/9]">
-                  <img
-                    src={tour.dashboardImage}
-                    alt={`${product.name} - ${fl.shortName}`}
-                    width="640"
-                    height="360"
-                    loading="lazy"
-                    decoding="async"
-                    class="w-full h-full object-cover"
-                  />
-                </div>
+              <article class={`group rounded-3xl border p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-lg shadow-box-shadow hover:-translate-y-1 transition duration-300 ${st.card}`}>
+                <Fragment set:html={renderStageVisualHtml(fl, idx, product, tour.visualMode)} />
 
                 <div class="space-y-3">
                   <div class="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-widest">

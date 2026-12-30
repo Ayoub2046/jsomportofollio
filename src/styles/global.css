@@ -278,6 +278,54 @@ body {
   will-change: transform;
 }
 
+/* Live Animated Mini-Dashboard Motion */
+@keyframes dashBarWave {
+  0%,
+  100% {
+    transform: scaleY(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scaleY(0.72);
+    opacity: 1;
+  }
+}
+
+@keyframes dashRowPulse {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-2px);
+    opacity: 0.92;
+  }
+}
+
+@keyframes dashProgressFill {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.18);
+  }
+}
+
+.dash-bar-wave {
+  transform-origin: bottom center;
+  animation: dashBarWave 3.2s ease-in-out infinite;
+}
+
+.dash-row-pulse {
+  animation: dashRowPulse 4.2s ease-in-out infinite;
+}
+
+.dash-progress-fill {
+  animation: dashProgressFill 3s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .img-float,
   .img-float-gentle,
@@ -285,6 +333,9 @@ body {
   .orb-pulse,
   .jsom-marquee-track,
   .jsom-pop-in,
+  .dash-bar-wave,
+  .dash-row-pulse,
+  .dash-progress-fill,
   [data-whatsapp-float] {
     animation: none !important;
   }

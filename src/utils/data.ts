@@ -13,6 +13,7 @@ export interface NavItem {
 }
 
 export type ShowcaseTemplate = "dashboard_cards" | "building_floors" | "visual_showcase";
+export type ShowcaseVisualMode = "auto" | "animated" | "images";
 
 export interface ShowcaseStageInput {
   code?: string;
@@ -20,6 +21,7 @@ export interface ShowcaseStageInput {
   title: string;
   summary: string;
   modules?: string[];
+  imageUrl?: string;
 }
 
 export interface ShowcaseWorkflowInput {
@@ -34,6 +36,7 @@ export interface ShowcaseFaqInput {
 
 export interface ShowcaseConfig {
   template?: ShowcaseTemplate;
+  visualMode?: ShowcaseVisualMode;
   heroPrefix?: string;
   heroHighlight?: string;
   heroSubtitle?: string;
@@ -41,6 +44,8 @@ export interface ShowcaseConfig {
   adoptionLabel?: string;
   adoptionDesc?: string;
   dashboardImage?: string;
+  spotlightImage?: string;
+  stageImages?: string[];
   bentoHeading?: string;
   calcTitle?: string;
   calcDescription?: string;

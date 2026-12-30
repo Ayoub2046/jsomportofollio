@@ -6,6 +6,11 @@ import {
   slugifyProductName,
   type ProductTourContent,
 } from "../utils/product-tours";
+import {
+  renderBentoMiniVisualHtml,
+  renderSpotlightDashboardHtml,
+  renderStageVisualHtml,
+} from "../utils/animated-dashboards";
 import { initProductTourPage } from "./product-tour";
 
 function esc(val: unknown): string {
@@ -164,13 +169,13 @@ function renderTopSection(
                     </div>
                   </div>
                   <div class="md:col-span-5">
-                    <div class="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-3 shadow-xl">
-                      <div class="flex items-center justify-between text-xs">
+                    <div class="rounded-3xl border border-white/10 bg-white/5 p-4 space-y-3 shadow-xl">
+                      <div class="flex items-center justify-between text-xs px-1">
                         <span class="px-2.5 py-1 rounded-full bg-[#6027ff] text-white font-bold">Floor ${esc(fl.code)}</span>
                         <span class="text-[#eef0f4]/60 font-mono text-[11px]">${esc(fl.shortName)}</span>
                       </div>
-                      <img src="${esc(tour.dashboardImage)}" alt="${esc(product.name)}" class="w-full aspect-[16/10] object-cover rounded-2xl border border-white/10" />
-                      <div class="flex items-center justify-between text-xs text-[#eef0f4]/70 pt-1">
+                      ${renderStageVisualHtml(fl, fIdx, product, tour.visualMode)}
+                      <div class="flex items-center justify-between text-xs text-[#eef0f4]/70 px-1">
                         <span>Shared live workspace</span>
                         <span class="text-[#8f67ff] font-semibold">Module ${fIdx + 1} of 4</span>
                       </div>
@@ -339,10 +344,8 @@ function renderTopSection(
             .map((fl, idx) => {
               const st = stageStyle(idx);
               return `
-              <article class="rounded-3xl border p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-lg shadow-box-shadow hover:-translate-y-1 transition duration-300 ${st.card}">
-                <div class="rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 bg-[#130c2d]/20 aspect-[16/9]">
-                  <img src="${esc(tour.dashboardImage)}" alt="${esc(product.name)} - ${esc(fl.shortName)}" class="w-full h-full object-cover" />
-                </div>
+              <article class="group rounded-3xl border p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-lg shadow-box-shadow hover:-translate-y-1 transition duration-300 ${st.card}">
+                ${renderStageVisualHtml(fl, idx, product, tour.visualMode)}
                 <div class="space-y-3">
                   <div class="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-widest">
                     <span class="w-6 h-6 rounded-md inline-flex items-center justify-center font-bold ${st.badge}">${esc(fl.code)}</span>
@@ -427,9 +430,12 @@ async function mountDynamicProductTour() {
                   <h3 class="text-xl font-bold">${esc(card.title)}</h3>
                   <p class="text-sm leading-relaxed ${st.sub}">${esc(card.description)}</p>
                 </div>
-                <div class="flex items-center justify-between pt-2">
-                  <span class="w-8 h-8 rounded-xl bg-primary/20 text-primary font-bold text-xs flex items-center justify-center">0${idx + 1}</span>
-                  <span class="text-sm font-bold opacity-70">&rarr;</span>
+                <div class="space-y-3">
+                  ${renderBentoMiniVisualHtml(idx, card.title)}
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="w-7 h-7 rounded-lg bg-primary/20 text-primary font-bold text-[11px] flex items-center justify-center">0${idx + 1}</span>
+                    <span class="text-sm font-bold opacity-70">&rarr;</span>
+                  </div>
                 </div>
               </article>`;
             })
@@ -448,15 +454,7 @@ async function mountDynamicProductTour() {
             <p class="text-sm text-[#eef0f4]/75 leading-relaxed">${esc(tour.adoptionDesc)}</p>
           </div>
           <div class="lg:col-span-8">
-            <div class="rounded-3xl border border-white/15 bg-black/40 p-2.5 sm:p-3 shadow-2xl">
-              <div class="flex items-center gap-1.5 px-2.5 pb-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-400/80"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
-                <span class="ml-2 text-[11px] text-white/55 font-mono truncate">${esc(tour.slug)}.jsomtech.com</span>
-              </div>
-              <img src="${esc(tour.dashboardImage)}" alt="${esc(product.name)}" class="w-full aspect-[16/9] object-cover rounded-2xl" />
-            </div>
+            ${renderSpotlightDashboardHtml(product, tour)}
           </div>
         </div>
 

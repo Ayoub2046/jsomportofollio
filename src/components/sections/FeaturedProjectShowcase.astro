@@ -1,0 +1,89 @@
+---
+import Container from "../shared/Container.astro";
+import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
+import { projectToProductItem, slugifyProductName } from "../../utils/product-tours";
+
+export interface Props {
+  siteData?: FullSiteData;
+}
+
+const { siteData = DEFAULT_SITE_DATA } = Astro.props;
+const { products, projects } = siteData;
+
+const firstProduct =
+  products[0] ||
+  (projects[0] ? projectToProductItem(projects[0]) : null);
+
+const slug = firstProduct ? slugifyProductName(firstProduct.name) : "";
+const href = slug ? `/products/${slug}` : "/products";
+const categoryLabel = (firstProduct?.category || "Featured System").toUpperCase();
+const summaryText = firstProduct?.tagline || firstProduct?.description || "";
+const previewImage =
+  (firstProduct?.showcase_config?.spotlightImage || "").trim() ||
+  (firstProduct?.image_url || "").trim() ||
+  "/images/image1.webp";
+---
+
+{firstProduct && (
+  <section id="featured-system" class="border-t border-box-border pt-10 md:pt-12">
+    <Container>
+      <div data-featured-first-project>
+        <a
+          href={href}
+          class="group block rounded-2xl border border-box-border bg-white dark:bg-[#000000] shadow-sm hover:border-primary/45 hover:shadow-md transition duration-300 overflow-hidden"
+        >
+          <div class="grid lg:grid-cols-12 items-stretch">
+            <!-- Left Editorial Details -->
+            <div class="lg:col-span-5 p-7 sm:p-10 lg:p-12 flex flex-col justify-center gap-4">
+              <div class="flex items-center gap-3">
+                <span
+                  class="w-11 h-11 rounded-xl border border-box-border bg-[#eef0f4]/80 dark:bg-[#130c2d] text-heading-1 flex items-center justify-center shrink-0 group-hover:border-primary/40 group-hover:text-primary transition"
+                  aria-hidden="true"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0l-5.571 3-5.571-3" />
+                  </svg>
+                </span>
+                <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+                  FEATURED &middot; {categoryLabel}
+                </span>
+              </div>
+
+              <h3 class="text-2xl sm:text-3xl font-bold text-heading-1 tracking-tight leading-snug group-hover:text-primary transition">
+                {firstProduct.name}
+              </h3>
+
+              <p class="text-sm sm:text-base text-heading-3 leading-relaxed line-clamp-2">
+                {summaryText}
+              </p>
+
+              <div class="pt-1">
+                <span class="inline-flex items-center gap-1.5 text-sm font-bold text-primary group-hover:gap-2.5 transition-all">
+                  <span>Explore {firstProduct.name}</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Right Dark Framed Real Application Dashboard Showcase -->
+            <div class="lg:col-span-7 bg-[#130c2d] pt-6 px-5 sm:pt-8 sm:px-8 lg:pt-9 lg:px-9 flex items-end overflow-hidden relative">
+              <div class="w-full rounded-t-2xl border-t border-x border-white/15 bg-white/[0.06] pt-3 px-3 sm:pt-4 sm:px-4 transition duration-500 group-hover:-translate-y-1">
+                <div class="rounded-t-xl overflow-hidden bg-white shadow-2xl border-t border-x border-black/10">
+                  <img
+                    src={previewImage}
+                    alt={`${firstProduct.name} application interface`}
+                    width="960"
+                    height="600"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full block aspect-[16/10] object-cover object-top group-hover:scale-[1.015] transition duration-500"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+    </Container>
+  </section>
+)}

@@ -2,6 +2,7 @@ import {
   applyWhatsAppFallback,
   DEFAULT_CONTACT_EMAIL,
   DEFAULT_SITE_DATA,
+  sortProductsForDisplay,
   type FullSiteData,
 } from "../utils/data";
 
@@ -87,7 +88,7 @@ export async function fetchFullSiteDataRest(): Promise<FullSiteData> {
       projects: projects && projects.length > 0 ? projects : DEFAULT_SITE_DATA.projects,
       highlights: highlights && highlights.length > 0 ? highlights : DEFAULT_SITE_DATA.highlights,
       testimonials: testimonials && testimonials.length > 0 ? testimonials : DEFAULT_SITE_DATA.testimonials,
-      products: products && products.length > 0 ? products : DEFAULT_SITE_DATA.products,
+      products: products && products.length > 0 ? sortProductsForDisplay(products) : DEFAULT_SITE_DATA.products,
       pricingPlans: pricingPlans && pricingPlans.length > 0 ? pricingPlans : DEFAULT_SITE_DATA.pricingPlans,
       faqs: faqs && faqs.length > 0 ? faqs : DEFAULT_SITE_DATA.faqs,
       articles: articles && articles.length > 0 ? articles : DEFAULT_SITE_DATA.articles,

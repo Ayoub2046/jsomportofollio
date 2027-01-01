@@ -291,6 +291,18 @@ function updateSidebarStatusBadges() {
   } else {
     maintDotEl.classList.add("hidden");
   }
+  const headerPill = document.getElementById("admin-header-status-pill");
+  if (headerPill) {
+    if (state.settings.maintenance_mode) {
+      headerPill.className =
+        "hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border border-amber-500/35 bg-amber-500/15 text-amber-600 dark:text-amber-400 cursor-pointer hover:opacity-85 transition";
+      headerPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Domain Paused</span>`;
+    } else {
+      headerPill.className =
+        "hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 cursor-pointer hover:opacity-85 transition";
+      headerPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Site Live</span>`;
+    }
+  }
 }
 
 function esc(val: unknown): string {
@@ -397,7 +409,7 @@ async function uploadImageToStorage(file: File, folder: string): Promise<string 
     return null;
   }
   const { data } = supabase.storage.from("site-assets").getPublicUrl(path);
-  showToast("Optimized WebP image uploaded to Supabase Storage");
+  showToast("Optimized WebP image uploaded successfully");
   return data.publicUrl;
 }
 
@@ -727,10 +739,33 @@ function bindImageUploaders() {
 
 function renderOverview() {
   const newLeadsCount = state.leads.filter((l) => l.status === "new").length;
+  const contactedLeadsCount = state.leads.filter((l) => l.status === "contacted").length;
+  const leadResponsePct =
+    state.leads.length > 0 ? Math.round((contactedLeadsCount / state.leads.length) * 100) : 100;
+
   const filteredLeads =
     leadFilter === "all"
       ? state.leads
       : state.leads.filter((l) => l.status === leadFilter);
+
+  const uniqueHubKeys = new Set<string>();
+  state.products.forEach((p) => uniqueHubKeys.add(p.name.trim().toLowerCase()));
+  state.projects.forEach((p) => uniqueHubKeys.add(p.title.trim().toLowerCase()));
+  const totalConnectedHubNodes = uniqueHubKeys.size;
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+  const inventoryBars: Array<{ tab: TabId; label: string; count: number; accent: boolean }> = [
+    { tab: "products", label: "Products & Systems", count: state.products.length, accent: true },
+    { tab: "projects", label: "Portfolio Projects", count: state.projects.length, accent: true },
+    { tab: "services", label: "Tech Solutions", count: state.services.length, accent: false },
+    { tab: "articles", label: "Blog Articles", count: state.articles.length, accent: false },
+    { tab: "brands", label: "Trusted Clients", count: state.brands.length, accent: false },
+    { tab: "testimonials", label: "Testimonials", count: state.testimonials.length, accent: false },
+    { tab: "faqs", label: "Help FAQs", count: state.faqs.length, accent: false },
+  ];
+  const maxBarVal = Math.max(1, ...inventoryBars.map((b) => b.count));
 
   const statusBadge = (st: string) => {
     if (st === "new") return "bg-primary/15 text-primary border-primary/25";
@@ -739,52 +774,211 @@ function renderOverview() {
   };
 
   panel.innerHTML = `
-    ${sectionBanner(TAB_META.overview)}
+    <!-- Executive Command Banner -->
+    <div
+      class="rounded-2xl bg-[#130c2d] text-white border border-white/10 p-6 sm:p-7 shadow-lg relative overflow-hidden"
+      style="background-image: radial-gradient(rgba(238,240,244,0.08) 1px, transparent 1px); background-size: 20px 20px;"
+    >
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+              state.settings.maintenance_mode
+                ? "bg-amber-500/20 text-amber-300 border border-amber-400/35"
+                : "bg-emerald-500/20 text-emerald-300 border border-emerald-400/35"
+            }">
+              <span class="w-1.5 h-1.5 rounded-full ${state.settings.maintenance_mode ? "bg-amber-400" : "bg-emerald-400"}"></span>
+              ${state.settings.maintenance_mode ? "Maintenance Mode Active" : "jsomtech.com Live"}
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-[#eef0f4] border border-white/10">
+              ${totalConnectedHubNodes} Hub Systems Connected
+            </span>
+          </div>
+          <h2 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-white">
+            ${greeting}, ${esc(state.settings.brand_name || "Jsomtech")} Admin
+          </h2>
+          <p class="text-xs sm:text-sm text-[#eef0f4]/70 max-w-2xl">
+            Monitor live systems, update 3D showcases, control domain status, and reply to incoming client leads from one command console.
+          </p>
+        </div>
 
-    <!-- KPI Metric Cards -->
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button data-jump-tab="products" type="button" class="px-4 py-2.5 rounded-xl bg-[#6027ff] hover:bg-[#6027ff]/90 text-white text-xs font-semibold transition cursor-pointer shadow-md shadow-[#6027ff]/30">
+            + Add System
+          </button>
+          <button data-jump-tab="projects" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold transition cursor-pointer">
+            + Add Project
+          </button>
+          <button data-jump-tab="articles" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold transition cursor-pointer">
+            + New Article
+          </button>
+          <button data-jump-tab="security" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold transition cursor-pointer">
+            Security &amp; Pause
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive KPI Metric Cards -->
     <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">
-      <button data-jump-tab="services" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/50 transition cursor-pointer group">
+      <button data-jump-tab="products" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/60 hover:-translate-y-0.5 transition-all cursor-pointer group">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Active Services</span>
-          <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg>
-          </span>
-        </div>
-        <div class="mt-3 text-3xl font-bold text-heading-1">${state.services.length}</div>
-        <div class="mt-1 text-xs text-heading-3">Manage offerings &rarr;</div>
-      </button>
-
-      <button data-jump-tab="projects" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/50 transition cursor-pointer group">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Projects</span>
-          <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" /></svg>
-          </span>
-        </div>
-        <div class="mt-3 text-3xl font-bold text-heading-1">${state.projects.length}</div>
-        <div class="mt-1 text-xs text-heading-3">Manage portfolio &rarr;</div>
-      </button>
-
-      <button data-jump-tab="products" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/50 transition cursor-pointer group">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Products & Systems</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Products &amp; Systems</span>
           <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25" /></svg>
           </span>
         </div>
-        <div class="mt-3 text-3xl font-bold text-heading-1">${state.products.length}</div>
-        <div class="mt-1 text-xs text-heading-3">Manage software suite &rarr;</div>
+        <div class="mt-3 flex items-baseline justify-between">
+          <span class="text-3xl font-extrabold text-heading-1">${state.products.length}</span>
+          <span class="text-[11px] font-semibold text-primary">3D Ready</span>
+        </div>
+        <div class="mt-3 h-1.5 w-full rounded-full bg-body overflow-hidden">
+          <div class="h-full rounded-full bg-primary" style="width: ${Math.min(100, Math.max(20, state.products.length * 14))}%"></div>
+        </div>
+        <div class="mt-2 text-xs text-heading-3 group-hover:text-primary transition">Manage software suite &rarr;</div>
       </button>
 
-      <div class="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 to-box-bg p-5 shadow-sm">
+      <button data-jump-tab="projects" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/60 hover:-translate-y-0.5 transition-all cursor-pointer group">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-primary">New Leads</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Portfolio Projects</span>
+          <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" /></svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+          <span class="text-3xl font-extrabold text-heading-1">${state.projects.length}</span>
+          <span class="text-[11px] font-semibold text-heading-3">Hub Synced</span>
+        </div>
+        <div class="mt-3 h-1.5 w-full rounded-full bg-body overflow-hidden">
+          <div class="h-full rounded-full bg-[#130c2d] dark:bg-[#eef0f4]" style="width: ${Math.min(100, Math.max(20, state.projects.length * 20))}%"></div>
+        </div>
+        <div class="mt-2 text-xs text-heading-3 group-hover:text-primary transition">Manage portfolio &rarr;</div>
+      </button>
+
+      <button data-jump-tab="services" class="text-left rounded-2xl border border-box-border bg-box-bg p-5 shadow-sm hover:border-primary/60 hover:-translate-y-0.5 transition-all cursor-pointer group">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-heading-3">Tech Solutions</span>
+          <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+          <span class="text-3xl font-extrabold text-heading-1">${state.services.length}</span>
+          <span class="text-[11px] font-semibold text-heading-3">${state.articles.length} articles</span>
+        </div>
+        <div class="mt-3 h-1.5 w-full rounded-full bg-body overflow-hidden">
+          <div class="h-full rounded-full bg-primary/75" style="width: ${Math.min(100, Math.max(20, state.services.length * 14))}%"></div>
+        </div>
+        <div class="mt-2 text-xs text-heading-3 group-hover:text-primary transition">Manage offerings &rarr;</div>
+      </button>
+
+      <div class="rounded-2xl border border-primary/35 bg-box-bg p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-primary">Client Leads</span>
           <span class="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" /></svg>
           </span>
         </div>
-        <div class="mt-3 text-3xl font-bold text-heading-1">${newLeadsCount}</div>
-        <div class="mt-1 text-xs text-heading-3">${state.leads.length} total inquiries</div>
+        <div class="mt-3 flex items-baseline justify-between">
+          <span class="text-3xl font-extrabold text-heading-1">${newLeadsCount}</span>
+          <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">${leadResponsePct}% replied</span>
+        </div>
+        <div class="mt-3 h-1.5 w-full rounded-full bg-body overflow-hidden">
+          <div class="h-full rounded-full bg-emerald-500" style="width: ${leadResponsePct}%"></div>
+        </div>
+        <div class="mt-2 text-xs text-heading-3">${state.leads.length} total inquiries (${newLeadsCount} unread)</div>
+      </div>
+    </div>
+
+    <!-- Interactive Workspace Analytics & Live Controls Row -->
+    <div class="grid lg:grid-cols-12 gap-6">
+      <!-- Left: Interactive Content Distribution Bars -->
+      <div class="lg:col-span-7 ${cardCls}">
+        <div class="${cardHeaderCls}">
+          <div>
+            <h3 class="text-base font-bold text-heading-1">Interactive Content Overview</h3>
+            <p class="text-xs text-heading-3 mt-0.5">Click any bar to jump directly into that module.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-body border border-box-border text-heading-2">
+            ${inventoryBars.reduce((acc, b) => acc + b.count, 0)} Published Records
+          </span>
+        </div>
+        <div class="space-y-3">
+          ${inventoryBars
+            .map((b) => {
+              const pct = Math.max(8, Math.round((b.count / maxBarVal) * 100));
+              return `
+                <button
+                  type="button"
+                  data-jump-tab="${b.tab}"
+                  class="w-full text-left group space-y-1.5 p-2 -mx-2 rounded-xl hover:bg-body transition cursor-pointer"
+                >
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold text-heading-1 group-hover:text-primary transition">${b.label}</span>
+                    <span class="font-mono font-bold text-heading-2">${b.count}</span>
+                  </div>
+                  <div class="h-2 w-full rounded-full bg-body border border-box-border/60 overflow-hidden">
+                    <div
+                      class="h-full rounded-full transition-all duration-300 ${b.accent ? "bg-primary" : "bg-[#130c2d] dark:bg-[#eef0f4]/80"} group-hover:bg-primary"
+                      style="width: ${pct}%"
+                    ></div>
+                  </div>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+
+      <!-- Right: Live Site Controls & Security Snapshot -->
+      <div class="lg:col-span-5 ${cardCls}">
+        <div class="${cardHeaderCls}">
+          <div>
+            <h3 class="text-base font-bold text-heading-1">Live Site Controls</h3>
+            <p class="text-xs text-heading-3 mt-0.5">Instant switches for domain &amp; admin protection.</p>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div class="rounded-xl border border-box-border bg-body p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-heading-1">Domain Maintenance Pause</div>
+              <div class="text-[11px] text-heading-3 truncate">
+                ${state.settings.maintenance_mode ? "Visitors see Maintenance screen" : "Public website is open & live"}
+              </div>
+            </div>
+            <button
+              id="overview-toggle-maint"
+              type="button"
+              class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                state.settings.maintenance_mode
+                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                  : "bg-amber-500 hover:bg-amber-600 text-black"
+              }"
+            >
+              ${state.settings.maintenance_mode ? "Resume Site" : "Pause Site"}
+            </button>
+          </div>
+
+          <div class="rounded-xl border border-box-border bg-body p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-heading-1">Stealth /admin 404 Shield</div>
+              <div class="text-[11px] text-heading-3">
+                ${state.settings.hide_admin_page !== false ? "Protected — visitors see 404 Not Found" : "Visible — login page shown directly"}
+              </div>
+            </div>
+            <button data-jump-tab="security" type="button" class="${btnSecondary} shrink-0">Configure</button>
+          </div>
+
+          <div class="rounded-xl border border-box-border bg-body p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-heading-1">Recycle Bin Recovery</div>
+              <div class="text-[11px] text-heading-3">
+                ${state.recycleBin.length} deleted ${state.recycleBin.length === 1 ? "item" : "items"} ready to restore
+              </div>
+            </div>
+            <button data-jump-tab="recycle_bin" type="button" class="${btnSecondary} shrink-0">Open Bin</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -900,6 +1094,12 @@ function renderOverview() {
           <p class="text-xs text-heading-3 mt-0.5">Submitted from the Hero email form and Contact modal.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="overview-lead-search"
+            type="search"
+            placeholder="Filter leads..."
+            class="px-3 py-1.5 rounded-lg text-xs border border-box-border bg-body text-heading-1 outline-none focus:border-primary w-40 sm:w-48"
+          />
           ${(["all", "new", "contacted", "archived"] as const)
             .map(
               (f) => `
@@ -972,6 +1172,37 @@ function renderOverview() {
       activeTab = btn.dataset.jumpTab as TabId;
       renderActiveTab();
     });
+  });
+
+  // Live instant search inside Leads table
+  document.getElementById("overview-lead-search")?.addEventListener("input", (ev) => {
+    const q = (ev.target as HTMLInputElement).value.trim().toLowerCase();
+    panel.querySelectorAll<HTMLTableRowElement>("tbody tr").forEach((tr) => {
+      const txt = (tr.textContent || "").toLowerCase();
+      tr.style.display = !q || txt.includes(q) ? "" : "none";
+    });
+  });
+
+  // 1-Click Maintenance Mode Toggle directly from Overview
+  document.getElementById("overview-toggle-maint")?.addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    const nextMaint = !Boolean(state.settings.maintenance_mode);
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+    const { error } = await upsertSiteSettingsSafe({
+      ...state.settings,
+      id: 1,
+      maintenance_mode: nextMaint,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) {
+      showToast(error.message, true);
+      btn.disabled = false;
+      return;
+    }
+    state.settings.maintenance_mode = nextMaint;
+    showToast(nextMaint ? "Domain paused — visitors now see Maintenance screen." : "Website is live again!");
+    await loadAllAdminData();
   });
 
   const saveContactChannels = async (
@@ -2578,7 +2809,7 @@ function renderTestimonials() {
       </div>
       ${
         state.testimonials.length === 0
-          ? `<p class="text-sm text-heading-3 py-6 text-center">No testimonials in Supabase yet. Add your first client review above!</p>`
+          ? `<p class="text-sm text-heading-3 py-6 text-center">No testimonials yet. Add your first client review above!</p>`
           : `<div class="grid lg:grid-cols-2 gap-5">
               ${state.testimonials
                 .map(
@@ -2754,7 +2985,11 @@ function renderShowcaseDesignerFields(cfg?: ShowcaseConfig | null, defaultTpl: S
   const tpl = c.template || defaultTpl;
   const vMode = c.visualMode || "auto";
   const sc3d = c.scene3d || "auto";
-  const spotMode = c.spotlightDisplayMode || "interactive";
+  const rawSpotMode = c.spotlightDisplayMode;
+  const spotMode =
+    rawSpotMode === "mockup" || rawSpotMode === "toggle" || rawSpotMode === "screenshot"
+      ? rawSpotMode
+      : "screenshot";
   const showLive = Boolean(c.showLiveLink);
   const kpisText = Array.isArray(c.spotlightKpis)
     ? c.spotlightKpis
@@ -2854,21 +3089,29 @@ function renderShowcaseDesignerFields(cfg?: ShowcaseConfig | null, defaultTpl: S
                 .join("")}
             </div>
             <div>
-              <label class="${labelCls}">Executive Spotlight Dashboard Image (Section 4 Dark Band)</label>
-              <div class="flex gap-1.5">
-                <input name="sc_spotlight_img" value="${esc(c.spotlightImage || "")}" placeholder="Leave empty for Live Interactive SaaS Dashboard" class="${inputCls}" />
+              <label class="${labelCls}">Real Application Dashboard Image (Section 4 — 3D Browser Showcase)</label>
+              <div class="flex gap-1.5 items-center">
+                ${
+                  c.spotlightImage
+                    ? `<img src="${esc(c.spotlightImage)}" alt="Spotlight preview" class="w-12 h-9 rounded-lg object-cover border border-box-border shrink-0" />`
+                    : ""
+                }
+                <input name="sc_spotlight_img" value="${esc(c.spotlightImage || "")}" placeholder="Auto-uses your uploaded Product/Project image (or upload a separate dashboard screenshot)" class="${inputCls}" />
                 <label class="${btnSecondary} shrink-0">
                   Upload <input type="file" accept="image/*" data-upload-target="sc_spotlight_img" data-upload-folder="dashboards" class="hidden" />
                 </label>
               </div>
+              <p class="text-[11px] text-heading-3 mt-1">
+                Leave empty to automatically display the main image uploaded on this product/project, or upload a dedicated full dashboard screenshot.
+              </p>
             </div>
             <div class="grid sm:grid-cols-2 gap-2.5 pt-1">
               <div>
                 <label class="${labelCls}">Spotlight Dashboard Display Mode</label>
                 <select name="sc_spotlight_mode" class="${inputCls}">
-                  <option value="interactive" ${spotMode === "interactive" ? "selected" : ""}>Interactive Dashboard Only (Toggle Hidden — Default)</option>
-                  <option value="screenshot" ${spotMode === "screenshot" ? "selected" : ""}>Uploaded Real Portal Image Only (Toggle Hidden)</option>
-                  <option value="toggle" ${spotMode === "toggle" ? "selected" : ""}>Show Interactive App &harr; Real Portal Toggle</option>
+                  <option value="screenshot" ${spotMode === "screenshot" ? "selected" : ""}>Real Uploaded Application Dashboard (Default)</option>
+                  <option value="mockup" ${spotMode === "mockup" ? "selected" : ""}>Generated Interactive Mockup Only</option>
+                  <option value="toggle" ${spotMode === "toggle" ? "selected" : ""}>Show Real Dashboard &harr; Interactive Mockup Toggle</option>
                 </select>
               </div>
               <div>
@@ -2989,7 +3232,7 @@ function extractShowcaseConfig(fd: FormData): ShowcaseConfig {
   setStr("spotlightImage", "sc_spotlight_img");
   setStr("spotlightUrl", "sc_spotlight_url");
   const spotMode = String(fd.get("sc_spotlight_mode") || "").trim();
-  if (spotMode === "interactive" || spotMode === "screenshot" || spotMode === "toggle") {
+  if (spotMode === "screenshot" || spotMode === "mockup" || spotMode === "toggle") {
     cfg.spotlightDisplayMode = spotMode;
   }
   cfg.showLiveLink = fd.get("sc_show_live_link") === "on";
@@ -3800,7 +4043,7 @@ function renderArticles() {
       </div>
       ${
         state.articles.length === 0
-          ? `<p class="text-sm text-heading-3 py-6 text-center">No articles in Supabase yet. Run schema.sql or publish one above!</p>`
+          ? `<p class="text-sm text-heading-3 py-6 text-center">No articles yet. Publish your first article above!</p>`
           : `<div class="space-y-4">
               ${state.articles
                 .map(
@@ -5047,14 +5290,42 @@ async function bootstrapAdmin() {
     }
   }
 
+  // Login Password Show/Hide & Caps Lock Utilities
+  const loginPassInput = document.getElementById("admin-login-password") as HTMLInputElement | null;
+  const togglePassBtn = document.getElementById("toggle-login-password");
+  const eyeOpen = document.getElementById("login-eye-open");
+  const eyeClosed = document.getElementById("login-eye-closed");
+  const capsWarn = document.getElementById("login-capslock-warn");
+
+  togglePassBtn?.addEventListener("click", () => {
+    if (!loginPassInput) return;
+    const isPwd = loginPassInput.type === "password";
+    loginPassInput.type = isPwd ? "text" : "password";
+    eyeOpen?.classList.toggle("hidden", isPwd);
+    eyeClosed?.classList.toggle("hidden", !isPwd);
+  });
+
+  loginPassInput?.addEventListener("keyup", (ev) => {
+    if (!capsWarn) return;
+    const on = typeof ev.getModifierState === "function" && ev.getModifierState("CapsLock");
+    capsWarn.classList.toggle("hidden", !on);
+  });
+
   document.getElementById("admin-login-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const errEl = document.getElementById("admin-login-error")!;
+    const submitBtn = document.getElementById("admin-login-submit") as HTMLButtonElement | null;
+    const submitLbl = document.getElementById("admin-login-submit-label");
     errEl.classList.add("hidden");
+    if (submitBtn) submitBtn.disabled = true;
+    if (submitLbl) submitLbl.textContent = "Signing in...";
+
     const fd = new FormData(e.target as HTMLFormElement);
     const email = String(fd.get("email") || "");
     const password = String(fd.get("password") || "");
     const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (submitBtn) submitBtn.disabled = false;
+    if (submitLbl) submitLbl.textContent = "Sign In to Dashboard";
     if (error) {
       errEl.textContent = error.message;
       errEl.classList.remove("hidden");
@@ -5065,6 +5336,92 @@ async function bootstrapAdmin() {
     } catch {}
     showAuthenticatedShell(authData.user?.email);
     await loadAllAdminData();
+  });
+
+  // Top Header Quick-Jump Command Search (Ctrl+K)
+  const quickSearchInput = document.getElementById("admin-quick-search") as HTMLInputElement | null;
+  const quickResultsBox = document.getElementById("admin-quick-results");
+  const renderQuickResults = (qRaw: string) => {
+    if (!quickResultsBox) return;
+    const q = qRaw.trim().toLowerCase();
+    if (!q) {
+      quickResultsBox.classList.add("hidden");
+      return;
+    }
+    const hits: Array<{ label: string; meta: string; tab: TabId }> = [];
+    (Object.keys(TAB_META) as TabId[]).forEach((tab) => {
+      const m = TAB_META[tab];
+      if (m.title.toLowerCase().includes(q) || m.subtitle.toLowerCase().includes(q)) {
+        hits.push({ label: m.title, meta: "Section", tab });
+      }
+    });
+    state.products.forEach((p) => {
+      if (p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)) {
+        hits.push({ label: p.name, meta: "Product", tab: "products" });
+      }
+    });
+    state.projects.forEach((p) => {
+      if (p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)) {
+        hits.push({ label: p.title, meta: "Project", tab: "projects" });
+      }
+    });
+    state.articles.forEach((a) => {
+      if (a.title.toLowerCase().includes(q)) {
+        hits.push({ label: a.title, meta: "Article", tab: "articles" });
+      }
+    });
+
+    if (hits.length === 0) {
+      quickResultsBox.innerHTML = `<div class="px-3.5 py-3 text-xs text-heading-3">No matching section or item.</div>`;
+    } else {
+      quickResultsBox.innerHTML = hits
+        .slice(0, 8)
+        .map(
+          (h) => `
+          <button type="button" data-quick-jump="${h.tab}" class="w-full px-3.5 py-2.5 text-left hover:bg-body flex items-center justify-between gap-2 transition cursor-pointer">
+            <span class="text-xs font-semibold text-heading-1 truncate">${esc(h.label)}</span>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-primary/10 text-primary shrink-0">${esc(h.meta)}</span>
+          </button>`
+        )
+        .join("");
+      quickResultsBox.querySelectorAll<HTMLButtonElement>("[data-quick-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeTab = (btn.dataset.quickJump as TabId) || "overview";
+          renderActiveTab();
+          quickResultsBox.classList.add("hidden");
+          if (quickSearchInput) quickSearchInput.value = "";
+        });
+      });
+    }
+    quickResultsBox.classList.remove("hidden");
+  };
+
+  quickSearchInput?.addEventListener("input", () => renderQuickResults(quickSearchInput.value));
+  quickSearchInput?.addEventListener("focus", () => {
+    if (quickSearchInput.value.trim()) renderQuickResults(quickSearchInput.value);
+  });
+  document.addEventListener("click", (ev) => {
+    if (
+      quickResultsBox &&
+      quickSearchInput &&
+      !quickResultsBox.contains(ev.target as Node) &&
+      ev.target !== quickSearchInput
+    ) {
+      quickResultsBox.classList.add("hidden");
+    }
+  });
+  document.addEventListener("keydown", (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k" && !dashboardView.classList.contains("hidden")) {
+      ev.preventDefault();
+      quickSearchInput?.focus();
+    } else if (ev.key === "Escape") {
+      quickResultsBox?.classList.add("hidden");
+    }
+  });
+
+  document.getElementById("admin-header-status-pill")?.addEventListener("click", () => {
+    activeTab = "security";
+    renderActiveTab();
   });
 
   logoutBtn.addEventListener("click", async () => {
@@ -5081,7 +5438,7 @@ async function bootstrapAdmin() {
 
   document.getElementById("admin-refresh-btn")?.addEventListener("click", async () => {
     await loadAllAdminData();
-    showToast("Data synced from Supabase");
+    showToast("Workspace data synced");
   });
 
   document.getElementById("admin-open-sidebar")?.addEventListener("click", () => toggleMobileSidebar(true));

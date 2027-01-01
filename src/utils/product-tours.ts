@@ -84,7 +84,7 @@ export interface ProductTourContent {
   heroSubtitle: string;
   dashboardImage: string;
   spotlightImage?: string;
-  spotlightDisplayMode?: "interactive" | "screenshot" | "toggle";
+  spotlightDisplayMode?: "screenshot" | "mockup" | "interactive" | "toggle";
   showLiveLink?: boolean;
   spotlightUrl?: string;
   spotlightKpis?: Array<{ label: string; value: string; delta?: string }>;
@@ -1670,7 +1670,7 @@ function mergeCustomShowcase(
     heroSubtitle: cfg.heroSubtitle?.trim() || base.heroSubtitle,
     dashboardImage: cfg.dashboardImage?.trim() || base.dashboardImage,
     spotlightImage: cfg.spotlightImage?.trim() || base.spotlightImage,
-    spotlightDisplayMode: cfg.spotlightDisplayMode || base.spotlightDisplayMode || "interactive",
+    spotlightDisplayMode: cfg.spotlightDisplayMode || base.spotlightDisplayMode || "screenshot",
     showLiveLink:
       typeof cfg.showLiveLink === "boolean" ? cfg.showLiveLink : Boolean(base.showLiveLink),
     spotlightUrl: cfg.spotlightUrl?.trim() || base.spotlightUrl,

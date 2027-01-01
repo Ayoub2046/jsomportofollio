@@ -352,19 +352,18 @@ export function renderCalculatorVehicleHtml(theme: ResolvedScene3DTheme = "enter
 }
 
 /**
- * Section 6: Interactive 3-Stop Forward-Moving Highway Workflow Banner
- * Vehicle starts at Registration Bay -> drives forward & parks next to Dashboard -> drives forward & arrives at Verified Report Hub!
+ * Section 6: Studio-Grade 3D Architectural Workflow Highway Diorama
+ * True multi-face 3D buildings, perspective plaza & asphalt corridor, cloud telemetry arcs,
+ * sleek domain-specific shaded vehicles, and interactive 3-stop route controls.
+ * Strict J Som Tech 4-color brand discipline (#6027ff, #130c2d, #000000, #eef0f4, #ffffff + cool slates).
  */
 export function renderWorkflowSkylineBannerHtml(
   steps?: Array<{ title: string; description?: string }>,
   theme: ResolvedScene3DTheme = "enterprise_hq"
 ): string {
-  const s1 = (steps?.[0]?.title || "Registration").trim();
-  const s2 = (steps?.[1]?.title || "Live Dashboard").trim();
-  const s3 = (steps?.[2]?.title || "Verified Report").trim();
-  const short1 = s1.length > 18 ? `${s1.slice(0, 17).trim()}…` : s1;
-  const short2 = s2.length > 18 ? `${s2.slice(0, 17).trim()}…` : s2;
-  const short3 = s3.length > 18 ? `${s3.slice(0, 17).trim()}…` : s3;
+  const s1 = (steps?.[0]?.title || "Registration & Intake").trim();
+  const s2 = (steps?.[1]?.title || "Live Cloud Dashboard").trim();
+  const s3 = (steps?.[2]?.title || "Verified Audit Report").trim();
 
   const isCampus =
     theme === "school_erp" ||
@@ -374,205 +373,723 @@ export function renderWorkflowSkylineBannerHtml(
   const isHospital = theme === "hospital_clinic";
   const isBlood = theme === "blood_donation";
   const isFlight = theme === "flight_travel_agency";
+  const isRetail = theme === "retail_pos_erp";
+  const isProperty = theme === "property_estate";
 
-  const st1Badge = isBlood
-    ? "01 Start • Donor Center"
+  const cargoLabel = isCampus
+    ? "Students"
     : isHospital
-      ? "01 Start • ER Triage"
-      : isFlight
-        ? "01 Start • Travel Desk"
-        : "01 Start • Register";
-  const st2Badge = isBlood
-    ? "02 Park • Blood Bank Lab"
-    : isHospital
-      ? "02 Park • Clinical EMR"
-      : isFlight
-        ? "02 Park • Flight & Visa"
-        : "02 Park • Dashboard";
-  const st3Badge = isBlood
-    ? "03 End • Hospital Bay"
-    : isHospital
-      ? "03 End • Pharmacy & Care"
-      : isFlight
-        ? "03 End • Boarding Gate"
-        : "03 End • Verified Report";
+      ? "Patient Care"
+      : isBlood
+        ? "Blood Units (-4°C)"
+        : isFlight
+          ? "Travelers & Luggage"
+          : isRetail
+            ? "Inventory & POS"
+            : isProperty
+              ? "Tenants & Keys"
+              : "Workstation & Code";
 
-  const hwVehicleSvg = isBlood
+  const pickupNote = isCampus
+    ? `01 Pick Up: Students board the shuttle at ${s1}.`
+    : isHospital
+      ? `01 Pick Up: Patient boards emergency ambulance at ${s1}.`
+      : isBlood
+        ? `01 Pick Up: Cold-chain blood units load from ${s1}.`
+        : isFlight
+          ? `01 Pick Up: Travelers & luggage check in at ${s1}.`
+          : isRetail
+            ? `01 Pick Up: Stock & POS orders load at ${s1}.`
+            : isProperty
+              ? `01 Pick Up: Tenant & lease keys onboard at ${s1}.`
+              : `01 Pick Up: Computer workstation & project files load at ${s1}.`;
+
+  const parkNote = isCampus
+    ? `02 Sync: Shuttle carrying Students checks into Dashboard (${s2}).`
+    : isHospital
+      ? `02 Sync: Ambulance carrying Patient syncs live vitals with EMR (${s2}).`
+      : isBlood
+        ? `02 Sync: Blood van verifies ABO match & -4°C temp at Lab (${s2}).`
+        : isFlight
+          ? `02 Sync: Travelers & baggage clear Flight & Visa Desk (${s2}).`
+          : isRetail
+            ? `02 Sync: Stock shipment reconciles live invoices at Dashboard (${s2}).`
+            : isProperty
+              ? `02 Sync: Lease & rent records sync with Property Dashboard (${s2}).`
+              : `02 Sync: Workstation & cloud build deploy through Dashboard (${s2}).`;
+
+  const dropoffNote = isCampus
+    ? `03 Drop Off: Students arrive safely at ${s3} ✓`
+    : isHospital
+      ? `03 Drop Off: Patient safely admitted for care at ${s3} ✓`
+      : isBlood
+        ? `03 Drop Off: Verified blood units delivered to ${s3} ✓`
+        : isFlight
+          ? `03 Drop Off: Travelers & luggage arrive at ${s3} ✓`
+          : isRetail
+            ? `03 Drop Off: Inventory & verified reports delivered at ${s3} ✓`
+            : isProperty
+              ? `03 Drop Off: Tenant receives verified keys & home access at ${s3} ✓`
+              : `03 Drop Off: Workstation & live platform delivered to ${s3} ✓`;
+
+  // Helper: Crisp architectural 3D standing person (students, paramedics, travelers, tenants, engineers)
+  const drawPerson = (
+    x: number,
+    y: number,
+    shirt: string,
+    skin: string,
+    opts?: { backpack?: boolean; suitcase?: boolean; tablet?: boolean }
+  ) => `
+    <g transform="translate(${x},${y})">
+      <ellipse cx="0" cy="24" rx="7" ry="2.2" fill="#000000" fill-opacity="0.45" />
+      <!-- Legs -->
+      <rect x="-3.8" y="13" width="3" height="10.5" rx="1.4" fill="#130c2d" />
+      <rect x="0.8" y="13" width="3" height="10.5" rx="1.4" fill="#232944" />
+      <!-- Backpack (for students) -->
+      ${opts?.backpack ? `<rect x="-8.5" y="3.5" width="4.5" height="9.5" rx="2" fill="#6027ff" />` : ""}
+      <!-- Torso -->
+      <rect x="-5" y="2" width="10" height="12.5" rx="3.5" fill="${shirt}" />
+      <!-- Head & Hair -->
+      <circle cx="0" cy="-3.2" r="4.4" fill="${skin}" />
+      <path d="M-4.3,-4.2 C-4,-8.2 4,-8.2 4.3,-4.2 C2.4,-5.4 -2.4,-5.4 -4.3,-4.2 Z" fill="#130c2d" />
+      <!-- Optional Laptop / Tablet -->
+      ${opts?.tablet ? `<rect x="4" y="6" width="6.5" height="4.8" rx="1" fill="#eef0f4" stroke="#6027ff" stroke-width="0.9" />` : ""}
+      <!-- Optional Rolling Suitcase -->
+      ${
+        opts?.suitcase
+          ? `<g transform="translate(9,8)">
+               <line x1="2" y1="-2" x2="2" y2="5" stroke="#eef0f4" stroke-width="1.2" />
+               <rect x="-1" y="4" width="8.5" height="11" rx="2" fill="#6027ff" />
+               <rect x="1" y="6" width="4.5" height="2" rx="1" fill="#ffffff" fill-opacity="0.7" />
+               <circle cx="1" cy="15.5" r="1.4" fill="#eef0f4" />
+               <circle cx="5.5" cy="15.5" r="1.4" fill="#eef0f4" />
+             </g>`
+          : ""
+      }
+    </g>`;
+
+  // Domain-Specific Stage 01 Pick-Up & Stage 03 Drop-Off Scene Visuals
+  const drawDomainActor = (x: number, y: number, showCheck = false) => {
+    const checkBadge = showCheck
+      ? `<g transform="translate(${x + 16},${y - 16})">
+           <circle cx="0" cy="0" r="8" fill="#6027ff" stroke="#ffffff" stroke-width="1.5" />
+           <path d="M-3,0 l2.2,2.2 l4.2,-4.6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+         </g>`
+      : "";
+
+    if (isCampus) {
+      return `
+        <g>
+          ${drawPerson(x - 8, y, "#ffffff", "#efd8c5", { backpack: true, tablet: true })}
+          ${drawPerson(x + 10, y + 1, "#6027ff", "#e0c2aa", { backpack: true })}
+          ${checkBadge}
+        </g>`;
+    }
+    if (isHospital) {
+      return `
+        <g transform="translate(${x},${y})">
+          <!-- Wheeled Hospital Stretcher with Patient -->
+          <ellipse cx="4" cy="24" rx="19" ry="2.8" fill="#000000" fill-opacity="0.45" />
+          <line x1="-10" y1="15" x2="-10" y2="23" stroke="#cfd5e2" stroke-width="2" />
+          <line x1="16" y1="15" x2="16" y2="23" stroke="#cfd5e2" stroke-width="2" />
+          <circle cx="-10" cy="23" r="2.2" fill="#eef0f4" />
+          <circle cx="16" cy="23" r="2.2" fill="#eef0f4" />
+          <!-- Stretcher Bed & Patient -->
+          <rect x="-14" y="10" width="34" height="5" rx="2" fill="#ffffff" />
+          <rect x="-11" y="7" width="18" height="4.5" rx="2" fill="#6027ff" />
+          <circle cx="13" cy="7.5" r="3.6" fill="#efd8c5" />
+          <!-- IV Stand -->
+          <line x1="-12" y1="10" x2="-12" y2="-4" stroke="#eef0f4" stroke-width="1.3" />
+          <rect x="-15" y="-3" width="5" height="6" rx="1.5" fill="#6027ff" />
+          <!-- Paramedic Pushing Stretcher -->
+          ${drawPerson(-22, 0, "#ffffff", "#e0c2aa")}
+        </g>${checkBadge}`;
+    }
+    if (isBlood) {
+      return `
+        <g transform="translate(${x},${y})">
+          ${drawPerson(-10, 0, "#ffffff", "#efd8c5")}
+          <!-- Cold-Chain Blood Cooler Box (-4°C) -->
+          <ellipse cx="10" cy="24" rx="11" ry="2.6" fill="#000000" fill-opacity="0.45" />
+          <rect x="-1" y="6" width="22" height="17" rx="3.5" fill="#ffffff" />
+          <rect x="-1" y="6" width="22" height="4.5" rx="2" fill="#6027ff" />
+          <path d="M10,12.5 C13,16 13,20.5 10,20.5 C7,20.5 7,16 10,12.5 Z" fill="#6027ff" />
+          <rect x="6" y="2.5" width="8" height="3.5" rx="1.5" stroke="#eef0f4" stroke-width="1.4" fill="none" />
+        </g>${checkBadge}`;
+    }
+    if (isFlight) {
+      return `
+        <g>
+          ${drawPerson(x - 4, y, "#ffffff", "#efd8c5", { suitcase: true })}
+          ${checkBadge}
+        </g>`;
+    }
+    if (isRetail) {
+      return `
+        <g transform="translate(${x},${y})">
+          ${drawPerson(-11, 0, "#6027ff", "#e0c2aa")}
+          <!-- Stacked Inventory Cartons + POS Scanner -->
+          <ellipse cx="10" cy="24" rx="12" ry="2.5" fill="#000000" fill-opacity="0.45" />
+          <rect x="0" y="12" width="12" height="11" rx="1.8" fill="#ffffff" />
+          <rect x="12" y="12" width="11" height="11" rx="1.8" fill="#cfd5e2" />
+          <rect x="5" y="2" width="13" height="10" rx="1.8" fill="#6027ff" />
+          <rect x="8" y="5" width="7" height="2" rx="1" fill="#ffffff" />
+        </g>${checkBadge}`;
+    }
+    if (isProperty) {
+      return `
+        <g>
+          ${drawPerson(x - 6, y, "#ffffff", "#efd8c5", { tablet: true })}
+          <!-- Glowing Digital Key Badge -->
+          <g transform="translate(${x + 12},${y + 4})">
+            <circle cx="0" cy="0" r="6.5" fill="#6027ff" />
+            <circle cx="-1.5" cy="0" r="2" fill="none" stroke="#ffffff" stroke-width="1.3" />
+            <line x1="0.5" y1="0" x2="4" y2="0" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" />
+          </g>
+          ${checkBadge}
+        </g>`;
+    }
+    // Default Agency / Web / AI / Portfolio: Workstation Computer Monitor + Server Node
+    return `
+      <g transform="translate(${x},${y})">
+        ${drawPerson(-13, 0, "#ffffff", "#efd8c5")}
+        <!-- Rolling Tech Cart with Desktop Computer & Live Screen -->
+        <ellipse cx="11" cy="24" rx="14" ry="2.6" fill="#000000" fill-opacity="0.45" />
+        <rect x="-1" y="17" width="24" height="3.5" rx="1.5" fill="#cfd5e2" />
+        <circle cx="3" cy="22.5" r="2" fill="#eef0f4" />
+        <circle cx="19" cy="22.5" r="2" fill="#eef0f4" />
+        <!-- Computer Monitor -->
+        <rect x="1" y="0" width="20" height="13.5" rx="2.5" fill="#130c2d" stroke="#eef0f4" stroke-width="1.2" />
+        <rect x="3" y="2" width="16" height="9.5" rx="1.2" fill="#ffffff" />
+        <rect x="4.5" y="3.8" width="8" height="2" rx="1" fill="#6027ff" />
+        <rect x="4.5" y="7" width="12" height="1.5" rx="0.7" fill="#9aa3b8" />
+        <rect x="9" y="13.5" width="4" height="3.5" fill="#9aa3b8" />
+      </g>${checkBadge}`;
+  };
+
+  // Visible Onboard Cargo / Passengers riding INSIDE the vehicle!
+  const onboardRoofPill = `
+    <g data-wf-cargo class="wf-cargo-auto">
+      <rect x="108" y="162" width="114" height="17" rx="8.5" fill="#130c2d" stroke="#6027ff" stroke-width="1.1" />
+      <circle cx="119" cy="170.5" r="2.8" fill="#6027ff" />
+      <text x="168" y="173.5" text-anchor="middle" font-size="8.2" font-weight="700" fill="#ffffff" font-family="system-ui, sans-serif">${escHtml(cargoLabel)}</text>
+    </g>`;
+
+  const onboardInsideCampus = `
+    <g data-wf-cargo class="wf-cargo-auto">
+      <!-- Seated Students Clearly Visible Through Shuttle Windows -->
+      <circle cx="115" cy="208" r="4" fill="#efd8c5" /><rect x="109" y="212" width="12" height="7" rx="2.5" fill="#ffffff" />
+      <circle cx="146" cy="208" r="4" fill="#e0c2aa" /><rect x="140" y="212" width="12" height="7" rx="2.5" fill="#6027ff" />
+      <circle cx="177" cy="208" r="4" fill="#efd8c5" /><rect x="171" y="212" width="12" height="7" rx="2.5" fill="#eef0f4" />
+    </g>`;
+
+  const onboardInsideHospital = `
+    <g data-wf-cargo class="wf-cargo-auto">
+      <!-- Illuminated Patient Cabin Window + Live ECG Pulse -->
+      <rect x="102" y="196" width="74" height="26" rx="4" fill="#130c2d" />
+      <rect x="108" y="212" width="38" height="5" rx="2" fill="#ffffff" />
+      <rect x="110" y="209" width="22" height="4" rx="2" fill="#6027ff" />
+      <circle cx="139" cy="209" r="3.4" fill="#efd8c5" />
+      <polyline points="150,208 155,208 158,201 162,215 165,208 171,208" stroke="#6027ff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    </g>`;
+
+  const onboardInsideBlood = `
+    <g data-wf-cargo class="wf-cargo-auto">
+      <!-- Illuminated Cold-Chain Blood Bag Cryo Window -->
+      <rect x="102" y="196" width="74" height="25" rx="4" fill="#130c2d" />
+      <rect x="110" y="201" width="11" height="15" rx="2.5" fill="#6027ff" /><rect x="113" y="205" width="5" height="2" fill="#ffffff" />
+      <rect x="126" y="201" width="11" height="15" rx="2.5" fill="#6027ff" /><rect x="129" y="205" width="5" height="2" fill="#ffffff" />
+      <rect x="142" y="201" width="11" height="15" rx="2.5" fill="#6027ff" /><rect x="145" y="205" width="5" height="2" fill="#ffffff" />
+      <text x="164" y="211" text-anchor="middle" font-size="7.5" font-weight="700" fill="#eef0f4" font-family="monospace">-4°</text>
+    </g>`;
+
+  const onboardInsideFlight = `
+    <g data-wf-cargo class="wf-cargo-auto">
+      <!-- Warm Lit Passenger Cabin Windows -->
+      <rect x="122" y="218" width="9" height="5" rx="2.5" fill="#fef3c7" />
+      <rect x="136" y="218" width="9" height="5" rx="2.5" fill="#fef3c7" />
+      <rect x="150" y="218" width="9" height="5" rx="2.5" fill="#fef3c7" />
+      <rect x="164" y="218" width="9" height="5" rx="2.5" fill="#fef3c7" />
+      <rect x="178" y="218" width="9" height="5" rx="2.5" fill="#fef3c7" />
+    </g>`;
+
+  const onboardInsideAgencyOrRetail = isRetail
     ? `
-      <rect x="126" y="114" width="24" height="10" rx="4" fill="#6027ff" stroke="#000000" stroke-width="1.8" />
-      <rect x="82" y="124" width="96" height="66" rx="8" fill="#ffffff" stroke="#000000" stroke-width="2.2" />
-      <rect x="82" y="172" width="96" height="11" fill="#6027ff" />
-      <path d="M130,133 C140,145 140,162 130,162 C120,162 120,145 130,133 Z" fill="#6027ff" />
-      <rect x="128" y="146" width="4" height="10" rx="1" fill="#ffffff" />
-      <rect x="125" y="149" width="10" height="4" rx="1" fill="#ffffff" />
-      <path d="M178 138 h28 l18 20 v32 h-46 z" fill="#eef0f4" stroke="#000000" stroke-width="2.2" stroke-linejoin="round" />
-      <polygon points="184,146 202,146 214,160 184,160" fill="#130c2d" />
+      <g data-wf-cargo class="wf-cargo-auto">
+        <!-- Illuminated Cargo Bay Window with Stacked Inventory Crates -->
+        <rect x="102" y="196" width="74" height="26" rx="4" fill="#130c2d" />
+        <rect x="109" y="207" width="15" height="12" rx="2" fill="#ffffff" />
+        <rect x="127" y="207" width="15" height="12" rx="2" fill="#6027ff" />
+        <rect x="145" y="207" width="15" height="12" rx="2" fill="#eef0f4" />
+        <rect x="118" y="198" width="15" height="9" rx="1.8" fill="#cfd5e2" />
+        <rect x="136" y="198" width="15" height="9" rx="1.8" fill="#ffffff" />
+      </g>`
+    : isProperty
+      ? `
+        <g data-wf-cargo class="wf-cargo-auto">
+          <rect x="102" y="196" width="74" height="26" rx="4" fill="#130c2d" />
+          <circle cx="122" cy="206" r="4" fill="#efd8c5" /><rect x="116" y="211" width="12" height="8" rx="2.5" fill="#ffffff" />
+          <circle cx="154" cy="209" r="7.5" fill="#6027ff" />
+          <circle cx="152" cy="209" r="2.2" fill="none" stroke="#ffffff" stroke-width="1.3" />
+          <line x1="154.5" y1="209" x2="158.5" y2="209" stroke="#ffffff" stroke-width="1.3" />
+        </g>`
+      : `
+        <g data-wf-cargo class="wf-cargo-auto">
+          <!-- Illuminated Tech Showcase Window: Desktop Computer & Server Blade -->
+          <rect x="102" y="196" width="74" height="26" rx="4" fill="#130c2d" />
+          <!-- Mini Desktop Computer Screen Inside Van -->
+          <rect x="108" y="200" width="28" height="17" rx="2.5" fill="#ffffff" />
+          <rect x="111" y="203" width="12" height="2.5" rx="1" fill="#6027ff" />
+          <rect x="111" y="207.5" width="20" height="2" rx="1" fill="#9aa3b8" />
+          <rect x="111" y="211.5" width="16" height="2" rx="1" fill="#130c2d" />
+          <rect x="119" y="217" width="6" height="3" fill="#cfd5e2" />
+          <!-- Mini Cloud Server Rack Beside Computer -->
+          <rect x="144" y="200" width="24" height="19" rx="2.5" fill="#232944" stroke="#6027ff" stroke-width="1" />
+          <circle cx="149" cy="205" r="1.5" fill="#6027ff" /><rect x="153" y="204" width="11" height="2" rx="1" fill="#eef0f4" />
+          <circle cx="149" cy="210" r="1.5" fill="#ffffff" /><rect x="153" y="209" width="11" height="2" rx="1" fill="#cfd5e2" />
+          <circle cx="149" cy="215" r="1.5" fill="#6027ff" /><rect x="153" y="214" width="11" height="2" rx="1" fill="#eef0f4" />
+        </g>`;
+
+  const st1Tag = isBlood
+    ? "01 · DONOR INTAKE"
+    : isHospital
+      ? "01 · ER TRIAGE"
+      : isFlight
+        ? "01 · BOOKING DESK"
+        : isCampus
+          ? "01 · CAMPUS ACCESS"
+          : "01 · CAPTURE";
+  const st2Tag = isBlood
+    ? "02 · COLD-CHAIN LAB"
+    : isHospital
+      ? "02 · CLINICAL EMR"
+      : isFlight
+        ? "02 · DISPATCH & VISA"
+        : isCampus
+          ? "02 · LIVE PORTAL"
+          : "02 · LIVE DASHBOARD";
+  const st3Tag = isBlood
+    ? "03 · HOSPITAL BAY"
+    : isHospital
+      ? "03 · PHARMACY & CARE"
+      : isFlight
+        ? "03 · BOARDING GATE"
+        : isCampus
+          ? "03 · VERIFIED ARCHIVE"
+          : "03 · VERIFIED REPORT";
+
+  // Sleek multi-tone alloy wheel (zero cartoon black borders)
+  const sleekWheel = (cx: number, cy: number) => `
+    <g>
+      <ellipse cx="${cx}" cy="${cy + 10.5}" rx="12" ry="3.2" fill="#000000" fill-opacity="0.55" />
+      <g class="wf-wheel-spin">
+        <circle cx="${cx}" cy="${cy}" r="11.5" fill="#130c2d" />
+        <circle cx="${cx}" cy="${cy}" r="9" fill="#232942" />
+        <circle cx="${cx}" cy="${cy}" r="6.4" fill="#eef0f4" />
+        <line x1="${cx - 5.2}" y1="${cy}" x2="${cx + 5.2}" y2="${cy}" stroke="#130c2d" stroke-width="1.6" />
+        <line x1="${cx}" y1="${cy - 5.2}" x2="${cx}" y2="${cy + 5.2}" stroke="#130c2d" stroke-width="1.6" />
+        <circle cx="${cx}" cy="${cy}" r="2.5" fill="#6027ff" />
+      </g>
+    </g>`;
+
+  // Vehicle centered around x = 165, wheels resting cleanly on asphalt lane at y = 244
+  const sleekVehicleSvg = isBlood
+    ? `
+      <!-- Soft Under-Chassis Road Shadow -->
+      <ellipse cx="165" cy="254" rx="74" ry="8" fill="#000000" fill-opacity="0.55" />
+      <!-- Headlight Volumetric Beam -->
+      <polygon points="232,226 308,212 308,254 232,244" fill="url(#wf-headlight)" />
+      <!-- Rooftop Emergency Beacon -->
+      <rect x="136" y="182" width="22" height="7" rx="3.5" fill="#6027ff" />
+      <rect x="142" y="184" width="10" height="3" rx="1.5" fill="#ffffff" />
+      <!-- Refrigerated Main Box (3D Roof Top + Clean White Side + Lower Skirt) -->
+      <polygon points="94,191 104,185 186,185 182,191" fill="#eef0f4" />
+      <rect x="94" y="191" width="90" height="49" rx="6" fill="#ffffff" />
+      <rect x="94" y="226" width="90" height="9" fill="#6027ff" />
+      <rect x="94" y="235" width="90" height="6" rx="2" fill="#cfd5e2" />
+      <!-- Blood Drop Emblem + Onboard Cryo Window -->
+      ${onboardRoofPill}
+      ${onboardInsideBlood}
+      <!-- Aerodynamic Cab -->
+      <path d="M184 198 h26 c5 0 9 3 12 8 l10 15 v20 h-48 z" fill="#eef0f4" />
+      <path d="M190 203 h19 l10 14 h-29 z" fill="#130c2d" />
+      <polygon points="193,205 201,205 196,217 190,217" fill="#ffffff" fill-opacity="0.16" />
+      <rect x="226" y="226" width="6" height="6" rx="2" fill="#fef3c7" />
+      <rect x="94" y="224" width="4" height="8" rx="1.5" fill="#6027ff" />
+      ${sleekWheel(122, 242)}
+      ${sleekWheel(206, 242)}
     `
     : isHospital
       ? `
-        <rect x="126" y="114" width="24" height="10" rx="4" fill="#6027ff" stroke="#000000" stroke-width="1.8" />
-        <rect x="82" y="124" width="96" height="66" rx="8" fill="#ffffff" stroke="#000000" stroke-width="2.2" />
-        <rect x="82" y="176" width="96" height="8" fill="#6027ff" />
-        <rect x="124" y="134" width="12" height="32" rx="2" fill="#6027ff" />
-        <rect x="114" y="144" width="32" height="12" rx="2" fill="#6027ff" />
-        <path d="M178 138 h28 l18 20 v32 h-46 z" fill="#eef0f4" stroke="#000000" stroke-width="2.2" stroke-linejoin="round" />
-        <polygon points="184,146 202,146 214,160 184,160" fill="#130c2d" />
+        <ellipse cx="165" cy="254" rx="74" ry="8" fill="#000000" fill-opacity="0.55" />
+        <polygon points="232,226 308,212 308,254 232,244" fill="url(#wf-headlight)" />
+        <rect x="136" y="182" width="24" height="7" rx="3.5" fill="#6027ff" />
+        <rect x="142" y="184" width="12" height="3" rx="1.5" fill="#ffffff" />
+        <polygon points="94,191 104,185 186,185 182,191" fill="#eef0f4" />
+        <rect x="94" y="191" width="90" height="49" rx="6" fill="#ffffff" />
+        <rect x="94" y="229" width="90" height="6" fill="#6027ff" />
+        <rect x="94" y="235" width="90" height="6" rx="2" fill="#cfd5e2" />
+        <!-- Medical Cross + Onboard Patient Cabin -->
+        ${onboardRoofPill}
+        ${onboardInsideHospital}
+        <path d="M184 198 h26 c5 0 9 3 12 8 l10 15 v20 h-48 z" fill="#eef0f4" />
+        <path d="M190 203 h19 l10 14 h-29 z" fill="#130c2d" />
+        <polygon points="193,205 201,205 196,217 190,217" fill="#ffffff" fill-opacity="0.16" />
+        <rect x="226" y="226" width="6" height="6" rx="2" fill="#fef3c7" />
+        ${sleekWheel(122, 242)}
+        ${sleekWheel(206, 242)}
       `
       : isFlight
         ? `
-          <path d="M74 156 h118 c18 0 32 8 36 18 h-142 c-10 0-14-7-12-18 z" fill="#ffffff" stroke="#000000" stroke-width="2.2" stroke-linejoin="round" />
-          <polygon points="82,156 66,118 90,118 108,156" fill="#6027ff" stroke="#000000" stroke-width="2" stroke-linejoin="round" />
-          <rect x="114" y="161" width="10" height="6" rx="2" fill="#130c2d" />
-          <rect x="130" y="161" width="10" height="6" rx="2" fill="#130c2d" />
-          <rect x="146" y="161" width="10" height="6" rx="2" fill="#130c2d" />
-          <rect x="162" y="161" width="10" height="6" rx="2" fill="#130c2d" />
-          <path d="M192 158 h18 l10 9 h-28 z" fill="#130c2d" />
-          <polygon points="130,170 176,170 154,186 116,186" fill="#eef0f4" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" />
-          <rect x="140" y="177" width="24" height="9" rx="4" fill="#6027ff" />
+          <ellipse cx="165" cy="254" rx="78" ry="7.5" fill="#000000" fill-opacity="0.55" />
+          <polygon points="234,228 312,216 312,254 234,244" fill="url(#wf-headlight)" />
+          <!-- Tail Fin -->
+          <polygon points="96,214 82,182 104,182 120,214" fill="#6027ff" />
+          <polygon points="96,214 104,182 110,182 104,214" fill="#ffffff" fill-opacity="0.18" />
+          <!-- Contoured Fuselage -->
+          <path d="M90 214 h114 c16 0 28 7 32 17 h-136 c-10 0-14-6-10-17 z" fill="#ffffff" />
+          <path d="M90 227 h144 c-2 3-5 4-10 4 h-124 c-6 0-9-1-10-4 z" fill="#cfd5e2" />
+          <!-- Cabin Windows + Illuminated Passengers Onboard -->
+          ${onboardRoofPill}
+          <rect x="122" y="218" width="9" height="5" rx="2.5" fill="#130c2d" />
+          <rect x="136" y="218" width="9" height="5" rx="2.5" fill="#130c2d" />
+          <rect x="150" y="218" width="9" height="5" rx="2.5" fill="#130c2d" />
+          <rect x="164" y="218" width="9" height="5" rx="2.5" fill="#130c2d" />
+          <rect x="178" y="218" width="9" height="5" rx="2.5" fill="#130c2d" />
+          ${onboardInsideFlight}
+          <!-- Cockpit Visor -->
+          <path d="M204 216 h16 l8 7 h-24 z" fill="#130c2d" />
+          <!-- Swept Wing & Engine -->
+          <polygon points="142,226 184,226 164,241 128,241" fill="#eef0f4" />
+          <rect x="150" y="233" width="22" height="8" rx="4" fill="#6027ff" />
+          ${sleekWheel(126, 243)}
+          ${sleekWheel(206, 243)}
         `
         : isCampus
           ? `
-            <rect x="82" y="128" width="142" height="62" rx="12" fill="#ffffff" stroke="#000000" stroke-width="2.2" />
-            <rect x="82" y="168" width="142" height="14" fill="#6027ff" />
-            <rect x="92" y="138" width="24" height="22" rx="4" fill="#eef0f4" stroke="#130c2d" stroke-width="1.6" />
-            <rect x="122" y="138" width="24" height="22" rx="4" fill="#eef0f4" stroke="#130c2d" stroke-width="1.6" />
-            <rect x="152" y="138" width="24" height="22" rx="4" fill="#eef0f4" stroke="#130c2d" stroke-width="1.6" />
-            <rect x="182" y="138" width="32" height="26" rx="5" fill="#130c2d" stroke="#000000" stroke-width="1.6" />
+            <!-- Soft Road Shadow -->
+            <ellipse cx="165" cy="254" rx="76" ry="8" fill="#000000" fill-opacity="0.55" />
+            <!-- Soft Volumetric Headlight Beam -->
+            <polygon points="234,226 310,212 310,254 234,244" fill="url(#wf-headlight)" />
+            <!-- Roofline 3D Bevel + AC Pod -->
+            <polygon points="96,193 108,187 224,187 230,193" fill="#eef0f4" />
+            <rect x="142" y="182" width="38" height="6" rx="3" fill="#cfd5e2" />
+            <!-- Main Aerodynamic Electric Shuttle Body -->
+            <path d="M92 200 c0-5 4-8 9-8 h122 c7 0 12 4 14 11 l3 22 c0 9-4 15-11 15 h-129 c-5 0-8-3-8-8 z" fill="#ffffff" />
+            <!-- Lower Trim & Signature Brand Stripe -->
+            <rect x="92" y="226" width="146" height="8" fill="#6027ff" />
+            <rect x="92" y="234" width="146" height="6" rx="2" fill="#d6dbe6" />
+            <!-- Panoramic Dark Glass Strip with Visible Students Seated Inside -->
+            ${onboardRoofPill}
+            <rect x="102" y="199" width="26" height="20" rx="4" fill="#130c2d" />
+            <rect x="133" y="199" width="26" height="20" rx="4" fill="#130c2d" />
+            <rect x="164" y="199" width="26" height="20" rx="4" fill="#130c2d" />
+            <path d="M196 199 h25 c4 0 7 3 8 7 l3 13 h-36 z" fill="#130c2d" />
+            ${onboardInsideCampus}
+            <!-- Diagonal Glass Reflections -->
+            <polygon points="106,199 114,199 109,219 103,219" fill="#ffffff" fill-opacity="0.16" />
+            <polygon points="137,199 145,199 140,219 134,219" fill="#ffffff" fill-opacity="0.16" />
+            <polygon points="168,199 176,199 171,219 165,219" fill="#ffffff" fill-opacity="0.16" />
+            <polygon points="201,199 210,199 205,219 198,219" fill="#ffffff" fill-opacity="0.18" />
+            <!-- Glowing LED Headlight & Tail Light -->
+            <rect x="231" y="225" width="7" height="6" rx="2" fill="#fef3c7" />
+            <rect x="92" y="223" width="4" height="8" rx="1.5" fill="#6027ff" />
+            ${sleekWheel(122, 242)}
+            ${sleekWheel(208, 242)}
           `
           : `
-            <rect x="82" y="118" width="94" height="72" rx="7" fill="#ffffff" stroke="#000000" stroke-width="2.2" />
-            <rect x="110" y="131" width="38" height="44" rx="4" fill="#eef0f4" stroke="#130c2d" stroke-width="1.6" />
-            <line x1="118" y1="144" x2="140" y2="144" stroke="#130c2d" stroke-width="2.6" />
-            <line x1="118" y1="154" x2="136" y2="154" stroke="#6027ff" stroke-width="2.2" />
-            <line x1="118" y1="164" x2="132" y2="164" stroke="#9aa1b3" stroke-width="2.2" />
-            <path d="M176 136 h30 l18 22 v32 h-48 z" fill="#6027ff" stroke="#000000" stroke-width="2.2" stroke-linejoin="round" />
-            <polygon points="184,144 202,144 214,158 184,158" fill="#ffffff" stroke="#000000" stroke-width="1.6" />
+            <ellipse cx="165" cy="254" rx="74" ry="8" fill="#000000" fill-opacity="0.55" />
+            <polygon points="232,226 308,212 308,254 232,244" fill="url(#wf-headlight)" />
+            <!-- Modern Electric Cargo Box -->
+            <polygon points="94,190 104,184 186,184 182,190" fill="#eef0f4" />
+            <rect x="94" y="190" width="90" height="50" rx="6" fill="#ffffff" />
+            <!-- Onboard Tech Computer / Inventory / Tenant Showcase Window -->
+            ${onboardRoofPill}
+            ${onboardInsideAgencyOrRetail}
+            <rect x="94" y="227" width="90" height="7" fill="#6027ff" />
+            <rect x="94" y="234" width="90" height="6" rx="2" fill="#cfd5e2" />
+            <!-- Sleek Electric Cab -->
+            <path d="M184 198 h26 c5 0 9 3 12 8 l10 15 v19 h-48 z" fill="#6027ff" />
+            <path d="M190 203 h19 l10 14 h-29 z" fill="#eef0f4" />
+            <rect x="226" y="226" width="6" height="6" rx="2" fill="#fef3c7" />
+            ${sleekWheel(122, 242)}
+            ${sleekWheel(206, 242)}
           `;
 
-  const truckWheel = (cx: number, cy: number) => `
-    <g class="wf-wheel-spin">
-      <circle cx="${cx}" cy="${cy}" r="14.5" fill="#000000" stroke="#9aa1b3" stroke-width="2.2" />
-      <line x1="${cx - 8}" y1="${cy}" x2="${cx + 8}" y2="${cy}" stroke="#eef0f4" stroke-width="2.2" />
-      <line x1="${cx}" y1="${cy - 8}" x2="${cx}" y2="${cy + 8}" stroke="#eef0f4" stroke-width="2.2" />
-      <circle cx="${cx}" cy="${cy}" r="4" fill="#ffffff" />
-    </g>`;
-
   return `
-    <div data-wf-journey class="w-full rounded-2xl overflow-hidden border border-white/12 bg-[#0d0a1c] shadow-xl select-none">
-      <!-- Top Clean Route Control Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-white/10 bg-[#000000]/60 text-[11px]">
-        <div class="inline-flex items-center gap-2 text-[#eef0f4]/85 font-medium min-w-0">
+    <div data-wf-journey class="w-full rounded-2xl overflow-hidden border border-white/12 bg-[#0d091f] shadow-2xl select-none">
+      <!-- Top Interactive Route Header -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 border-b border-white/10 bg-[#000000]/55 text-xs">
+        <div class="inline-flex items-center gap-2.5 text-[#eef0f4]/90 font-medium min-w-0">
           <span class="w-2 h-2 rounded-full bg-[#6027ff] shrink-0"></span>
           <span data-wf-status-text class="truncate">
-            Route: Starts at ${escHtml(short1)} &rarr; Parks at Dashboard (${escHtml(short2)}) &rarr; Ends at ${escHtml(short3)}
+            Pick Up ${escHtml(cargoLabel)} (${escHtml(s1)}) &rarr; Sync (${escHtml(s2)}) &rarr; Drop Off (${escHtml(s3)})
           </span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" data-wf-stop="auto" class="px-2.5 py-1 rounded-full bg-primary text-white text-[10px] font-bold transition cursor-pointer">Auto Drive</button>
-          <button type="button" data-wf-stop="0" data-wf-note="01 Start Bay: Vehicle begins at ${escHtml(s1)} and loads the verified record." class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-[10px] font-bold transition cursor-pointer">P1 Start</button>
-          <button type="button" data-wf-stop="1" data-wf-note="02 Dashboard Park: Vehicle parks next to the Dashboard for ${escHtml(s2)}." class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-[10px] font-bold transition cursor-pointer">P2 Dashboard</button>
-          <button type="button" data-wf-stop="2" data-wf-note="03 Report Hub: Vehicle arrives at final bay to publish ${escHtml(s3)} ✓" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-[10px] font-bold transition cursor-pointer">P3 Report</button>
+          <button type="button" data-wf-stop="auto" class="px-3 py-1 rounded-full bg-primary text-white text-[10px] font-bold transition cursor-pointer">Auto Flow</button>
+          <button type="button" data-wf-stop="0" data-wf-note="${escHtml(pickupNote)}" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-[10px] font-bold transition cursor-pointer">01 Pick Up</button>
+          <button type="button" data-wf-stop="1" data-wf-note="${escHtml(parkNote)}" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-[10px] font-bold transition cursor-pointer">02 Dashboard</button>
+          <button type="button" data-wf-stop="2" data-wf-note="${escHtml(dropoffNote)}" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-[10px] font-bold transition cursor-pointer">03 Drop Off</button>
         </div>
       </div>
 
-      <svg viewBox="0 0 960 250" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto">
-        <!-- Architectural Minimal City Skyline Backdrop (Clean Dark Slate) -->
-        <rect x="0" y="96" width="960" height="90" fill="#130c2d" />
-        <rect x="24" y="64" width="56" height="122" fill="#1d2130" />
-        <rect x="244" y="78" width="54" height="108" fill="#181c29" />
-        <rect x="546" y="62" width="58" height="124" fill="#1d2130" />
-        <rect x="892" y="70" width="50" height="116" fill="#181c29" />
+      <!-- 3D Architectural Diorama Canvas -->
+      <svg viewBox="0 0 1040 284" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto block">
+        <defs>
+          <linearGradient id="wf-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0d091f" />
+            <stop offset="70%" stop-color="#130c2d" />
+            <stop offset="100%" stop-color="#19133a" />
+          </linearGradient>
+          <linearGradient id="wf-asphalt" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#222740" />
+            <stop offset="100%" stop-color="#131728" />
+          </linearGradient>
+          <linearGradient id="wf-headlight" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#fef3c7" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="wf-glass" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#252c4a" />
+            <stop offset="100%" stop-color="#130c2d" />
+          </linearGradient>
+        </defs>
 
-        <!-- STATION 01 (START — LEFT): Registration / Intake Building -->
+        <!-- Architectural Sky & Distant Skyline Silhouettes -->
+        <rect x="0" y="0" width="1040" height="218" fill="url(#wf-sky)" />
+        <!-- Subtle Architectural Horizon Grid Lines -->
+        <line x1="0" y1="158" x2="1040" y2="158" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1" />
+        <line x1="0" y1="188" x2="1040" y2="188" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1" />
+
+        <!-- Distant Minimalist Architectural Towers (Subtle Depth, No Strokes) -->
+        <g opacity="0.45">
+          <rect x="26" y="74" width="38" height="140" fill="#1d223d" />
+          <polygon points="64,74 74,80 74,214 64,214" fill="#14182e" />
+          <rect x="292" y="88" width="44" height="126" fill="#1a1f38" />
+          <polygon points="336,88 346,94 346,214 336,214" fill="#12162b" />
+          <rect x="688" y="68" width="48" height="146" fill="#1d223d" />
+          <polygon points="736,68 748,75 748,214 736,214" fill="#14182e" />
+          <rect x="976" y="84" width="40" height="130" fill="#1a1f38" />
+        </g>
+
+        <!-- CLOUD TELEMETRY ARCS CONNECTING ALL 3 STATIONS -->
+        <path d="M 185 78 Q 352 16 520 62" stroke="#6027ff" stroke-opacity="0.45" stroke-width="1.6" stroke-dasharray="5 6" fill="none" class="wf-road-dashes" />
+        <path d="M 520 62 Q 698 16 865 72" stroke="#eef0f4" stroke-opacity="0.32" stroke-width="1.6" stroke-dasharray="5 6" fill="none" class="wf-road-dashes" />
+
+        <!-- ================================================================ -->
+        <!-- STATION 01 (LEFT): 3D ARCHITECTURAL INTAKE PAVILION              -->
+        <!-- ================================================================ -->
         <g data-wf-station="0" class="cursor-pointer">
-          <rect x="34" y="84" width="166" height="102" rx="5" fill="#ffffff" stroke="#000000" stroke-width="2" />
-          <rect x="26" y="74" width="182" height="14" rx="3" fill="#2b3040" stroke="#000000" stroke-width="1.8" />
-          <circle cx="117" cy="56" r="6" fill="#6027ff" stroke="#ffffff" stroke-width="2" class="wf-beacon-1" />
-          <rect x="38" y="24" width="158" height="22" rx="11" fill="#130c2d" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.2" />
-          <text x="117" y="38.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#eef0f4" font-family="system-ui, sans-serif">${st1Badge}</text>
-          <!-- Building Windows & Door -->
-          <rect x="48" y="98" width="26" height="22" rx="2" fill="#eef0f4" stroke="#130c2d" stroke-width="1.6" />
-          <rect x="82" y="98" width="26" height="22" rx="2" fill="#eef0f4" stroke="#130c2d" stroke-width="1.6" />
-          <rect x="116" y="98" width="26" height="22" rx="2" fill="#eef0f4" stroke="#130c2d" stroke-width="1.6" />
-          <rect x="150" y="98" width="34" height="22" rx="2" fill="#cfd4df" stroke="#130c2d" stroke-width="1.6" />
-          <rect x="118" y="140" width="44" height="46" fill="#130c2d" stroke="#000000" stroke-width="1.8" />
-          <rect x="48" y="146" width="52" height="40" rx="2" fill="#eef0f4" stroke="#130c2d" stroke-width="1.6" />
-          <!-- Floating Verified Intake Sheet -->
+          <!-- Ground Plaza Shadow -->
+          <polygon points="56,216 254,216 276,204 78,204" fill="#000000" fill-opacity="0.38" />
+          <!-- 3D Extruded Building Volume: Roof + Front Facade + Right Shaded Wall -->
+          <polygon points="62,102 82,91 258,91 238,102" fill="#eef0f4" />
+          <rect x="62" y="102" width="176" height="114" rx="2" fill="#ffffff" />
+          <polygon points="238,102 258,91 258,203 238,216" fill="#cfd5e2" />
+          <!-- Top Architectural Cornice Trim -->
+          <rect x="58" y="96" width="184" height="8" rx="1.5" fill="#130c2d" />
+          <polygon points="242,96 262,85 262,93 242,104" fill="#232944" />
+          <!-- Upper Glass Curtain Windows with Sheen -->
+          <rect x="76" y="116" width="32" height="24" rx="2" fill="url(#wf-glass)" />
+          <rect x="116" y="116" width="32" height="24" rx="2" fill="url(#wf-glass)" />
+          <rect x="156" y="116" width="32" height="24" rx="2" fill="url(#wf-glass)" />
+          <rect x="196" y="116" width="28" height="24" rx="2" fill="#6027ff" fill-opacity="0.16" />
+          <rect x="200" y="121" width="18" height="3" rx="1.5" fill="#6027ff" />
+          <rect x="200" y="128" width="12" height="3" rx="1.5" fill="#130c2d" fill-opacity="0.5" />
+          <!-- Warm Illuminated Reception Entrance Vestibule -->
+          <rect x="76" y="152" width="84" height="64" rx="2" fill="#130c2d" />
+          <rect x="82" y="158" width="72" height="58" fill="#1d233d" />
+          <!-- Warm Desk Lamp Glow Inside Lobby -->
+          <ellipse cx="118" cy="186" rx="26" ry="18" fill="#fef3c7" fill-opacity="0.16" class="iso-lamp-glow" />
+          <rect x="96" y="194" width="44" height="22" rx="1.5" fill="#eef0f4" />
+          <rect x="112" y="182" width="14" height="10" rx="1.5" fill="#6027ff" />
+          <!-- Architectural Canopy Over Lobby -->
+          <rect x="72" y="148" width="94" height="6" rx="1.5" fill="#6027ff" />
+          <!-- Right Service Bay Panel -->
+          <rect x="172" y="156" width="52" height="60" rx="2" fill="#eef0f4" />
+          <line x1="176" y1="170" x2="220" y2="170" stroke="#cfd5e2" stroke-width="1.5" />
+          <line x1="176" y1="184" x2="220" y2="184" stroke="#cfd5e2" stroke-width="1.5" />
+          <line x1="176" y1="198" x2="220" y2="198" stroke="#cfd5e2" stroke-width="1.5" />
+          <!-- Floating Crisp 3D Verified Record Badge -->
           <g class="iso-bob">
-            <rect x="178" y="54" width="52" height="66" rx="6" fill="#ffffff" stroke="#130c2d" stroke-width="1.8" />
-            <line x1="188" y1="70" x2="220" y2="70" stroke="#130c2d" stroke-width="3" stroke-linecap="round" />
-            <line x1="188" y1="82" x2="216" y2="82" stroke="#9aa1b3" stroke-width="2.5" stroke-linecap="round" />
-            <circle cx="226" cy="112" r="12" fill="#6027ff" stroke="#ffffff" stroke-width="2" />
-            <path d="M221 112 l3.5 3.5 l6.5-7" stroke="#ffffff" stroke-width="2.2" fill="none" stroke-linecap="round" />
+            <rect x="220" y="64" width="48" height="58" rx="7" fill="#ffffff" />
+            <rect x="229" y="76" width="28" height="3.5" rx="1.5" fill="#130c2d" />
+            <rect x="229" y="85" width="22" height="3" rx="1.5" fill="#9aa3b8" />
+            <rect x="229" y="93" width="18" height="3" rx="1.5" fill="#cfd5e2" />
+            <circle cx="264" cy="114" r="11" fill="#6027ff" stroke="#ffffff" stroke-width="2" />
+            <path d="M259.5 114 l3 3 l6-6.5" stroke="#ffffff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
           </g>
+          <!-- Station 01 Status Pill & Live Beacon -->
+          <rect x="66" y="34" width="166" height="24" rx="12" fill="#130c2d" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1" />
+          <circle cx="80" cy="46" r="4" fill="#6027ff" class="wf-beacon-1" />
+          <text x="154" y="49.5" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="0.06em" fill="#eef0f4" font-family="system-ui, sans-serif">${st1Tag}</text>
         </g>
 
-        <!-- STATION 02 (MIDWAY CHECKPOINT — CENTER): Live Dashboard Verification Hub -->
+        <!-- ================================================================ -->
+        <!-- STATION 02 (CENTER): 3D ELEVATED COMMAND DASHBOARD PAVILION      -->
+        <!-- ================================================================ -->
         <g data-wf-station="1" class="cursor-pointer">
-          <rect x="366" y="76" width="168" height="110" rx="8" fill="#1d2130" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1.8" />
-          <circle cx="450" cy="56" r="6" fill="#eef0f4" stroke="#130c2d" stroke-width="2" class="wf-beacon-2" />
-          <rect x="366" y="24" width="168" height="22" rx="11" fill="#6027ff" />
-          <text x="450" y="38.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" font-family="system-ui, sans-serif">${st2Badge}</text>
-          <!-- Crisp White Dashboard Screen Inside Center Station -->
-          <rect x="382" y="90" width="136" height="62" rx="6" fill="#ffffff" stroke="#130c2d" stroke-width="1.4" />
-          <rect x="394" y="128" width="12" height="16" rx="2" fill="#cfd4df" class="dash-bar-wave" />
-          <rect x="412" y="116" width="12" height="28" rx="2" fill="#9aa1b3" class="dash-bar-wave" style="animation-delay:0.2s" />
-          <rect x="430" y="106" width="12" height="38" rx="2" fill="#130c2d" class="dash-bar-wave" style="animation-delay:0.4s" />
-          <rect x="448" y="114" width="12" height="30" rx="2" fill="#454b5c" class="dash-bar-wave" style="animation-delay:0.6s" />
-          <rect x="466" y="100" width="12" height="44" rx="2" fill="#6027ff" class="dash-bar-wave" style="animation-delay:0.8s" />
-          <circle cx="498" cy="110" r="9" fill="#6027ff" />
-          <path d="M494 110 l3 3 l5-6" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" />
-          <!-- Checkpoint Entrance -->
-          <rect x="412" y="158" width="76" height="28" rx="3" fill="#000000" />
+          <!-- Structural Support Pillars + Drive-Through Shadow -->
+          <polygon points="402,216 634,216 652,204 420,204" fill="#000000" fill-opacity="0.4" />
+          <rect x="424" y="170" width="16" height="46" fill="#2b3352" />
+          <polygon points="440,170 448,165 448,211 440,216" fill="#1b213a" />
+          <rect x="598" y="170" width="16" height="46" fill="#2b3352" />
+          <polygon points="614,170 622,165 622,211 614,216" fill="#1b213a" />
+          <!-- Recessed Glass Lobby Between Pillars -->
+          <rect x="448" y="174" width="150" height="42" fill="#141930" />
+          <ellipse cx="523" cy="196" rx="46" ry="16" fill="#6027ff" fill-opacity="0.16" />
+          <!-- 3D Elevated Command Screen Casing -->
+          <polygon points="404,80 422,70 652,70 634,80" fill="#2f3759" />
+          <rect x="404" y="80" width="230" height="92" rx="8" fill="#1c223c" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1" />
+          <polygon points="634,82 652,72 652,161 634,171" fill="#14182e" />
+          <!-- Crisp High-Contrast Live White Dashboard Display -->
+          <rect x="416" y="90" width="206" height="72" rx="6" fill="#ffffff" />
+          <!-- Mini App Header Bar -->
+          <rect x="416" y="90" width="206" height="14" rx="6" fill="#eef0f4" />
+          <circle cx="426" cy="97" r="2.2" fill="#9aa3b8" />
+          <circle cx="433" cy="97" r="2.2" fill="#9aa3b8" />
+          <circle cx="440" cy="97" r="2.2" fill="#6027ff" />
+          <rect x="452" y="95" width="52" height="4" rx="2" fill="#130c2d" fill-opacity="0.25" />
+          <rect x="582" y="94" width="30" height="6" rx="3" fill="#6027ff" />
+          <!-- Mini KPI Left Cards -->
+          <rect x="424" y="110" width="52" height="20" rx="4" fill="#eef0f4" />
+          <rect x="430" y="115" width="24" height="3.5" rx="1.5" fill="#130c2d" />
+          <rect x="430" y="122" width="36" height="3" rx="1.5" fill="#6027ff" />
+          <rect x="424" y="135" width="52" height="20" rx="4" fill="#eef0f4" />
+          <rect x="430" y="140" width="28" height="3.5" rx="1.5" fill="#130c2d" />
+          <rect x="430" y="147" width="20" height="3" rx="1.5" fill="#9aa3b8" />
+          <!-- Live Animated 3D-Styled Chart Bars -->
+          <rect x="488" y="136" width="14" height="19" rx="3" fill="#d6dbe6" class="dash-bar-wave" />
+          <rect x="508" y="126" width="14" height="29" rx="3" fill="#9aa3b8" class="dash-bar-wave" style="animation-delay:0.18s" />
+          <rect x="528" y="118" width="14" height="37" rx="3" fill="#2b3352" class="dash-bar-wave" style="animation-delay:0.36s" />
+          <rect x="548" y="124" width="14" height="31" rx="3" fill="#130c2d" class="dash-bar-wave" style="animation-delay:0.54s" />
+          <rect x="568" y="110" width="14" height="45" rx="3" fill="#6027ff" class="dash-bar-wave" style="animation-delay:0.72s" />
+          <!-- Verified Telemetry Check -->
+          <circle cx="603" cy="122" r="10" fill="#6027ff" />
+          <path d="M599 122 l3 3 l5.5-6" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- Station 02 Highlight Pill & Live Beacon -->
+          <rect x="430" y="34" width="180" height="24" rx="12" fill="#6027ff" />
+          <circle cx="445" cy="46" r="4" fill="#ffffff" class="wf-beacon-2" />
+          <text x="526" y="49.5" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="0.06em" fill="#ffffff" font-family="system-ui, sans-serif">${st2Tag}</text>
         </g>
 
-        <!-- STATION 03 (END — RIGHT): Verified Report & Operations Hub -->
+        <!-- ================================================================ -->
+        <!-- STATION 03 (RIGHT): 3D VERIFIED REPORT & OPERATIONS HEADQUARTERS -->
+        <!-- ================================================================ -->
         <g data-wf-station="2" class="cursor-pointer">
-          <polygon points="690,88 806,44 922,88 922,186 690,186" fill="#ffffff" stroke="#000000" stroke-width="2" />
-          <polygon points="682,90 806,40 930,90 920,101 806,54 692,101" fill="#6027ff" stroke="#000000" stroke-width="1.8" />
-          <circle cx="806" cy="24" r="6" fill="#6027ff" stroke="#ffffff" stroke-width="2" class="wf-beacon-3" />
-          <rect x="720" y="64" width="172" height="22" rx="11" fill="#130c2d" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.2" />
-          <text x="806" y="78.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#eef0f4" font-family="system-ui, sans-serif">${st3Badge}</text>
-          <!-- Report Bay Interior -->
-          <rect x="726" y="108" width="160" height="78" rx="4" fill="#130c2d" stroke="#000000" stroke-width="1.8" />
-          <rect x="794" y="150" width="26" height="34" fill="#eef0f4" stroke="#000000" stroke-width="1.6" />
-          <rect x="822" y="150" width="26" height="34" fill="#cfd4df" stroke="#000000" stroke-width="1.6" />
-          <rect x="850" y="150" width="26" height="34" fill="#6027ff" stroke="#000000" stroke-width="1.6" />
-          <rect x="808" y="120" width="26" height="30" fill="#ffffff" stroke="#000000" stroke-width="1.6" />
-          <rect x="836" y="120" width="26" height="30" fill="#eef0f4" stroke="#000000" stroke-width="1.6" />
-          <!-- Verified Check Orb -->
-          <circle cx="758" cy="144" r="16" fill="#6027ff" stroke="#ffffff" stroke-width="2" class="iso-bob" />
-          <path d="M751 144 l5 5 l10-10" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" />
+          <!-- Ground Plaza Shadow -->
+          <polygon points="768,216 970,216 992,203 790,203" fill="#000000" fill-opacity="0.4" />
+          <!-- Upper Penthouse Stepped Volume -->
+          <polygon points="810,74 826,64 958,64 942,74" fill="#6027ff" />
+          <rect x="810" y="74" width="132" height="26" fill="#130c2d" />
+          <polygon points="942,74 958,64 958,90 942,100" fill="#232944" />
+          <!-- Rooftop Signal Mast & Beacon -->
+          <line x1="876" y1="64" x2="876" y2="44" stroke="#eef0f4" stroke-opacity="0.6" stroke-width="2" />
+          <circle cx="876" cy="42" r="5" fill="#6027ff" stroke="#ffffff" stroke-width="2" class="wf-beacon-3" />
+          <!-- Main 3D Architectural Tower Body -->
+          <polygon points="774,100 792,90 982,90 964,100" fill="#eef0f4" />
+          <rect x="774" y="100" width="190" height="116" rx="2" fill="#ffffff" />
+          <polygon points="964,100 982,90 982,204 964,216" fill="#cfd5e2" />
+          <!-- Accent Brand Ribbon Below Roof -->
+          <rect x="774" y="100" width="190" height="5" fill="#6027ff" />
+          <!-- Upper Executive Windows (Warm Lit Interior) -->
+          <rect x="788" y="114" width="34" height="18" rx="2" fill="url(#wf-glass)" />
+          <rect x="830" y="114" width="34" height="18" rx="2" fill="url(#wf-glass)" />
+          <rect x="872" y="114" width="34" height="18" rx="2" fill="url(#wf-glass)" />
+          <rect x="914" y="114" width="36" height="18" rx="2" fill="url(#wf-glass)" />
+          <rect x="834" y="124" width="24" height="6" rx="1" fill="#fef3c7" fill-opacity="0.45" class="iso-lamp-glow" />
+          <rect x="918" y="124" width="26" height="6" rx="1" fill="#fef3c7" fill-opacity="0.45" class="iso-lamp-glow" />
+          <!-- Illuminated Dispatch & Verified Report Vault Bay -->
+          <rect x="788" y="142" width="162" height="74" rx="4" fill="#130c2d" />
+          <!-- Stacked 3D Isometric Verified Cubes Inside Vault -->
+          <g>
+            <!-- Cube 1 (bottom-left) -->
+            <polygon points="866,184 880,177 894,184 880,191" fill="#ffffff" />
+            <polygon points="866,184 880,191 880,210 866,203" fill="#eef0f4" />
+            <polygon points="894,184 880,191 880,210 894,203" fill="#cfd5e2" />
+            <!-- Cube 2 (bottom-right, Brand Accent) -->
+            <polygon points="898,184 912,177 926,184 912,191" fill="#7c4dff" />
+            <polygon points="898,184 912,191 912,210 898,203" fill="#6027ff" />
+            <polygon points="926,184 912,191 912,210 926,203" fill="#4216bd" />
+            <!-- Cube 3 (top stacked) -->
+            <polygon points="882,163 896,156 910,163 896,170" fill="#ffffff" />
+            <polygon points="882,163 896,170 896,187 882,180" fill="#eef0f4" />
+            <polygon points="910,163 896,170 896,187 910,180" fill="#cfd5e2" />
+          </g>
+          <!-- Verified Audit Seal -->
+          <g class="iso-bob">
+            <circle cx="826" cy="178" r="18" fill="#6027ff" stroke="#ffffff" stroke-width="2.2" />
+            <path d="M818.5 178 l5.2 5.2 l10.8-11" stroke="#ffffff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+          <!-- Station 03 Status Pill -->
+          <rect x="782" y="18" width="186" height="22" rx="11" fill="#130c2d" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1" />
+          <text x="875" y="32.5" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="0.06em" fill="#eef0f4" font-family="system-ui, sans-serif">${st3Tag}</text>
         </g>
 
-        <!-- FULL-WIDTH ASPHALT HIGHWAY WITH MOVING DASHES & 3 PAINTED PARKING BAYS -->
-        <rect x="0" y="186" width="960" height="36" fill="#232838" />
-        <line x1="12" y1="204" x2="948" y2="204" stroke="#eef0f4" stroke-opacity="0.45" stroke-width="2.5" stroke-dasharray="16 14" class="wf-road-dashes" />
+        <!-- ================================================================ -->
+        <!-- ELEVATED 3D SIDEWALK CURB & SMART ASPHALT CORRIDOR               -->
+        <!-- ================================================================ -->
+        <!-- Sidewalk Top & Curb Depth -->
+        <rect x="0" y="214" width="1040" height="6" fill="#cfd5e2" fill-opacity="0.85" />
+        <rect x="0" y="220" width="1040" height="4" fill="#3a4263" />
+        <!-- Smooth Asphalt Highway -->
+        <rect x="0" y="224" width="1040" height="48" fill="url(#wf-asphalt)" />
+        <rect x="0" y="272" width="1040" height="12" fill="#0b081a" />
+        <!-- Animated Center Highway Lane Dashes -->
+        <line x1="12" y1="248" x2="1028" y2="248" stroke="#eef0f4" stroke-opacity="0.38" stroke-width="2.2" stroke-dasharray="16 14" class="wf-road-dashes" />
 
-        <!-- Painted Parking Bay 1 (Start), Bay 2 (Dashboard), Bay 3 (Report) -->
-        <rect x="78" y="191" width="142" height="26" rx="5" fill="#ffffff" fill-opacity="0.08" stroke="#eef0f4" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="5 4" />
-        <rect x="346" y="191" width="142" height="26" rx="5" fill="#6027ff" fill-opacity="0.22" stroke="#eef0f4" stroke-opacity="0.7" stroke-width="1.2" stroke-dasharray="5 4" />
-        <rect x="606" y="191" width="142" height="26" rx="5" fill="#ffffff" fill-opacity="0.08" stroke="#eef0f4" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="5 4" />
+        <!-- 3 Crisp Illuminated Docking Bays (Centers: 165, 520, 875 -> Offsets: 0, +355, +710) -->
+        <rect x="86" y="232" width="158" height="32" rx="6" fill="#ffffff" fill-opacity="0.06" stroke="#eef0f4" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="6 4" />
+        <rect x="441" y="232" width="158" height="32" rx="6" fill="#6027ff" fill-opacity="0.22" stroke="#6027ff" stroke-opacity="0.9" stroke-width="1.4" stroke-dasharray="6 4" />
+        <rect x="796" y="232" width="158" height="32" rx="6" fill="#ffffff" fill-opacity="0.06" stroke="#eef0f4" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="6 4" />
 
-        <!-- Clean Road Milestone Captions Directly Below Highway -->
-        <text x="149" y="239" text-anchor="middle" font-size="9.5" font-weight="700" fill="#eef0f4" fill-opacity="0.8" font-family="system-ui, sans-serif">P1 Start: ${escHtml(short1)}</text>
-        <text x="417" y="239" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" font-family="system-ui, sans-serif">P2 Park: ${escHtml(short2)}</text>
-        <text x="677" y="239" text-anchor="middle" font-size="9.5" font-weight="700" fill="#eef0f4" fill-opacity="0.8" font-family="system-ui, sans-serif">P3 End: ${escHtml(short3)}</text>
+        <!-- STAGE 02 VERTICAL TELEMETRY SYNC BEAM (Vehicle <-> Dashboard Screen) -->
+        <g data-wf-scan class="wf-dash-scan-auto">
+          <line x1="520" y1="162" x2="520" y2="210" stroke="#6027ff" stroke-width="2.4" stroke-dasharray="4 4" class="wf-road-dashes" />
+          <circle cx="520" cy="184" r="4" fill="#6027ff" stroke="#ffffff" stroke-width="1.4" />
+        </g>
 
-        <!-- Direction Chevrons Between Bays -->
-        <text x="282" y="239" text-anchor="middle" font-size="11" font-weight="700" fill="#eef0f4" fill-opacity="0.5">&rarr;&rarr;</text>
-        <text x="546" y="239" text-anchor="middle" font-size="11" font-weight="700" fill="#eef0f4" fill-opacity="0.5">&rarr;&rarr;</text>
+        <!-- STAGE 01 PICK-UP ACTOR (Boards Vehicle at Bay 01) -->
+        <g data-wf-pickup class="wf-pickup-auto">
+          ${drawDomainActor(52, 194, false)}
+        </g>
 
-        <!-- FORWARD-MOVING ANIMATED VEHICLE / JET TAILORED TO SYSTEM TYPE -->
+        <!-- STAGE 03 DROP-OFF ACTOR (Arrives Safely at Station 03 Final Stage!) -->
+        <g data-wf-dropoff class="wf-dropoff-auto">
+          ${drawDomainActor(954, 194, true)}
+        </g>
+
+        <!-- Forward-Moving Sleek 3D Vehicle Carrying Visible Payload -->
         <g data-wf-truck class="wf-truck-auto">
-          <polygon points="222,170 282,158 282,198 222,188" fill="#ffffff" fill-opacity="0.22" />
-          <line x1="46" y1="146" x2="76" y2="146" stroke="#eef0f4" stroke-opacity="0.6" stroke-width="2.5" stroke-linecap="round" />
-          <line x1="56" y1="160" x2="78" y2="160" stroke="#6027ff" stroke-width="2.5" stroke-linecap="round" />
-          ${hwVehicleSvg}
-          ${truckWheel(114, 194)}
-          ${truckWheel(198, 194)}
+          ${sleekVehicleSvg}
         </g>
       </svg>
+
+      <!-- Crisp Responsive Route Progress Footer (Zero Truncation!) -->
+      <div class="grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/10 border-t border-white/10 bg-[#000000]/50">
+        <button type="button" data-wf-stop="0" data-wf-note="${escHtml(pickupNote)}" class="px-4 py-3 text-left hover:bg-white/[0.04] transition cursor-pointer flex items-center gap-3">
+          <span class="w-6 h-6 rounded-lg bg-[#6027ff] text-white text-[10px] font-bold flex items-center justify-center shrink-0">01</span>
+          <div class="min-w-0">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-[#eef0f4]/55">Pick Up · ${escHtml(cargoLabel)}</div>
+            <div class="text-xs font-bold text-white truncate">${escHtml(s1)}</div>
+          </div>
+        </button>
+        <button type="button" data-wf-stop="1" data-wf-note="${escHtml(parkNote)}" class="px-4 py-3 text-left hover:bg-white/[0.04] transition cursor-pointer flex items-center gap-3">
+          <span class="w-6 h-6 rounded-lg bg-white/15 text-white text-[10px] font-bold flex items-center justify-center shrink-0">02</span>
+          <div class="min-w-0">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-[#eef0f4]/55">Live Dashboard Sync</div>
+            <div class="text-xs font-bold text-white truncate">${escHtml(s2)}</div>
+          </div>
+        </button>
+        <button type="button" data-wf-stop="2" data-wf-note="${escHtml(dropoffNote)}" class="px-4 py-3 text-left hover:bg-white/[0.04] transition cursor-pointer flex items-center gap-3">
+          <span class="w-6 h-6 rounded-lg bg-white/15 text-white text-[10px] font-bold flex items-center justify-center shrink-0">03</span>
+          <div class="min-w-0">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-[#eef0f4]/55">Drop Off · ${escHtml(cargoLabel)}</div>
+            <div class="text-xs font-bold text-white truncate">${escHtml(s3)}</div>
+          </div>
+        </button>
+      </div>
     </div>`;
 }
 

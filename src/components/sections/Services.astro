@@ -22,7 +22,7 @@ const { settings, services } = siteData;
 const pillars = getServicePillars(settings);
 ---
 
-<section id="services">
+<section id="services" class={compact ? "border-t border-box-border pt-10 md:pt-12" : ""}>
   <Container className="space-y-8 md:space-y-10">
     <!-- Our Technology Solutions — CMS-Managed Pillar Showcase -->
     <div class="flex flex-wrap items-end justify-between gap-4">

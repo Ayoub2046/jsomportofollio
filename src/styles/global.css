@@ -373,20 +373,20 @@ body {
   }
   34%,
   54% {
-    transform: translateX(268px);
+    transform: translateX(355px);
     opacity: 1;
   }
   74%,
   93% {
-    transform: translateX(528px);
+    transform: translateX(710px);
     opacity: 1;
   }
   97% {
-    transform: translateX(576px);
+    transform: translateX(770px);
     opacity: 0;
   }
   98% {
-    transform: translateX(-28px);
+    transform: translateX(-34px);
     opacity: 0;
   }
   100% {
@@ -492,6 +492,32 @@ body {
   75%, 92% { opacity: 1; transform: scale(1.15); }
 }
 
+/* Synchronized 12s Pick-Up -> Carrying Onboard -> Dashboard Scan -> Drop-Off Animations */
+@keyframes wfPickupLoad {
+  0% { opacity: 1; transform: translate(0px, 0px) scale(1); }
+  8% { opacity: 1; transform: translate(26px, 4px) scale(0.96); }
+  14%, 94% { opacity: 0; transform: translate(42px, 6px) scale(0.75); }
+  98%, 100% { opacity: 1; transform: translate(0px, 0px) scale(1); }
+}
+
+@keyframes wfCargoOnboard {
+  0%, 8% { opacity: 0.25; }
+  13%, 78% { opacity: 1; }
+  84%, 100% { opacity: 0.22; }
+}
+
+@keyframes wfDashScan {
+  0%, 32%, 56%, 100% { opacity: 0; transform: translateY(6px); }
+  38%, 50% { opacity: 1; transform: translateY(0px); }
+}
+
+@keyframes wfDropoffUnload {
+  0%, 74% { opacity: 0; transform: translate(-28px, 6px) scale(0.78); }
+  80% { opacity: 1; transform: translate(0px, 0px) scale(1); }
+  93% { opacity: 1; transform: translate(18px, -2px) scale(1); }
+  98%, 100% { opacity: 0; transform: translate(24px, -2px) scale(0.9); }
+}
+
 /* Calculator Forward Cruise Loop (clearly drives from Start -> Parks at Live Calc -> Drives to Receipt) */
 @keyframes calcTruckCruise {
   0%,
@@ -570,6 +596,22 @@ body {
   transform-box: fill-box;
   transform-origin: center;
   animation: beaconStop3 12s ease-in-out infinite;
+}
+.wf-pickup-auto {
+  animation: wfPickupLoad 12s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.wf-cargo-auto {
+  animation: wfCargoOnboard 12s ease-in-out infinite;
+}
+.wf-dash-scan-auto {
+  animation: wfDashScan 12s ease-in-out infinite;
+}
+.wf-dropoff-auto {
+  animation: wfDropoffUnload 12s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.wf-stage-manual {
+  animation: none !important;
+  transition: opacity 0.4s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .calc-truck-cruise {
   animation: calcTruckCruise 6.5s ease-in-out infinite;
@@ -680,6 +722,10 @@ body {
   .wf-beacon-1,
   .wf-beacon-2,
   .wf-beacon-3,
+  .wf-pickup-auto,
+  .wf-cargo-auto,
+  .wf-dash-scan-auto,
+  .wf-dropoff-auto,
   .calc-truck-cruise,
   .iso-manager-patrol,
   .iso-visitor-walk,

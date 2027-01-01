@@ -244,18 +244,62 @@ export function renderStageVisualHtml(
  * restrained #6027ff primary active state) — looks like a real production app,
  * NOT a dark neon AI dashboard.
  */
+function isCustomUploadedScreenshot(url: string): boolean {
+  const clean = (url || "").trim();
+  if (!clean) return false;
+  if (/^\/images\/(image1|dev-with-c|dev-with-c-1|jsomtech-logo)\./i.test(clean)) return false;
+  return true;
+}
+
 export function renderSpotlightDashboardHtml(
   product: ProductItem,
   tour: ProductTourContent
 ): string {
   const customSpot = (tour.spotlightImage || "").trim();
-  const realScreenshot = customSpot || (tour.dashboardImage || "").trim();
+  const productUpload = (product.image_url || tour.dashboardImage || "").trim();
+  const realScreenshot = isCustomUploadedScreenshot(customSpot)
+    ? customSpot
+    : isCustomUploadedScreenshot(productUpload)
+      ? productUpload
+      : "";
   const hasRealScreenshot = Boolean(realScreenshot);
   const liveUrl = (product.demo_url || "").trim();
-  const displayMode = tour.spotlightDisplayMode || "interactive";
+  const displayMode = tour.spotlightDisplayMode || "screenshot";
+  const wantMockupOnly = displayMode === "mockup";
   const showModeToggle = displayMode === "toggle" && hasRealScreenshot;
-  const screenshotOnly = displayMode === "screenshot" && hasRealScreenshot;
+  const screenshotOnly = hasRealScreenshot && !wantMockupOnly && !showModeToggle;
+  const showRealFirst = screenshotOnly || showModeToggle;
   const showLiveBtn = Boolean(tour.showLiveLink && liveUrl);
+
+  // Clean minimalist dark bezel showcase (zero browser bars / zero bottom chrome) for real uploaded dashboards
+  if (screenshotOnly) {
+    return `
+      <div
+        data-interactive-dashboard
+        data-real-dash-3d
+        class="rounded-[22px] border border-white/15 bg-white/[0.04] p-3 sm:p-4 shadow-2xl transition-transform duration-300 ease-out will-change-transform"
+      >
+        <div class="relative rounded-xl overflow-hidden bg-white shadow-xl group">
+          <img
+            src="${esc(realScreenshot)}"
+            alt="${esc(product.name)} application dashboard"
+            width="1280"
+            height="780"
+            loading="lazy"
+            decoding="async"
+            data-dash-zoom-open
+            data-zoom-src="${esc(realScreenshot)}"
+            data-zoom-title="${esc(product.name)}"
+            class="w-full block aspect-[16/10] object-cover object-top cursor-zoom-in group-hover:scale-[1.01] transition duration-500"
+          />
+          ${
+            showLiveBtn
+              ? `<a href="${esc(liveUrl)}" target="_blank" rel="noopener noreferrer" class="absolute bottom-3 right-3 px-4 py-1.5 rounded-full bg-[#6027ff] text-white text-xs font-bold shadow-lg opacity-0 group-hover:opacity-100 transition">Open Live &nearr;</a>`
+              : ""
+          }
+        </div>
+      </div>`;
+  }
   const isZustContributions =
     tour.scene3d === "contributions_fintech" ||
     /contrput|keydso|zust.*contrib/i.test(`${product.name} ${product.description}`);
@@ -601,9 +645,10 @@ export function renderSpotlightDashboardHtml(
   return `
     <div
       data-interactive-dashboard
-      class="rounded-2xl border border-black/10 bg-white text-[#130c2d] shadow-2xl overflow-hidden"
+      ${showRealFirst ? "data-real-dash-3d" : ""}
+      class="rounded-2xl border border-white/15 bg-white text-[#130c2d] shadow-2xl overflow-hidden transition-transform duration-300 ease-out will-change-transform"
     >
-      <!-- Clean Neutral Browser Chrome + Live App Switcher -->
+      <!-- Clean Neutral Browser Chrome -->
       <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 bg-[#eef0f4] border-b border-black/10">
         <div class="flex items-center gap-1.5 min-w-0">
           <span class="w-2.5 h-2.5 rounded-full bg-black/20"></span>
@@ -617,21 +662,29 @@ export function renderSpotlightDashboardHtml(
             showModeToggle
               ? `
             <div class="inline-flex items-center p-0.5 rounded-full bg-white border border-black/10 text-[10px] font-bold">
-              <button type="button" data-dash-mode="live" class="px-2.5 py-1 rounded-full bg-[#6027ff] text-white transition cursor-pointer">Interactive App</button>
-              <button type="button" data-dash-mode="screenshot" class="px-2.5 py-1 rounded-full text-[#130c2d]/70 hover:text-[#000000] transition cursor-pointer">Real Portal View</button>
+              <button type="button" data-dash-mode="screenshot" class="px-2.5 py-1 rounded-full bg-[#6027ff] text-white transition cursor-pointer">Real Dashboard</button>
+              <button type="button" data-dash-mode="live" class="px-2.5 py-1 rounded-full text-[#130c2d]/70 hover:text-[#000000] transition cursor-pointer">Interactive Preview</button>
             </div>`
+              : ""
+          }
+          ${
+            hasRealScreenshot && showRealFirst
+              ? `<button type="button" data-dash-zoom-open data-zoom-src="${esc(realScreenshot)}" data-zoom-title="${esc(product.name)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white hover:bg-[#130c2d] hover:text-white border border-black/10 text-[10px] font-bold text-[#130c2d] transition cursor-pointer" title="View full-resolution dashboard">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3 h-3"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" /></svg>
+                  Full View
+                </button>`
               : ""
           }
           ${
             showLiveBtn
               ? `<a href="${esc(liveUrl)}" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#130c2d] text-[10px] font-bold text-white hover:bg-[#6027ff] transition">Open Live &nearr;</a>`
-              : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-black/10 text-[10px] font-bold text-[#130c2d]"><span class="w-1.5 h-1.5 rounded-full bg-[#6027ff]"></span>Synced</span>`
+              : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-black/10 text-[10px] font-bold text-[#130c2d]"><span class="w-1.5 h-1.5 rounded-full bg-[#6027ff]"></span>Live App</span>`
           }
         </div>
       </div>
 
-      <!-- MODE A: CRISP LIGHT-MODE INTERACTIVE SAAS WORKSPACE -->
-      <div data-dash-view="live" class="${screenshotOnly ? "hidden " : ""}grid sm:grid-cols-12 gap-3 p-3 sm:p-4 bg-white">
+      <!-- MODE A: GENERATED INTERACTIVE SAAS WORKSPACE (Only when mockup mode or toggle clicked) -->
+      <div data-dash-view="live" class="${showRealFirst ? "hidden " : ""}grid sm:grid-cols-12 gap-3 p-3 sm:p-4 bg-white">
         <!-- Neutral #eef0f4 App Sidebar -->
         <div class="sm:col-span-3 flex flex-col justify-between rounded-xl bg-[#eef0f4] border border-black/8 p-2.5 space-y-3">
           <div class="flex sm:flex-col gap-1 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0">
@@ -755,26 +808,60 @@ export function renderSpotlightDashboardHtml(
         </div>
       </div>
 
-      <!-- MODE B: REAL UPLOADED PORTAL / APP SCREENSHOT -->
+      <!-- MODE B: REAL UPLOADED APPLICATION / PROJECT DASHBOARD -->
       ${
-        hasRealScreenshot && (screenshotOnly || showModeToggle)
+        hasRealScreenshot && (showRealFirst || showModeToggle)
           ? `
-        <div data-dash-view="screenshot" class="${screenshotOnly ? "" : "hidden "}p-3 bg-[#eef0f4]">
-          <div class="relative rounded-xl overflow-hidden border border-black/10 group">
+        <div data-dash-view="screenshot" class="${showRealFirst ? "" : "hidden "}bg-[#eef0f4]">
+          <div class="relative overflow-hidden group bg-white">
             <img
               src="${esc(realScreenshot)}"
-              alt="${esc(product.name)} real live interface"
-              width="920"
-              height="540"
+              alt="${esc(product.name)} real application dashboard"
+              width="1200"
+              height="720"
               loading="lazy"
               decoding="async"
-              class="w-full aspect-[16/9] object-cover group-hover:scale-[1.01] transition duration-500"
+              data-dash-zoom-open
+              data-zoom-src="${esc(realScreenshot)}"
+              data-zoom-title="${esc(product.name)}"
+              class="w-full block aspect-[16/10] object-cover object-top cursor-zoom-in group-hover:scale-[1.015] transition duration-500"
             />
-            ${
-              showLiveBtn
-                ? `<a href="${esc(liveUrl)}" target="_blank" rel="noopener noreferrer" class="absolute bottom-3 right-3 px-4 py-2 rounded-full bg-[#6027ff] text-white text-xs font-bold shadow-lg hover:opacity-90 transition">Launch ${esc(product.name)} &nearr;</a>`
-                : ""
-            }
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/35 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition duration-300"></div>
+            <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 opacity-0 group-hover:opacity-100 transition duration-300">
+              <button
+                type="button"
+                data-dash-zoom-open
+                data-zoom-src="${esc(realScreenshot)}"
+                data-zoom-title="${esc(product.name)}"
+                class="px-3.5 py-1.5 rounded-full bg-white/95 text-[#130c2d] text-[11px] font-bold shadow-lg hover:bg-[#6027ff] hover:text-white transition cursor-pointer"
+              >
+                Click to inspect full dashboard &nearr;
+              </button>
+              ${
+                showLiveBtn
+                  ? `<a href="${esc(liveUrl)}" target="_blank" rel="noopener noreferrer" class="px-4 py-1.5 rounded-full bg-[#6027ff] text-white text-[11px] font-bold shadow-lg hover:opacity-90 transition">Launch ${esc(product.name)} &nearr;</a>`
+                  : ""
+              }
+            </div>
+          </div>
+
+          <!-- Interactive Module Strip linking straight to each 3D Building Floor -->
+          <div class="px-4 py-3 bg-[#eef0f4] border-t border-black/10 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${tour.floors
+                .map(
+                  (fl) => `
+                <a
+                  href="#floor-${esc(fl.code.toLowerCase())}"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-[#6027ff] hover:text-white border border-black/10 text-[10px] font-bold text-[#130c2d] transition"
+                >
+                  <span class="w-4 h-4 rounded bg-[#130c2d] text-white text-[9px] flex items-center justify-center">${esc(fl.code)}</span>
+                  <span>${esc(fl.shortName)}</span>
+                </a>`
+                )
+                .join("")}
+            </div>
+            <span class="text-[10px] font-semibold text-[#130c2d]/60">${esc(product.name)} &middot; Real Interface</span>
           </div>
         </div>`
           : ""

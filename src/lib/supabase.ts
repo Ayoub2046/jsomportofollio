@@ -1,5 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { applyWhatsAppFallback, DEFAULT_SITE_DATA, type FullSiteData } from "../utils/data";
+import {
+  applyWhatsAppFallback,
+  DEFAULT_SITE_DATA,
+  sortProductsForDisplay,
+  type FullSiteData,
+} from "../utils/data";
 
 const envUrl = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
 const envKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
@@ -176,7 +181,7 @@ async function fetchFullSiteDataUncached(): Promise<FullSiteData> {
           : DEFAULT_SITE_DATA.testimonials,
       products:
         productsRes.data && productsRes.data.length > 0
-          ? productsRes.data
+          ? sortProductsForDisplay(productsRes.data)
           : DEFAULT_SITE_DATA.products,
       pricingPlans:
         pricingRes.data && pricingRes.data.length > 0

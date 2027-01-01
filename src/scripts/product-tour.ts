@@ -280,6 +280,78 @@ export function initProductTourPage() {
       );
       chartObs.observe(dash);
     }
+
+    // G. Smooth 3D Interactive Perspective Tilt on Real Uploaded Dashboard
+    if (
+      dash.hasAttribute("data-real-dash-3d") &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      window.matchMedia("(hover: hover)").matches
+    ) {
+      dash.addEventListener("mousemove", (ev) => {
+        const rect = dash.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const nx = (ev.clientX - rect.left) / rect.width - 0.5;
+        const ny = (ev.clientY - rect.top) / rect.height - 0.5;
+        const rotY = (nx * 7).toFixed(2);
+        const rotX = (-ny * 5).toFixed(2);
+        dash.style.transform = `perspective(1200px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-2px)`;
+      });
+      dash.addEventListener("mouseleave", () => {
+        dash.style.transform = "perspective(1200px) rotateX(0deg) rotateY(0deg) translateY(0px)";
+      });
+    }
+
+    // H. Full-Resolution Lightbox Zoom when clicking Real Uploaded Dashboard or "Full View"
+    dash.querySelectorAll<HTMLElement>("[data-dash-zoom-open]").forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        const src = trigger.dataset.zoomSrc || "";
+        const title = trigger.dataset.zoomTitle || "Application Dashboard";
+        if (!src) return;
+
+        let modal = document.getElementById("jsom-dash-lightbox");
+        if (!modal) {
+          modal = document.createElement("div");
+          modal.id = "jsom-dash-lightbox";
+          modal.className =
+            "fixed inset-0 z-[120] hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4 sm:p-8";
+          modal.innerHTML = `
+            <div class="relative w-full max-w-6xl rounded-2xl border border-white/15 bg-[#130c2d] shadow-2xl overflow-hidden">
+              <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#6027ff]"></span>
+                  <span id="jsom-lightbox-title" class="text-xs sm:text-sm font-bold text-white truncate"></span>
+                </div>
+                <button type="button" id="jsom-lightbox-close" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition cursor-pointer">Close &times;</button>
+              </div>
+              <div class="bg-[#000000] max-h-[82vh] overflow-auto flex items-center justify-center p-2 sm:p-4">
+                <img id="jsom-lightbox-img" src="" alt="" class="w-full h-auto max-h-[76vh] object-contain rounded-lg" />
+              </div>
+            </div>`;
+          document.body.appendChild(modal);
+          const closeModal = () => {
+            modal?.classList.add("hidden");
+            modal?.classList.remove("flex");
+          };
+          modal.addEventListener("click", (ev) => {
+            if (ev.target === modal) closeModal();
+          });
+          modal.querySelector("#jsom-lightbox-close")?.addEventListener("click", closeModal);
+          document.addEventListener("keydown", (ev) => {
+            if (ev.key === "Escape") closeModal();
+          });
+        }
+
+        const imgEl = modal.querySelector<HTMLImageElement>("#jsom-lightbox-img");
+        const titleEl = modal.querySelector<HTMLElement>("#jsom-lightbox-title");
+        if (imgEl) {
+          imgEl.src = src;
+          imgEl.alt = `${title} full dashboard`;
+        }
+        if (titleEl) titleEl.textContent = `${title} — Full Application Dashboard`;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      });
+    });
   });
 
   // 6. Interactive 3-Stop Forward-Moving Highway Controller (Start Bay -> Park at Dashboard -> Final Report Hub)
@@ -288,6 +360,10 @@ export function initProductTourPage() {
     journey.dataset.wfBound = "true";
 
     const truck = journey.querySelector<SVGGElement>("[data-wf-truck]");
+    const pickupEl = journey.querySelector<SVGGElement>("[data-wf-pickup]");
+    const dropoffEl = journey.querySelector<SVGGElement>("[data-wf-dropoff]");
+    const scanEl = journey.querySelector<SVGGElement>("[data-wf-scan]");
+    const cargoEls = Array.from(journey.querySelectorAll<SVGGElement>("[data-wf-cargo]"));
     const statusText = journey.querySelector<HTMLElement>("[data-wf-status-text]");
     const defaultStatus = statusText?.textContent || "";
     const stopBtns = Array.from(journey.querySelectorAll<HTMLButtonElement>("[data-wf-stop]"));
@@ -297,15 +373,25 @@ export function initProductTourPage() {
       : [];
     const stations = Array.from(journey.querySelectorAll<SVGGElement>("[data-wf-station]"));
 
-    const stopOffsets: Record<string, number> = { "0": 0, "1": 268, "2": 528 };
+    const stopOffsets: Record<string, number> = { "0": 0, "1": 355, "2": 710 };
 
     const driveToStop = (stopId: string) => {
       stopBtns.forEach((b) => {
         const act = b.dataset.wfStop === stopId;
-        b.classList.toggle("bg-primary", act);
-        b.classList.toggle("text-white", act);
-        b.classList.toggle("bg-white/10", !act);
-        b.classList.toggle("text-white/80", !act);
+        const isPill = b.classList.contains("rounded-full");
+        if (isPill) {
+          b.classList.toggle("bg-primary", act);
+          b.classList.toggle("text-white", act);
+          b.classList.toggle("bg-white/10", !act);
+          b.classList.toggle("text-white/80", !act);
+        } else {
+          b.classList.toggle("bg-white/[0.08]", act);
+          const badge = b.querySelector("span");
+          if (badge) {
+            badge.classList.toggle("bg-[#6027ff]", act);
+            badge.classList.toggle("bg-white/15", !act);
+          }
+        }
       });
       stepCards.forEach((c) => {
         const act = c.dataset.wfStepCard === stopId;
@@ -318,6 +404,31 @@ export function initProductTourPage() {
         truck.classList.remove("wf-truck-manual");
         truck.style.transform = "";
         truck.classList.add("wf-truck-auto");
+
+        if (pickupEl) {
+          pickupEl.classList.remove("wf-stage-manual");
+          pickupEl.style.opacity = "";
+          pickupEl.style.transform = "";
+          pickupEl.classList.add("wf-pickup-auto");
+        }
+        if (dropoffEl) {
+          dropoffEl.classList.remove("wf-stage-manual");
+          dropoffEl.style.opacity = "";
+          dropoffEl.style.transform = "";
+          dropoffEl.classList.add("wf-dropoff-auto");
+        }
+        if (scanEl) {
+          scanEl.classList.remove("wf-stage-manual");
+          scanEl.style.opacity = "";
+          scanEl.style.transform = "";
+          scanEl.classList.add("wf-dash-scan-auto");
+        }
+        cargoEls.forEach((c) => {
+          c.classList.remove("wf-stage-manual");
+          c.style.opacity = "";
+          c.classList.add("wf-cargo-auto");
+        });
+
         if (statusText) statusText.textContent = defaultStatus;
         return;
       }
@@ -326,6 +437,30 @@ export function initProductTourPage() {
       truck.classList.remove("wf-truck-auto");
       truck.classList.add("wf-truck-manual");
       truck.style.transform = `translateX(${x}px)`;
+
+      if (pickupEl) {
+        pickupEl.classList.remove("wf-pickup-auto");
+        pickupEl.classList.add("wf-stage-manual");
+        pickupEl.style.opacity = stopId === "0" ? "1" : "0";
+        pickupEl.style.transform = stopId === "0" ? "translate(10px, 2px)" : "translate(32px, 6px)";
+      }
+      if (scanEl) {
+        scanEl.classList.remove("wf-dash-scan-auto");
+        scanEl.classList.add("wf-stage-manual");
+        scanEl.style.opacity = stopId === "1" ? "1" : "0";
+        scanEl.style.transform = stopId === "1" ? "translateY(0px)" : "translateY(6px)";
+      }
+      if (dropoffEl) {
+        dropoffEl.classList.remove("wf-dropoff-auto");
+        dropoffEl.classList.add("wf-stage-manual");
+        dropoffEl.style.opacity = stopId === "2" ? "1" : "0";
+        dropoffEl.style.transform = stopId === "2" ? "translate(10px, -2px)" : "translate(-22px, 6px)";
+      }
+      cargoEls.forEach((c) => {
+        c.classList.remove("wf-cargo-auto");
+        c.classList.add("wf-stage-manual");
+        c.style.opacity = stopId === "1" ? "1" : stopId === "0" ? "0.85" : "0.35";
+      });
 
       const matchingBtn = stopBtns.find((b) => b.dataset.wfStop === stopId);
       if (statusText && matchingBtn?.dataset.wfNote) {

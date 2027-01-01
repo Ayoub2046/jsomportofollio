@@ -331,16 +331,16 @@ async function mountDynamicProductTour() {
       </div>
     </section>
 
-    <!-- SECTION 4: FULL-WIDTH #130c2d ADOPTION STAT + CRISP WHITE SAAS DASHBOARD -->
-    <section class="bg-[#130c2d] text-[#eef0f4] py-16 md:py-20">
+    <!-- SECTION 4: FULL-WIDTH #130c2d ADOPTION STAT + CLEAN FRAMED APPLICATION DASHBOARD -->
+    <section class="bg-[#130c2d] text-[#eef0f4] py-20 md:py-24">
       <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5">
-        <div class="grid lg:grid-cols-12 gap-10 items-center">
-          <div class="lg:col-span-4 space-y-3">
-            <p class="text-5xl sm:text-6xl font-bold text-white tracking-tight">${esc(tour.adoptionCount)}</p>
-            <p class="text-lg font-bold text-white leading-snug">${esc(tour.adoptionLabel)}</p>
-            <p class="text-sm text-[#eef0f4]/75 leading-relaxed">${esc(tour.adoptionDesc)}</p>
+        <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div class="lg:col-span-5 space-y-4 lg:pr-6">
+            <p class="text-6xl sm:text-7xl lg:text-[84px] font-extrabold text-white tracking-tight leading-none">${esc(tour.adoptionCount.replace(/([+%]+)$/, ""))}${/[+%]+$/.test(tour.adoptionCount) ? `<span class="text-[#6027ff]">${esc(tour.adoptionCount.match(/([+%]+)$/)?.[1] || "")}</span>` : ""}</p>
+            <p class="text-xl sm:text-2xl font-bold text-white leading-snug max-w-xs">${esc(tour.adoptionLabel)}</p>
+            <p class="text-sm sm:text-base text-[#eef0f4]/70 leading-relaxed max-w-sm">${esc(tour.adoptionDesc)}</p>
           </div>
-          <div class="lg:col-span-8">
+          <div class="lg:col-span-7">
             ${renderSpotlightDashboardHtml(product, tour)}
           </div>
         </div>

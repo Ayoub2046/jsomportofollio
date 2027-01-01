@@ -57,8 +57,8 @@ export interface ShowcaseConfig {
   template?: ShowcaseTemplate;
   visualMode?: ShowcaseVisualMode;
   scene3d?: Scene3DTheme;
-  /** Controls Section 4 Spotlight Dashboard: "interactive" (default, switcher hidden), "screenshot" (uploaded image only), or "toggle" (shows Interactive <-> Real Portal switcher). */
-  spotlightDisplayMode?: "interactive" | "screenshot" | "toggle";
+  /** Controls Section 4 Spotlight Dashboard: "screenshot" (default — real uploaded app dashboard), "mockup" (generated interactive mockup), or "toggle" (visitor switcher). Legacy "interactive" maps to real uploaded dashboard when available. */
+  spotlightDisplayMode?: "screenshot" | "mockup" | "interactive" | "toggle";
   /** Controls whether "Open Live ↗" button is displayed in the Spotlight Dashboard (false/hidden by default). */
   showLiveLink?: boolean;
   spotlightUrl?: string;
@@ -1330,6 +1330,43 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
     ],
   },
 };
+
+export function getPreferredProductRank(name: string): number {
+  const n = (name || "").toLowerCase();
+  if (/e-?madaaris/.test(n)) return 1;
+  if (/blood\s*bank/.test(n)) return 2;
+  if (/ganacsi/.test(n)) return 3;
+  if (/class\s*bank/.test(n)) return 4;
+  return 100;
+}
+
+/**
+ * Sorts products strictly by admin-assigned `sort_order` once clean unique
+ * sequential ordering is saved in Admin. When the DB still holds un-normalized
+ * duplicate `sort_order` ties, applies the default priority:
+ * 1. E-Madaaris, 2. BloodBank, 3. Ganacsi Pro, 4. ClassBank, then the rest.
+ */
+export function sortProductsForDisplay(items: ProductItem[]): ProductItem[] {
+  if (!Array.isArray(items) || items.length <= 1) return items || [];
+
+  const orders = items.map((p) => Number(p.sort_order ?? 0));
+  const hasDuplicateOrders = new Set(orders).size < orders.length;
+  const hasNonPositiveOrder = orders.some((o) => !Number.isFinite(o) || o <= 0);
+
+  if (!hasDuplicateOrders && !hasNonPositiveOrder) {
+    return [...items].sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0));
+  }
+
+  return [...items].sort((a, b) => {
+    const ra = getPreferredProductRank(a.name);
+    const rb = getPreferredProductRank(b.name);
+    if (ra !== rb) return ra - rb;
+    const oa = Number(a.sort_order ?? 999);
+    const ob = Number(b.sort_order ?? 999);
+    if (oa !== ob) return oa - ob;
+    return a.name.localeCompare(b.name);
+  });
+}
 
 export function hashSiteData(data: FullSiteData): string {
   const str = JSON.stringify(data);

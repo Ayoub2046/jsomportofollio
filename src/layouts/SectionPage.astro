@@ -3,6 +3,7 @@ import Layout from "./Layout.astro";
 import Hero from "../components/sections/Hero.astro";
 import Clients from "../components/sections/Clients.astro";
 import Services from "../components/sections/Services.astro";
+import FeaturedProjectShowcase from "../components/sections/FeaturedProjectShowcase.astro";
 import Products from "../components/sections/Products.astro";
 import Projects from "../components/sections/Projects.astro";
 import Figures from "../components/sections/Figures.astro";
@@ -47,7 +48,8 @@ const siteHash = hashSiteData(siteData);
   <main data-site-hash={siteHash} class={`flex flex-col gap-y-12 md:gap-y-16 pb-10 md:pb-14 overflow-hidden ${section === "hero" || section === "home" ? "" : "pt-24 sm:pt-28"}`}>
     {(section === "hero" || section === "home") && <Hero siteData={siteData} />}
     {(section === "home" || section === "clients") && <Clients siteData={siteData} />}
-    {section === "home" && <Services siteData={siteData} compact={true} />}
+    {(section === "home" || section === "clients") && <Services siteData={siteData} compact={true} />}
+    {(section === "home" || section === "clients") && <FeaturedProjectShowcase siteData={siteData} />}
     {section === "services" && <Services siteData={siteData} />}
     {section === "home" && <Products siteData={siteData} compact={true} />}
     {section === "products" && <Products siteData={siteData} />}

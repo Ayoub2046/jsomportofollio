@@ -21,7 +21,7 @@ import {
   getNavSubIconSvg,
   withRequiredNavItems,
 } from "../utils/nav";
-import { slugifyProductName } from "../utils/product-tours";
+import { projectToProductItem, slugifyProductName } from "../utils/product-tours";
 import { drawAllHubConnectors, renderSystemsHubHtml } from "../utils/systems-hub";
 import { resolveSiteHref } from "../utils/routes";
 import { refreshImageAnimations } from "./animations";
@@ -528,6 +528,73 @@ function applyLiveData(data: FullSiteData) {
       .map((s) => `<option value="${escapeHtml(s.title)}">${escapeHtml(s.title)}</option>`)
       .join("")}<option value="Custom Project / Consultation">Custom Project / Consultation</option></optgroup>`;
     serviceSelect.innerHTML = prodGroup + srvGroup;
+  }
+
+  const featuredFirstEl = document.querySelector<HTMLElement>("[data-featured-first-project]");
+  if (featuredFirstEl) {
+    const firstProd =
+      (Array.isArray(products) && products[0]) ||
+      (Array.isArray(projects) && projects[0]
+        ? projectToProductItem(projects[0])
+        : null);
+    if (firstProd) {
+      const slug = slugifyProductName(firstProd.name);
+      const href = `/products/view?slug=${encodeURIComponent(slug)}`;
+      const categoryLabel = (firstProd.category || "Featured System").toUpperCase();
+      const summaryText = firstProd.tagline || firstProd.description || "";
+      const previewImage =
+        (firstProd.showcase_config?.spotlightImage || "").trim() ||
+        (firstProd.image_url || "").trim() ||
+        "/images/image1.webp";
+
+      featuredFirstEl.innerHTML = `
+        <a
+          href="${escapeHtml(href)}"
+          class="group block rounded-2xl border border-box-border bg-white dark:bg-[#000000] shadow-sm hover:border-primary/45 hover:shadow-md transition duration-300 overflow-hidden"
+        >
+          <div class="grid lg:grid-cols-12 items-stretch">
+            <div class="lg:col-span-5 p-7 sm:p-10 lg:p-12 flex flex-col justify-center gap-4">
+              <div class="flex items-center gap-3">
+                <span class="w-11 h-11 rounded-xl border border-box-border bg-[#eef0f4]/80 dark:bg-[#130c2d] text-heading-1 flex items-center justify-center shrink-0 group-hover:border-primary/40 group-hover:text-primary transition" aria-hidden="true">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0l-5.571 3-5.571-3" />
+                  </svg>
+                </span>
+                <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+                  FEATURED &middot; ${escapeHtml(categoryLabel)}
+                </span>
+              </div>
+              <h3 class="text-2xl sm:text-3xl font-bold text-heading-1 tracking-tight leading-snug group-hover:text-primary transition">
+                ${escapeHtml(firstProd.name)}
+              </h3>
+              <p class="text-sm sm:text-base text-heading-3 leading-relaxed line-clamp-2">
+                ${escapeHtml(summaryText)}
+              </p>
+              <div class="pt-1">
+                <span class="inline-flex items-center gap-1.5 text-sm font-bold text-primary group-hover:gap-2.5 transition-all">
+                  <span>Explore ${escapeHtml(firstProd.name)}</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </span>
+              </div>
+            </div>
+            <div class="lg:col-span-7 bg-[#130c2d] pt-6 px-5 sm:pt-8 sm:px-8 lg:pt-9 lg:px-9 flex items-end overflow-hidden relative">
+              <div class="w-full rounded-t-2xl border-t border-x border-white/15 bg-white/[0.06] pt-3 px-3 sm:pt-4 sm:px-4 transition duration-500 group-hover:-translate-y-1">
+                <div class="rounded-t-xl overflow-hidden bg-white shadow-2xl border-t border-x border-black/10">
+                  <img
+                    src="${escapeHtml(previewImage)}"
+                    alt="${escapeHtml(firstProd.name)} application interface"
+                    width="960"
+                    height="600"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full block aspect-[16/10] object-cover object-top group-hover:scale-[1.015] transition duration-500"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </a>`;
+    }
   }
 
   setText("[data-products-title]", settings.products_title);

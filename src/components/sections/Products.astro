@@ -4,6 +4,7 @@ import Paragraph from "../shared/Paragraph.astro";
 import Title from "../shared/Title.astro";
 import { buildWhatsAppUrl, DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
 import { slugifyProductName } from "../../utils/product-tours";
+import { renderSystemsHubHtml } from "../../utils/systems-hub";
 
 export interface Props {
   siteData?: FullSiteData;
@@ -11,38 +12,10 @@ export interface Props {
 }
 
 const { siteData = DEFAULT_SITE_DATA, compact = false } = Astro.props;
-const { settings, products } = siteData;
+const { settings, products, projects } = siteData;
 const categories = ["All", ...Array.from(new Set(products.map((p) => p.category)))];
 const spotlightProduct = products.find((p) => p.is_featured) || products[0];
-
-const leftRingProducts = products.slice(0, 2);
-const rightRingProducts = products.slice(2, 4);
-const bottomRowProducts = products.slice(4);
-
-function ringTone(idx: number) {
-  if (idx % 4 === 0) {
-    return {
-      card: "bg-[#130c2d] text-[#eef0f4] border-white/10",
-      sub: "text-[#eef0f4]/75",
-    };
-  }
-  if (idx % 4 === 1) {
-    return {
-      card: "bg-primary/10 dark:bg-primary/15 text-heading-1 border-primary/20",
-      sub: "text-heading-3",
-    };
-  }
-  if (idx % 4 === 2) {
-    return {
-      card: "bg-primary text-white border-primary",
-      sub: "text-white/85",
-    };
-  }
-  return {
-    card: "bg-box-bg text-heading-1 border-box-border",
-    sub: "text-heading-3",
-  };
-}
+const hubHtml = renderSystemsHubHtml(settings, products, projects);
 ---
 
 <section id="products" class="relative">
@@ -75,140 +48,9 @@ function ringTone(idx: number) {
         )}
       </div>
 
-      <!-- Clean 3-Column Hub Ring (Connector lines live ONLY inside center gutter, never touching text) -->
-      <div data-products-hub class="space-y-5">
-        <div class="grid lg:grid-cols-12 gap-5 items-center">
-          <!-- Left Pair -->
-          <div class="lg:col-span-5 space-y-5">
-            {leftRingProducts.map((prod, idx) => {
-              const tone = ringTone(idx);
-              const slug = slugifyProductName(prod.name);
-              return (
-                <a
-                  href={`/products/view?slug=${encodeURIComponent(slug)}`}
-                  class={`group rounded-3xl border p-5 flex items-center gap-4 hover:-translate-y-1 transition duration-300 shadow-lg shadow-box-shadow ${tone.card}`}
-                >
-                  <img
-                    src={prod.image_url || "/images/image1.webp"}
-                    alt={prod.name}
-                    width="112"
-                    height="84"
-                    loading="lazy"
-                    decoding="async"
-                    class="w-24 h-20 rounded-2xl object-cover border border-white/15 shrink-0 group-hover:scale-105 transition duration-300"
-                  />
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <h3 class="font-bold text-base sm:text-lg truncate">{prod.name}</h3>
-                      <span aria-hidden="true" class="font-bold group-hover:translate-x-1 transition shrink-0">&rarr;</span>
-                    </div>
-                    <p class={`text-xs sm:text-sm mt-1 line-clamp-2 ${tone.sub}`}>
-                      {prod.tagline || prod.description}
-                    </p>
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-
-          <!-- Center Jsomtech Hub with Clean Non-Overlapping Connectors -->
-          <div class="hidden lg:flex lg:col-span-2 items-center justify-center relative h-64">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 180 240"
-              class="absolute inset-0 w-full h-full pointer-events-none"
-            >
-              <path d="M90 120 C52 120 32 62 0 58" fill="none" stroke="#6027ff" stroke-opacity="0.45" stroke-width="2" />
-              <path d="M90 120 C52 120 32 178 0 182" fill="none" stroke="#6027ff" stroke-opacity="0.45" stroke-width="2" />
-              <path d="M90 120 C128 120 148 62 180 58" fill="none" stroke="#6027ff" stroke-opacity="0.45" stroke-width="2" />
-              <path d="M90 120 C128 120 148 178 180 182" fill="none" stroke="#6027ff" stroke-opacity="0.45" stroke-width="2" />
-              <circle cx="4" cy="58" r="3.5" fill="#6027ff" />
-              <circle cx="4" cy="182" r="3.5" fill="#6027ff" />
-              <circle cx="176" cy="58" r="3.5" fill="#6027ff" />
-              <circle cx="176" cy="182" r="3.5" fill="#6027ff" />
-            </svg>
-            <div class="relative z-10 w-28 h-28 rounded-full bg-box-bg border-2 border-primary/35 shadow-2xl shadow-primary/20 flex flex-col items-center justify-center gap-1">
-              <img
-                src={settings.logo_url || "/images/jsomtech-logo.webp"}
-                alt={settings.brand_name}
-                width="48"
-                height="48"
-                class="w-12 h-12 rounded-full object-cover border border-box-border"
-              />
-              <span class="text-[10px] font-bold tracking-widest text-primary uppercase">
-                {settings.brand_name}
-              </span>
-            </div>
-          </div>
-
-          <!-- Right Pair -->
-          <div class="lg:col-span-5 space-y-5">
-            {rightRingProducts.map((prod, idx) => {
-              const tone = ringTone(idx + 2);
-              const slug = slugifyProductName(prod.name);
-              return (
-                <a
-                  href={`/products/view?slug=${encodeURIComponent(slug)}`}
-                  class={`group rounded-3xl border p-5 flex items-center gap-4 hover:-translate-y-1 transition duration-300 shadow-lg shadow-box-shadow ${tone.card}`}
-                >
-                  <img
-                    src={prod.image_url || "/images/image1.webp"}
-                    alt={prod.name}
-                    width="112"
-                    height="84"
-                    loading="lazy"
-                    decoding="async"
-                    class="w-24 h-20 rounded-2xl object-cover border border-white/15 shrink-0 group-hover:scale-105 transition duration-300"
-                  />
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <h3 class="font-bold text-base sm:text-lg truncate">{prod.name}</h3>
-                      <span aria-hidden="true" class="font-bold group-hover:translate-x-1 transition shrink-0">&rarr;</span>
-                    </div>
-                    <p class={`text-xs sm:text-sm mt-1 line-clamp-2 ${tone.sub}`}>
-                      {prod.tagline || prod.description}
-                    </p>
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-        </div>
-
-        <!-- Additional Systems Row (when Admin adds 5, 6, 7, 8+ systems!) -->
-        {bottomRowProducts.length > 0 && (
-          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {bottomRowProducts.map((prod, idx) => {
-              const tone = ringTone(idx);
-              const slug = slugifyProductName(prod.name);
-              return (
-                <a
-                  href={`/products/view?slug=${encodeURIComponent(slug)}`}
-                  class={`group rounded-3xl border p-5 flex flex-col justify-between gap-4 hover:-translate-y-1 transition duration-300 shadow-lg shadow-box-shadow ${tone.card}`}
-                >
-                  <img
-                    src={prod.image_url || "/images/image1.webp"}
-                    alt={prod.name}
-                    width="320"
-                    height="180"
-                    loading="lazy"
-                    decoding="async"
-                    class="w-full aspect-[16/10] rounded-2xl object-cover border border-white/15 group-hover:scale-105 transition duration-300"
-                  />
-                  <div>
-                    <div class="flex items-center justify-between gap-2">
-                      <h3 class="font-bold text-base truncate">{prod.name}</h3>
-                      <span aria-hidden="true" class="font-bold group-hover:translate-x-1 transition">&rarr;</span>
-                    </div>
-                    <p class={`text-xs mt-1 line-clamp-2 ${tone.sub}`}>
-                      {prod.tagline || prod.description}
-                    </p>
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-        )}
+      <!-- Dynamic 3D Perimeter Ring Hub — Automatically Connects EVERY Product & Project to Central Jsomtech Hub -->
+      <div data-products-hub>
+        <Fragment set:html={hubHtml} />
       </div>
     </div>
 
@@ -256,7 +98,6 @@ function ringTone(idx: number) {
           </div>
         </div>
         <div class="lg:col-span-7 bg-[#130c2d] p-5 sm:p-8 flex items-center justify-center relative overflow-hidden">
-          <div aria-hidden="true" class="absolute -top-12 -right-12 w-56 h-56 rounded-full bg-primary/30 blur-3xl pointer-events-none"></div>
           <div class="w-full rounded-2xl border border-white/15 bg-black/40 p-2 shadow-2xl relative z-10">
             <div class="flex items-center gap-1.5 px-2.5 pb-2">
               <span class="w-2.5 h-2.5 rounded-full bg-rose-400/80"></span>
@@ -411,6 +252,13 @@ function ringTone(idx: number) {
 </section>
 
 <script>
+  import { drawAllHubConnectors } from "../../utils/systems-hub";
+
+  const redraw = () => requestAnimationFrame(() => drawAllHubConnectors(document));
+  redraw();
+  window.addEventListener("load", redraw);
+  window.addEventListener("resize", redraw);
+
   document.addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement).closest("[data-product-filter]") as HTMLButtonElement | null;
     if (!btn) return;

@@ -13,7 +13,20 @@ export interface NavItem {
 }
 
 export type ShowcaseTemplate = "dashboard_cards" | "building_floors" | "visual_showcase";
-export type ShowcaseVisualMode = "auto" | "animated" | "images";
+export type ShowcaseVisualMode = "auto" | "animated" | "3d_isometric" | "images";
+export type Scene3DTheme =
+  | "auto"
+  | "hospital_clinic"
+  | "blood_donation"
+  | "flight_travel_agency"
+  | "enterprise_hq"
+  | "retail_pos_erp"
+  | "school_erp"
+  | "ict_academy"
+  | "campus_library"
+  | "contributions_fintech"
+  | "property_estate"
+  | "ai_portfolio_lab";
 
 export interface ShowcaseStageInput {
   code?: string;
@@ -34,9 +47,22 @@ export interface ShowcaseFaqInput {
   answer: string;
 }
 
+export interface ShowcaseKpiInput {
+  label: string;
+  value: string;
+  delta?: string;
+}
+
 export interface ShowcaseConfig {
   template?: ShowcaseTemplate;
   visualMode?: ShowcaseVisualMode;
+  scene3d?: Scene3DTheme;
+  /** Controls Section 4 Spotlight Dashboard: "interactive" (default, switcher hidden), "screenshot" (uploaded image only), or "toggle" (shows Interactive <-> Real Portal switcher). */
+  spotlightDisplayMode?: "interactive" | "screenshot" | "toggle";
+  /** Controls whether "Open Live ↗" button is displayed in the Spotlight Dashboard (false/hidden by default). */
+  showLiveLink?: boolean;
+  spotlightUrl?: string;
+  spotlightKpis?: ShowcaseKpiInput[];
   heroPrefix?: string;
   heroHighlight?: string;
   heroSubtitle?: string;
@@ -120,6 +146,25 @@ export interface SiteSettings {
   phone_number: string;
   office_location: string;
   working_hours: string;
+  /** Pause / Maintenance Mode: stops public browsing until updates finish. */
+  maintenance_mode?: boolean;
+  maintenance_title?: string;
+  maintenance_message?: string;
+  maintenance_eta?: string;
+  /** Stealth Admin Security: returns 404 Page Not Found on /admin for normal visitors. */
+  hide_admin_page?: boolean;
+  /** One-way SHA-256 hex hash of the private Admin Access Key (never stored in plaintext). */
+  admin_access_hash?: string;
+}
+
+export interface RecycleBinItem {
+  id: string;
+  source_table: string;
+  source_id: string;
+  item_label: string;
+  item_summary: string;
+  payload: Record<string, any>;
+  deleted_at: string;
 }
 
 export interface HeroSection {
@@ -421,6 +466,22 @@ export const DEFAULT_OFFICE_LOCATION = "Jsomtech Digital Studio (Update your loc
 export const DEFAULT_WORKING_HOURS = "Saturday – Thursday, 8:00 AM – 5:00 PM";
 export const DEFAULT_WHATSAPP_MESSAGE =
   "Hello Jsomtech! I would like to inquire about your services or request a project demo.";
+export const DEFAULT_MAINTENANCE_TITLE = "We're Upgrading Our Website";
+export const DEFAULT_MAINTENANCE_MESSAGE =
+  "Jsomtech is currently undergoing scheduled maintenance and updates. We'll be back online shortly.";
+export const DEFAULT_MAINTENANCE_ETA = "Back online shortly";
+/** Default SHA-256 hex hash for initial access key "jsom-owner" (Admin can change anytime in Security settings). */
+export const DEFAULT_ADMIN_ACCESS_KEY = "jsom-owner";
+export const DEFAULT_ADMIN_ACCESS_HASH =
+  "7161155f5661bddc0a1176d2052c2bf0aba773eba7acd6d5d9cf298bad1ffb58";
+
+export async function sha256Hex(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 
 export function buildWhatsAppUrl(
   rawPhone: string | null | undefined,
@@ -437,37 +498,61 @@ export function applyWhatsAppFallback(
   mergedSettings: SiteSettings,
   footer: FooterSection
 ): SiteSettings {
-  const hasExplicitDbColumn =
+  let result: SiteSettings = { ...mergedSettings };
+
+  const hasExplicitWaColumn =
     rawSettings !== null &&
     rawSettings !== undefined &&
     Object.prototype.hasOwnProperty.call(rawSettings, "whatsapp_number");
 
-  if (hasExplicitDbColumn) {
-    return mergedSettings;
-  }
+  if (!hasExplicitWaColumn) {
+    const waEntry = Array.isArray(footer?.social_links)
+      ? footer.social_links.find((s) => s.platform?.toLowerCase() === "whatsapp")
+      : undefined;
 
-  const waEntry = Array.isArray(footer?.social_links)
-    ? footer.social_links.find((s) => s.platform?.toLowerCase() === "whatsapp")
-    : undefined;
-
-  if (waEntry) {
-    if (waEntry.number !== undefined) {
-      return {
-        ...mergedSettings,
-        whatsapp_number: waEntry.number,
-        whatsapp_message: waEntry.message || mergedSettings.whatsapp_message,
-      };
-    }
-    const match = String(waEntry.url || "").match(/wa\.me\/(\d+)/);
-    if (match?.[1]) {
-      return {
-        ...mergedSettings,
-        whatsapp_number: `+${match[1]}`,
-      };
+    if (waEntry) {
+      if (waEntry.number !== undefined) {
+        result = {
+          ...result,
+          whatsapp_number: waEntry.number,
+          whatsapp_message: waEntry.message || result.whatsapp_message,
+        };
+      } else {
+        const match = String(waEntry.url || "").match(/wa\.me\/(\d+)/);
+        if (match?.[1]) {
+          result = { ...result, whatsapp_number: `+${match[1]}` };
+        }
+      }
     }
   }
 
-  return mergedSettings;
+  // Zero-migration fallback for Maintenance Mode & Stealth Admin Security settings
+  const hasExplicitSecColumn =
+    rawSettings !== null &&
+    rawSettings !== undefined &&
+    Object.prototype.hasOwnProperty.call(rawSettings, "maintenance_mode");
+
+  if (!hasExplicitSecColumn) {
+    const secEntry = Array.isArray(footer?.social_links)
+      ? (footer.social_links.find((s) => s.platform === "__jsom_security__") as any)
+      : undefined;
+    if (secEntry && typeof secEntry === "object") {
+      result = {
+        ...result,
+        maintenance_mode: Boolean(secEntry.maintenance_mode),
+        maintenance_title: secEntry.maintenance_title || result.maintenance_title,
+        maintenance_message: secEntry.maintenance_message || result.maintenance_message,
+        maintenance_eta: secEntry.maintenance_eta || result.maintenance_eta,
+        hide_admin_page:
+          typeof secEntry.hide_admin_page === "boolean"
+            ? secEntry.hide_admin_page
+            : result.hide_admin_page,
+        admin_access_hash: secEntry.admin_access_hash || result.admin_access_hash,
+      };
+    }
+  }
+
+  return result;
 }
 
 export const DEFAULT_SITE_DATA: FullSiteData = {
@@ -617,6 +702,12 @@ export const DEFAULT_SITE_DATA: FullSiteData = {
     phone_number: DEFAULT_PHONE_NUMBER,
     office_location: DEFAULT_OFFICE_LOCATION,
     working_hours: DEFAULT_WORKING_HOURS,
+    maintenance_mode: false,
+    maintenance_title: DEFAULT_MAINTENANCE_TITLE,
+    maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
+    maintenance_eta: DEFAULT_MAINTENANCE_ETA,
+    hide_admin_page: true,
+    admin_access_hash: DEFAULT_ADMIN_ACCESS_HASH,
   },
   hero: {
     id: 1,

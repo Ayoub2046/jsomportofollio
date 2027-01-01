@@ -7,11 +7,21 @@ import {
   type ProductTourContent,
 } from "../utils/product-tours";
 import {
-  renderBentoMiniVisualHtml,
   renderSpotlightDashboardHtml,
   renderStageVisualHtml,
 } from "../utils/animated-dashboards";
+import {
+  renderIsometricRoom3DHtml,
+  renderProjectBuilding3DHtml,
+} from "../utils/isometric-building-3d";
+import {
+  renderBento3DSceneHtml,
+  renderBottomCtaOrbit3DHtml,
+  renderTeamFeature3DIconHtml,
+  renderWorkflowSkylineBannerHtml,
+} from "../utils/maareeye-3d-illustrations";
 import { initProductTourPage } from "./product-tour";
+import { refreshImageAnimations } from "./animations";
 
 function esc(val: unknown): string {
   return String(val ?? "")
@@ -25,42 +35,52 @@ function esc(val: unknown): string {
 function stageStyle(idx: number) {
   if (idx === 0) {
     return {
-      card: "bg-primary/10 dark:bg-primary/15 border-primary/20 text-heading-1",
+      card: "bg-[#eef0f4] dark:bg-[#130c2d] border-box-border text-heading-1",
       sub: "text-heading-3",
-      badge: "bg-primary text-white",
-      chip: "bg-box-bg/90 border-box-border text-heading-2",
+      badge: "bg-[#130c2d] text-white",
+      chip: "bg-box-bg border-box-border text-heading-2",
     };
   }
   if (idx === 1) {
     return {
-      card: "bg-[#8f67ff]/15 dark:bg-[#8f67ff]/20 border-[#8f67ff]/30 text-heading-1",
+      card: "bg-white dark:bg-[#000000] border-box-border text-heading-1",
       sub: "text-heading-3",
       badge: "bg-[#130c2d] text-white",
-      chip: "bg-box-bg/90 border-box-border text-heading-2",
+      chip: "bg-[#eef0f4] dark:bg-white/10 border-box-border text-heading-2",
     };
   }
   if (idx === 2) {
     return {
       card: "bg-[#130c2d] border-white/10 text-[#eef0f4]",
       sub: "text-[#eef0f4]/75",
-      badge: "bg-primary text-white",
+      badge: "bg-[#6027ff] text-white",
       chip: "bg-white/10 border-white/15 text-white",
     };
   }
   return {
-    card: "bg-primary border-primary text-white",
+    card: "bg-[#6027ff] border-[#6027ff] text-white",
     sub: "text-white/85",
-    badge: "bg-white text-primary",
+    badge: "bg-white text-[#130c2d]",
     chip: "bg-white/15 border-white/25 text-white",
   };
 }
 
 function bentoTone(tone: string) {
-  if (tone === "midnight") return { box: "bg-[#130c2d] text-white border-white/10", sub: "text-[#eef0f4]/75" };
-  if (tone === "primary") return { box: "bg-[#6027ff] text-white border-[#6027ff]", sub: "text-white/85" };
-  if (tone === "dark") return { box: "bg-[#0d0821] text-white border-white/10", sub: "text-[#eef0f4]/75" };
-  if (tone === "soft") return { box: "bg-primary/10 dark:bg-primary/20 text-heading-1 border-primary/20", sub: "text-heading-3" };
-  return { box: "bg-box-bg text-heading-1 border-box-border", sub: "text-heading-3" };
+  if (tone === "midnight")
+    return { box: "bg-[#130c2d] text-white border-white/10", sub: "text-[#eef0f4]/75" };
+  if (tone === "primary")
+    return { box: "bg-[#6027ff] text-white border-[#6027ff]", sub: "text-white/85" };
+  if (tone === "dark")
+    return { box: "bg-[#000000] text-white border-white/10", sub: "text-[#eef0f4]/75" };
+  if (tone === "soft")
+    return {
+      box: "bg-[#eef0f4] dark:bg-[#130c2d] text-heading-1 border-box-border",
+      sub: "text-heading-3",
+    };
+  return {
+    box: "bg-white dark:bg-[#000000] text-heading-1 border-box-border",
+    sub: "text-heading-3",
+  };
 }
 
 function renderTopSection(
@@ -71,114 +91,92 @@ function renderTopSection(
   const backHref = tour.itemType === "project" ? "/projects" : "/products";
   const backLabel = tour.itemType === "project" ? "Our Work" : "Products";
   const floorsTopDown = [...tour.floors].reverse();
+  const useMaareeyeLayout =
+    tour.template === "building_floors" ||
+    (tour.visualMode !== "images" && tour.visualMode !== "animated");
 
-  if (tour.template === "building_floors") {
+  const waSvg = `<svg viewBox="0 0 24 24" class="w-4 h-4 fill-current shrink-0" aria-hidden="true"><path d="M12.03 2C6.51 2 2.04 6.47 2.04 11.99c0 1.76.46 3.48 1.33 4.99L2 22l5.16-1.35a9.96 9.96 0 004.87 1.26h.01c5.52 0 9.99-4.47 9.99-9.99S17.55 2 12.03 2zm5.82 14.16c-.25.7-1.45 1.34-2 1.42-.51.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.77-2.18 1.04-2.47c.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.25.6.84 2.05.91 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.05 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.64-.07.18-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.49.22.57.34.07.13.07.72-.18 1.42z" /></svg>`;
+
+  if (useMaareeyeLayout) {
     return `
-      <section class="relative pt-28 sm:pt-32 pb-14 md:pb-16 overflow-hidden">
-        <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5">
+      <!-- SECTION 1: CLEAN STUDIO HERO + FLOATING 4-FLOOR 3D ANIMATED ISOMETRIC BUILDING -->
+      <section class="relative pt-28 sm:pt-32 pb-16 md:pb-20 overflow-hidden">
+        <div aria-hidden="true" class="absolute inset-0 pointer-events-none opacity-45 dark:opacity-15" style="background-image: radial-gradient(rgba(19, 12, 45, 0.12) 1px, transparent 1px); background-size: 24px 24px;"></div>
+        <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 relative z-10">
           <div class="grid lg:grid-cols-12 gap-10 lg:gap-8 items-center">
             <div class="lg:col-span-6 space-y-5">
               <div class="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-widest text-heading-3">
-                <span class="w-7 h-7 rounded-lg bg-[#130c2d] text-white inline-flex items-center justify-center text-[11px] font-bold">${esc(product.name.slice(0, 2).toUpperCase())}</span>
+                <span class="w-8 h-8 rounded-xl bg-[#130c2d] text-white inline-flex items-center justify-center text-[11px] font-bold shadow-sm">${esc(product.name.slice(0, 2).toUpperCase())}</span>
                 <a href="${backHref}" class="hover:text-primary transition">${backLabel}</a>
                 <span>/</span>
                 <span class="text-primary">${esc(product.name)}</span>
               </div>
-              <h1 class="text-4xl sm:text-5xl lg:text-[3.4rem] font-bold leading-[1.08] tracking-tight text-heading-1">
+              <h1 class="text-4xl sm:text-5xl lg:text-[3.6rem] font-bold leading-[1.06] tracking-tight text-heading-1">
                 <span class="block">${esc(tour.heroPrefix)}</span>
-                <span class="block text-gradient-animate text-transparent bg-clip-text bg-gradient-to-r from-[#6027ff] via-[#8f67ff] to-[#6027ff]">${esc(tour.heroHighlight)}</span>
+                <span class="block text-[#6027ff]">${esc(tour.heroHighlight)}</span>
               </h1>
               <p class="text-base sm:text-lg text-heading-3 leading-relaxed max-w-xl">${esc(tour.heroSubtitle)}</p>
               <div class="pt-2 flex flex-wrap items-center gap-4">
-                <button type="button" data-open-inquiry data-inquiry-topic="${esc(`Product Demo: ${product.name}`)}" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-lg shadow-primary/25 cursor-pointer">
-                  <span>Ask for a demo</span><span>&rarr;</span>
-                </button>
-                ${waDemoUrl ? `<a href="${esc(waDemoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-primary/35 bg-primary/10 text-primary text-sm font-semibold hover:bg-primary hover:text-white transition">WhatsApp Demo</a>` : ""}
-                <a href="#inside-the-system" class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline px-1">Take the tour &darr;</a>
+                ${
+                  waDemoUrl
+                    ? `<a href="${esc(waDemoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-lg shadow-primary/25">${waSvg}<span>Ask for a demo</span></a>`
+                    : `<button type="button" data-open-inquiry data-inquiry-topic="${esc(`Product Demo: ${product.name}`)}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-lg shadow-primary/25 cursor-pointer"><span>Ask for a demo</span><span>&rarr;</span></button>`
+                }
+                <a href="#inside-the-system" class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline px-2 py-2">Take the tour &darr;</a>
               </div>
             </div>
             <div class="lg:col-span-6 flex justify-center lg:justify-end">
-              <div class="w-full max-w-lg rounded-3xl border border-box-border bg-box-bg/85 p-5 sm:p-7 shadow-xl shadow-box-shadow">
-                <div class="flex items-center justify-between pb-4 mb-4 border-b border-box-border">
-                  <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#130c2d] text-white text-xs font-bold">
-                    <span class="w-2 h-2 rounded-full bg-[#8f67ff]"></span>
-                    <span>${esc(product.name)}</span>
-                  </div>
-                  <span class="text-[11px] font-semibold uppercase tracking-wider text-heading-3">4 Connected Floors</span>
-                </div>
-                <div class="space-y-2.5">
-                  ${floorsTopDown
-                    .map(
-                      (fl, i) => `
-                    <a href="#floor-${fl.code.toLowerCase()}" class="group flex items-center justify-between gap-4 p-3.5 rounded-2xl border border-box-border bg-body/75 hover:border-primary hover:bg-primary/10 transition duration-200">
-                      <div class="flex items-center gap-3.5 min-w-0">
-                        <span class="w-10 h-10 rounded-xl font-bold text-sm flex items-center justify-center shrink-0 transition ${i === 0 ? "bg-primary text-white" : "bg-[#130c2d] text-[#eef0f4] group-hover:bg-primary"}">${esc(fl.code)}</span>
-                        <div class="min-w-0">
-                          <div class="text-[11px] font-bold uppercase tracking-wider text-primary">${esc(fl.code)} &middot; ${esc(fl.shortName)}</div>
-                          <div class="text-sm font-semibold text-heading-1 truncate">${esc(fl.title)}</div>
-                        </div>
-                      </div>
-                      <span class="text-heading-3 group-hover:text-primary text-sm">&rarr;</span>
-                    </a>`
-                    )
-                    .join("")}
-                </div>
+              <div data-parallax-wrapper data-parallax-speed="0.04" class="w-full">
+                ${renderProjectBuilding3DHtml(product.name, tour.floors, tour.scene3d)}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="inside-the-system" class="bg-[#130c2d] text-[#eef0f4] py-16 md:py-20 scroll-mt-20">
-        <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-10">
-          <div class="max-w-2xl space-y-2">
-            <p class="inline-flex items-center gap-2 text-[#8f67ff] text-xs font-bold uppercase tracking-widest">
+      <!-- SECTION 2: INSIDE THE BUILDING — GO UP ONE FLOOR AT A TIME -->
+      <section id="inside-the-system" class="bg-[#130c2d] text-[#eef0f4] py-16 md:py-24 scroll-mt-16">
+        <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-14">
+          <div class="max-w-2xl space-y-2.5 lg:pl-24">
+            <p class="inline-flex items-center gap-2 text-[#eef0f4]/75 text-xs font-bold uppercase tracking-widest">
               <span class="w-2 h-2 rounded-sm bg-[#6027ff]"></span><span>Inside the building</span>
             </p>
-            <h2 class="text-3xl sm:text-4xl font-bold text-white">Go up one floor at a time</h2>
-            <p class="text-sm sm:text-base text-[#eef0f4]/75">Each floor is a connected department inside ${esc(product.name)} sharing live records.</p>
+            <h2 class="text-3xl sm:text-4xl lg:text-[2.6rem] font-bold text-white tracking-tight">Go up one floor at a time</h2>
+            <p class="text-sm sm:text-base text-[#eef0f4]/70 leading-relaxed">Each floor is a connected part of ${esc(product.name)}. They share the exact same live records, so work moves upstairs without anyone typing it twice.</p>
           </div>
-          <div class="grid lg:grid-cols-12 gap-8 items-start">
-            <div class="lg:col-span-2 lg:sticky lg:top-28 flex lg:flex-col items-center gap-2 z-10">
-              <div data-elevator-nav class="inline-flex lg:flex-col items-center gap-1.5 p-2 rounded-2xl border border-white/15 bg-black/30">
+          <div class="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            <div class="lg:col-span-2 lg:sticky lg:top-28 flex lg:flex-col items-center gap-2.5 z-10">
+              <div data-elevator-nav class="inline-flex lg:flex-col items-center gap-1.5 p-2 rounded-2xl border border-white/15 bg-[#000000]/45 backdrop-blur-md shadow-xl">
                 ${floorsTopDown
                   .map(
                     (fl) =>
-                      `<a href="#floor-${fl.code.toLowerCase()}" data-elevator-btn="${esc(fl.code)}" class="w-10 h-10 rounded-xl font-bold text-sm flex items-center justify-center transition ${fl.code === "G" ? "bg-[#6027ff] text-white shadow-md" : "text-[#eef0f4]/70 hover:bg-white/10 hover:text-white"}">${esc(fl.code)}</a>`
+                      `<a href="#floor-${fl.code.toLowerCase()}" data-elevator-btn="${esc(fl.code)}" class="w-10 h-10 rounded-xl font-bold text-sm flex items-center justify-center transition duration-200 ${fl.code === "G" ? "bg-[#6027ff] text-white" : "text-[#eef0f4]/70 hover:bg-white/10 hover:text-white"}">${esc(fl.code)}</a>`
                   )
                   .join("")}
               </div>
-              <span class="text-[10px] font-bold uppercase tracking-widest text-[#eef0f4]/50">Floor</span>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-[#eef0f4]/45">Floor</span>
             </div>
-            <div class="lg:col-span-10 space-y-12 md:space-y-16">
+            <div class="lg:col-span-10 space-y-16 md:space-y-24">
               ${tour.floors
                 .map(
                   (fl, fIdx) => `
-                <article id="floor-${fl.code.toLowerCase()}" data-tour-floor="${esc(fl.code)}" class="scroll-mt-28 grid md:grid-cols-12 gap-8 items-center pb-10 border-b border-white/10 last:border-b-0 last:pb-0">
-                  <div class="md:col-span-7 space-y-4">
-                    <p class="text-xs font-bold uppercase tracking-widest text-[#8f67ff]">${esc(fl.floorLabel)}</p>
-                    <h3 class="text-2xl sm:text-3xl font-bold text-white">${esc(fl.title)}</h3>
-                    <p class="text-sm sm:text-base text-[#eef0f4]/75 leading-relaxed">${esc(fl.summary)}</p>
-                    <div class="pt-3 divide-y divide-white/10 border-t border-white/10">
+                <article id="floor-${fl.code.toLowerCase()}" data-tour-floor="${esc(fl.code)}" class="scroll-mt-28 grid md:grid-cols-12 gap-8 lg:gap-12 items-center">
+                  <div class="md:col-span-6 space-y-4">
+                    <p class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[#eef0f4]/70"><span class="w-1.5 h-1.5 rounded-sm bg-[#6027ff]"></span><span>${esc(fl.floorLabel)}</span></p>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-white leading-snug">${esc(fl.title)}</h3>
+                    <p class="text-sm sm:text-base text-[#eef0f4]/70 leading-relaxed">${esc(fl.summary)}</p>
+                    <div class="pt-4 divide-y divide-white/10 border-t border-white/10">
                       ${fl.modules
                         .map(
                           (m) =>
-                            `<div class="py-3.5 grid sm:grid-cols-12 gap-2 sm:gap-4"><div class="sm:col-span-4 font-bold text-sm text-white">${esc(m.name)}</div><div class="sm:col-span-8 text-xs sm:text-sm text-[#eef0f4]/75 leading-relaxed">${esc(m.description)}</div></div>`
+                            `<div class="py-3.5 grid sm:grid-cols-12 gap-2 sm:gap-4"><div class="sm:col-span-4 font-bold text-sm text-white">${esc(m.name)}</div><div class="sm:col-span-8 text-xs sm:text-sm text-[#eef0f4]/70 leading-relaxed">${esc(m.description)}</div></div>`
                         )
                         .join("")}
                     </div>
                   </div>
-                  <div class="md:col-span-5">
-                    <div class="rounded-3xl border border-white/10 bg-white/5 p-4 space-y-3 shadow-xl">
-                      <div class="flex items-center justify-between text-xs px-1">
-                        <span class="px-2.5 py-1 rounded-full bg-[#6027ff] text-white font-bold">Floor ${esc(fl.code)}</span>
-                        <span class="text-[#eef0f4]/60 font-mono text-[11px]">${esc(fl.shortName)}</span>
-                      </div>
-                      ${renderStageVisualHtml(fl, fIdx, product, tour.visualMode)}
-                      <div class="flex items-center justify-between text-xs text-[#eef0f4]/70 px-1">
-                        <span>Shared live workspace</span>
-                        <span class="text-[#8f67ff] font-semibold">Module ${fIdx + 1} of 4</span>
-                      </div>
+                  <div class="md:col-span-6 flex items-center justify-center">
+                    <div class="w-full max-w-[440px] drop-shadow-[0_24px_32px_rgba(0,0,0,0.45)]">
+                      ${renderIsometricRoom3DHtml(fl, fIdx, tour.scene3d)}
                     </div>
                   </div>
                 </article>`
@@ -190,82 +188,7 @@ function renderTopSection(
       </section>`;
   }
 
-  if (tour.template === "visual_showcase") {
-    return `
-      <section class="relative pt-28 sm:pt-32 pb-12 overflow-hidden">
-        <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-8">
-          <div class="grid lg:grid-cols-12 gap-6 items-end">
-            <div class="lg:col-span-7 space-y-4">
-              <div class="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-widest text-heading-3">
-                <a href="${backHref}" class="hover:text-primary transition">${backLabel}</a>
-                <span>/</span>
-                <span class="text-primary">${esc(product.category)}</span>
-              </div>
-              <h1 class="text-4xl sm:text-5xl font-bold leading-[1.08] tracking-tight text-heading-1">
-                <span class="block">${esc(tour.heroPrefix)}</span>
-                <span class="block text-gradient-animate text-transparent bg-clip-text bg-gradient-to-r from-[#6027ff] via-[#8f67ff] to-[#6027ff]">${esc(tour.heroHighlight)}</span>
-              </h1>
-            </div>
-            <div class="lg:col-span-5 space-y-4">
-              <p class="text-sm sm:text-base text-heading-3 leading-relaxed">${esc(tour.heroSubtitle)}</p>
-              <div class="flex flex-wrap items-center gap-3">
-                <button type="button" data-open-inquiry data-inquiry-topic="${esc(`Similar Project Inquiry: ${product.name}`)}" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-lg shadow-primary/25 cursor-pointer">
-                  <span>Start a Similar Project</span><span>&rarr;</span>
-                </button>
-                ${waDemoUrl ? `<a href="${esc(waDemoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-primary/35 bg-primary/10 text-primary text-sm font-semibold hover:bg-primary hover:text-white transition">WhatsApp Us</a>` : ""}
-              </div>
-            </div>
-          </div>
-
-          <div class="rounded-3xl border border-box-border bg-[#130c2d] p-4 sm:p-6 shadow-2xl overflow-hidden">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 text-xs text-[#eef0f4]/75">
-              <span class="font-bold uppercase tracking-widest text-[#8f67ff]">${esc(product.name)} &middot; Case Study</span>
-              <span class="px-3 py-1 rounded-full bg-white/10 text-white font-semibold">${esc(tour.adoptionCount)} ${esc(tour.adoptionLabel)}</span>
-            </div>
-            <img src="${esc(tour.dashboardImage)}" alt="${esc(product.name)}" class="w-full aspect-[16/9] object-cover rounded-2xl border border-white/10" />
-            ${
-              Array.isArray(product.features) && product.features.length > 0
-                ? `<div class="flex flex-wrap gap-2 pt-4">${product.features.map((t) => `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-white border border-white/15">${esc(t)}</span>`).join("")}</div>`
-                : ""
-            }
-          </div>
-        </div>
-      </section>
-
-      <section id="inside-the-system" class="py-12 md:py-16 scroll-mt-20">
-        <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-8">
-          <div class="max-w-2xl space-y-2">
-            <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
-              <span class="w-2 h-2 rounded-sm bg-primary"></span><span>Project Breakdown</span>
-            </p>
-            <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">How we crafted ${esc(product.name)}</h2>
-          </div>
-          <div class="grid md:grid-cols-2 gap-6">
-            ${tour.floors
-              .map((fl, idx) => {
-                const st = stageStyle(idx);
-                return `
-                <article class="rounded-3xl border p-6 sm:p-7 space-y-4 shadow-lg shadow-box-shadow flex flex-col justify-between ${st.card}">
-                  <div class="space-y-3">
-                    <div class="flex items-center gap-2.5 text-xs font-bold uppercase tracking-widest">
-                      <span class="w-7 h-7 rounded-lg inline-flex items-center justify-center font-bold ${st.badge}">${esc(fl.code)}</span>
-                      <span>${esc(fl.floorLabel)}</span>
-                    </div>
-                    <h3 class="text-xl sm:text-2xl font-bold">${esc(fl.title)}</h3>
-                    <p class="text-sm leading-relaxed ${st.sub}">${esc(fl.summary)}</p>
-                  </div>
-                  <div class="flex flex-wrap gap-2 pt-3">
-                    ${fl.modules.map((m) => `<span class="px-3 py-1 rounded-full text-xs font-semibold border ${st.chip}">${esc(m.name)}</span>`).join("")}
-                  </div>
-                </article>`;
-              })
-              .join("")}
-          </div>
-        </div>
-      </section>`;
-  }
-
-  // Default: dashboard_cards (Screenshots 4-7 Style)
+  // Fallback when Admin explicitly selects uploaded screenshots / animated UI cards only
   return `
     <section class="relative pt-28 sm:pt-32 pb-12 overflow-hidden">
       <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-10">
@@ -279,7 +202,7 @@ function renderTopSection(
             </div>
             <h1 class="text-4xl sm:text-5xl lg:text-[3.3rem] font-bold leading-[1.08] tracking-tight text-heading-1">
               <span class="block">${esc(tour.heroPrefix)}</span>
-              <span class="block text-gradient-animate text-transparent bg-clip-text bg-gradient-to-r from-[#6027ff] via-[#8f67ff] to-[#6027ff]">${esc(tour.heroHighlight)}</span>
+              <span class="block text-[#6027ff]">${esc(tour.heroHighlight)}</span>
             </h1>
           </div>
           <div class="lg:col-span-6 space-y-5">
@@ -288,43 +211,14 @@ function renderTopSection(
               <button type="button" data-open-inquiry data-inquiry-topic="${esc(`Product Demo: ${product.name}`)}" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-lg shadow-primary/25 cursor-pointer">
                 <span>Ask for a demo</span><span>&rarr;</span>
               </button>
-              ${waDemoUrl ? `<a href="${esc(waDemoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-primary/35 bg-primary/10 text-primary text-sm font-semibold hover:bg-primary hover:text-white transition">WhatsApp Demo</a>` : ""}
               <a href="#inside-the-system" class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline px-1">Take the tour &darr;</a>
             </div>
           </div>
         </div>
 
-        <div class="rounded-3xl bg-[#130c2d] border border-white/10 p-5 sm:p-8 lg:p-10 shadow-2xl relative overflow-hidden">
-          <div class="text-center mb-5 relative z-10">
-            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-white">
-              <span class="text-[#8f67ff] font-bold">${esc(tour.adoptionCount)}</span>
-              <span>${esc(tour.adoptionLabel)}</span>
-            </span>
-          </div>
-          <div class="relative z-10 max-w-4xl mx-auto">
-            <div class="rounded-2xl border border-white/15 bg-black/50 p-2 sm:p-3 shadow-2xl">
-              <div class="flex items-center gap-1.5 px-2 pb-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-400/80"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
-                <span class="ml-2 text-[11px] text-white/55 font-mono truncate">${esc(tour.slug)}.jsomtech.com/dashboard</span>
-              </div>
-              <img src="${esc(tour.dashboardImage)}" alt="${esc(product.name)} dashboard" class="w-full aspect-[16/9] object-cover rounded-xl" />
-            </div>
-            <div class="hidden md:flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-box-bg border border-box-border shadow-xl absolute -bottom-4 -left-4">
-              <span class="w-8 h-8 rounded-xl bg-primary text-white text-xs font-bold flex items-center justify-center">G</span>
-              <div class="text-xs">
-                <div class="font-bold text-heading-1">${esc(tour.floors[0]?.shortName || "CORE")}</div>
-                <div class="text-[11px] text-heading-3">Live synced</div>
-              </div>
-            </div>
-            <div class="hidden md:flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-primary text-white shadow-xl absolute -bottom-4 -right-4">
-              <span class="w-8 h-8 rounded-xl bg-white/15 text-white text-xs font-bold flex items-center justify-center">3</span>
-              <div class="text-xs">
-                <div class="font-bold">${esc(tour.floors[3]?.shortName || "REPORTS")}</div>
-                <div class="text-[11px] text-white/80">Real-time KPIs</div>
-              </div>
-            </div>
+        <div class="rounded-3xl bg-[#130c2d] border border-white/10 p-5 sm:p-8 lg:p-10 shadow-2xl">
+          <div class="max-w-4xl mx-auto rounded-2xl border border-white/15 bg-black/50 p-2 sm:p-3">
+            <img src="${esc(tour.dashboardImage)}" alt="${esc(product.name)} dashboard" class="w-full aspect-[16/9] object-cover rounded-xl" />
           </div>
         </div>
       </div>
@@ -337,15 +231,14 @@ function renderTopSection(
             <span class="w-2 h-2 rounded-sm bg-primary"></span><span>Inside ${esc(product.name)}</span>
           </p>
           <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">Follow the workflow across every team</h2>
-          <p class="text-sm sm:text-base text-heading-3">Every stage connects cleanly to the next so your staff never retype data.</p>
         </div>
         <div class="grid md:grid-cols-2 gap-6">
           ${tour.floors
             .map((fl, idx) => {
               const st = stageStyle(idx);
               return `
-              <article class="group rounded-3xl border p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-lg shadow-box-shadow hover:-translate-y-1 transition duration-300 ${st.card}">
-                ${renderStageVisualHtml(fl, idx, product, tour.visualMode)}
+              <article id="floor-${fl.code.toLowerCase()}" class="scroll-mt-28 group rounded-3xl border p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-lg shadow-box-shadow hover:-translate-y-1 transition duration-300 ${st.card}">
+                ${renderStageVisualHtml(fl, idx, product, tour.visualMode, tour.scene3d)}
                 <div class="space-y-3">
                   <div class="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-widest">
                     <span class="w-6 h-6 rounded-md inline-flex items-center justify-center font-bold ${st.badge}">${esc(fl.code)}</span>
@@ -372,7 +265,10 @@ async function mountDynamicProductTour() {
   const params = new URLSearchParams(window.location.search);
   const slugParam = (params.get("slug") || "").trim().toLowerCase();
   const idParam = (params.get("id") || "").trim();
-  const typeParam = (params.get("type") || "product").trim().toLowerCase() === "project" ? "project" : "product";
+  const typeParam =
+    (params.get("type") || "product").trim().toLowerCase() === "project"
+      ? "project"
+      : "product";
 
   const siteData = await fetchFullSiteDataRest();
   const { settings, products, projects } = siteData;
@@ -400,42 +296,33 @@ async function mountDynamicProductTour() {
     settings.whatsapp_number,
     `Hello ${settings.brand_name}! I would like to ask for a live demo of ${product.name}.`
   );
-  const calc = tour.calculator;
-  const initialTotal = calc.defaultQty * calc.unitPrice + calc.extraFee;
-  const initialVarCost = calc.defaultQty * calc.unitCost;
-  const initialNet = initialTotal - initialVarCost - calc.fixedCost;
   const firstFaq = tour.faqs[0];
   const tf = tour.teamFeatures;
-  const barcodeWidths = [2, 4, 1, 3, 2, 1, 4, 2, 3, 1, 2, 4, 1, 2, 3, 2, 1, 4, 2];
 
   root.innerHTML = `
     ${renderTopSection(product, tour, waDemoUrl)}
 
-    <!-- 5-Card Bento -->
-    <section class="py-12 md:py-16">
-      <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-8">
+    <!-- SECTION 3: 5-CARD BENTO WITH 3D ISOMETRIC PEDESTAL SCENES -->
+    <section class="py-16 md:py-20">
+      <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-9">
         <div class="max-w-2xl space-y-2">
           <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
             <span class="w-2 h-2 rounded-sm bg-primary"></span><span>What you can do</span>
           </p>
-          <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">${esc(tour.bentoHeading)}</h2>
+          <h2 class="text-3xl sm:text-4xl font-bold text-heading-1 tracking-tight">${esc(tour.bentoHeading)}</h2>
         </div>
-        <div class="grid md:grid-cols-3 gap-5">
+        <div data-bento-grid class="grid md:grid-cols-3 gap-5">
           ${tour.bentoCards
             .map((card, idx) => {
               const st = bentoTone(card.tone);
               return `
-              <article class="rounded-3xl border p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-lg shadow-box-shadow hover:-translate-y-1 transition duration-300 ${st.box} ${card.wide ? "md:col-span-2" : ""}">
+              <article class="rounded-3xl border p-6 sm:p-8 flex flex-col justify-between gap-4 shadow-sm hover:-translate-y-0.5 transition duration-300 ${st.box} ${card.wide ? "md:col-span-2" : ""}">
                 <div class="space-y-2 max-w-md">
                   <h3 class="text-xl font-bold">${esc(card.title)}</h3>
                   <p class="text-sm leading-relaxed ${st.sub}">${esc(card.description)}</p>
                 </div>
-                <div class="space-y-3">
-                  ${renderBentoMiniVisualHtml(idx, card.title)}
-                  <div class="flex items-center justify-between pt-1">
-                    <span class="w-7 h-7 rounded-lg bg-primary/20 text-primary font-bold text-[11px] flex items-center justify-center">0${idx + 1}</span>
-                    <span class="text-sm font-bold opacity-70">&rarr;</span>
-                  </div>
+                <div class="pt-2">
+                  ${renderBento3DSceneHtml(idx, tour.scene3d)}
                 </div>
               </article>`;
             })
@@ -444,160 +331,112 @@ async function mountDynamicProductTour() {
       </div>
     </section>
 
-    <!-- Stat + Framed Dashboard + Thermal Receipt Calculator -->
+    <!-- SECTION 4: FULL-WIDTH #130c2d ADOPTION STAT + CRISP WHITE SAAS DASHBOARD -->
     <section class="bg-[#130c2d] text-[#eef0f4] py-16 md:py-20">
-      <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-16">
-        <div class="grid lg:grid-cols-12 gap-8 items-center">
+      <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5">
+        <div class="grid lg:grid-cols-12 gap-10 items-center">
           <div class="lg:col-span-4 space-y-3">
             <p class="text-5xl sm:text-6xl font-bold text-white tracking-tight">${esc(tour.adoptionCount)}</p>
-            <p class="text-lg font-semibold text-white">${esc(tour.adoptionLabel)}</p>
+            <p class="text-lg font-bold text-white leading-snug">${esc(tour.adoptionLabel)}</p>
             <p class="text-sm text-[#eef0f4]/75 leading-relaxed">${esc(tour.adoptionDesc)}</p>
           </div>
           <div class="lg:col-span-8">
             ${renderSpotlightDashboardHtml(product, tour)}
           </div>
         </div>
-
-        <div data-product-calc data-calc-qty="${calc.defaultQty}" data-calc-min="${calc.minQty}" data-calc-max="${calc.maxQty}" data-calc-step="${calc.step}" data-calc-unit-price="${calc.unitPrice}" data-calc-extra-fee="${calc.extraFee}" data-calc-unit-cost="${calc.unitCost}" data-calc-fixed-cost="${calc.fixedCost}" data-calc-addon-price="${calc.addonPrice || 0}" class="pt-10 border-t border-white/10 space-y-8">
-          <div class="max-w-2xl space-y-2">
-            <p class="inline-flex items-center gap-2 text-[#8f67ff] text-xs font-bold uppercase tracking-widest">
-              <span class="w-2 h-2 rounded-sm bg-[#6027ff]"></span><span>${esc(calc.eyebrow)}</span>
-            </p>
-            <h2 class="text-3xl sm:text-4xl font-bold text-white">${esc(calc.title)}</h2>
-            <p class="text-sm sm:text-base text-[#eef0f4]/75 leading-relaxed">${esc(calc.description)}</p>
-          </div>
-          <div class="grid lg:grid-cols-12 gap-6 items-center">
-            <div class="lg:col-span-7 rounded-3xl bg-white text-[#130c2d] p-7 sm:p-9 shadow-2xl space-y-6">
-              <div class="flex items-center justify-between gap-4 border-b border-[#130c2d]/10 pb-4">
-                <span class="text-xs font-bold uppercase tracking-widest text-primary">Interactive Simulation</span>
-                <span class="text-xs font-semibold text-[#130c2d]/60">$${calc.unitPrice.toLocaleString()} / ${esc(calc.unitSingular)}</span>
-              </div>
-              <div class="flex items-center justify-center gap-6 sm:gap-10 py-3">
-                <button type="button" data-calc-dec class="w-12 h-12 rounded-full border-2 border-[#130c2d]/15 hover:border-primary hover:bg-primary hover:text-white text-[#130c2d] text-2xl font-bold flex items-center justify-center transition cursor-pointer">&minus;</button>
-                <div class="text-center min-w-[130px]">
-                  <div data-calc-qty-display class="text-4xl sm:text-5xl font-bold text-[#130c2d]">${calc.defaultQty}</div>
-                  <div class="text-xs font-semibold uppercase tracking-wider text-[#130c2d]/60 mt-1">${esc(calc.unitLabel)}</div>
-                </div>
-                <button type="button" data-calc-inc class="w-12 h-12 rounded-full border-2 border-[#130c2d]/15 hover:border-primary hover:bg-primary hover:text-white text-[#130c2d] text-2xl font-bold flex items-center justify-center transition cursor-pointer">+</button>
-              </div>
-              ${
-                calc.addonLabel && Number(calc.addonPrice) > 0
-                  ? `<div class="flex justify-center pt-1"><label class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-[#130c2d]/15 bg-[#eef0f4]/60 text-xs sm:text-sm font-semibold text-[#130c2d] cursor-pointer hover:border-primary transition"><input type="checkbox" data-calc-addon-toggle class="accent-[#6027ff] w-4 h-4" /><span>${esc(calc.addonLabel)}</span></label></div>`
-                  : ""
-              }
-            </div>
-
-            <div class="lg:col-span-5 flex justify-center">
-              <div class="w-full max-w-sm rounded-3xl bg-white text-[#130c2d] p-6 sm:p-7 shadow-2xl border-t-8 border-[#6027ff] font-mono text-xs sm:text-sm space-y-4">
-                <div class="text-center pb-3 border-b border-dashed border-[#130c2d]/20">
-                  <div class="text-[11px] font-bold uppercase tracking-widest text-[#130c2d]/60">${esc(calc.exampleLabel)}</div>
-                </div>
-                <div class="space-y-2.5">
-                  <div class="flex items-center justify-between"><span class="text-[#130c2d]/70">Base (${esc(calc.unitLabel)})</span><span data-calc-line1 class="font-bold">${calc.defaultQty} &times; $${calc.unitPrice.toLocaleString()}</span></div>
-                  ${calc.extraFee > 0 ? `<div class="flex items-center justify-between"><span class="text-[#130c2d]/70">${esc(calc.extraFeeLabel)}</span><span class="font-bold">$${calc.extraFee.toLocaleString()}</span></div>` : ""}
-                  <div data-calc-addon-row class="hidden flex items-center justify-between text-primary"><span>Optional add-on</span><span data-calc-addon-amt class="font-bold">$0</span></div>
-                  <div class="flex items-center justify-between pt-2 border-t border-dashed border-[#130c2d]/20"><span class="font-bold">Gross invoice</span><span data-calc-total class="font-bold">$${initialTotal.toLocaleString()}</span></div>
-                  <div class="flex items-center justify-between text-[#130c2d]/70"><span>${esc(calc.unitCostLabel)}</span><span data-calc-cost>-$${initialVarCost.toLocaleString()}</span></div>
-                  ${calc.fixedCost > 0 ? `<div class="flex items-center justify-between text-[#130c2d]/70"><span>${esc(calc.fixedCostLabel)}</span><span>-$${calc.fixedCost.toLocaleString()}</span></div>` : ""}
-                </div>
-                <div class="pt-4 border-t border-dashed border-[#130c2d]/25 text-center space-y-1">
-                  <div class="text-[11px] uppercase tracking-widest text-[#130c2d]/60">${esc(calc.resultLabel)}</div>
-                  <div data-calc-net class="text-3xl sm:text-4xl font-bold text-[#6027ff] font-sans">$${initialNet.toLocaleString()}</div>
-                  <p class="text-[11px] text-[#130c2d]/55 font-sans leading-relaxed pt-1">${esc(calc.footnote)}</p>
-                </div>
-                <div aria-hidden="true" class="pt-2 flex items-center justify-center gap-1 opacity-75">
-                  ${barcodeWidths.map((w) => `<span class="h-7 bg-[#130c2d] inline-block" style="width:${w}px"></span>`).join("")}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
-    <!-- 3-Panel Full-Width Illustrated Workflow Strip (Screenshot 6) -->
-    <section class="py-12 md:py-16 space-y-8">
-      <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-2">
-        <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
-          <span class="w-2 h-2 rounded-sm bg-primary"></span><span>${esc(tour.workflowEyebrow)}</span>
-        </p>
-        <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">${esc(tour.workflowTitle)}</h2>
-        <p class="text-sm sm:text-base text-heading-3 max-w-2xl">${esc(tour.workflowSubtitle)}</p>
-      </div>
-      <div class="grid md:grid-cols-3 border-y border-box-border">
-        ${tour.workflowSteps
-          .slice(0, 3)
-          .map((st, idx) => {
-            const panelTone =
-              idx === 0
-                ? "bg-primary/10 dark:bg-primary/15 text-heading-1"
-                : idx === 1
-                  ? "bg-[#8f67ff]/15 dark:bg-[#8f67ff]/20 text-heading-1"
-                  : "bg-gradient-to-br from-[#6027ff] to-[#3914a8] text-white";
-            const subTone = idx === 2 ? "text-white/85" : "text-heading-3";
-            const numTone = idx === 2 ? "text-white" : "text-primary";
-            return `
-            <article class="p-8 sm:p-10 lg:p-12 flex flex-col justify-between gap-8 min-h-[280px] ${panelTone}">
-              <div class="space-y-3">
-                <div class="text-4xl sm:text-5xl font-bold leading-none ${numTone}">${idx + 1}</div>
-                <h3 class="text-xl sm:text-2xl font-bold">${esc(st.title)}</h3>
-                <p class="text-sm sm:text-base leading-relaxed max-w-sm ${subTone}">${esc(st.description)}</p>
-              </div>
-              <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest opacity-80">
-                <span class="w-6 h-6 rounded-full inline-flex items-center justify-center ${idx === 2 ? "bg-white text-primary" : "bg-primary text-white"}">&checkmark;</span>
-                <span>Stage 0${idx + 1} Verified</span>
-              </div>
-            </article>`;
-          })
-          .join("")}
-      </div>
-    </section>
-
-    <!-- Asymmetric 6-Card Team Features Bento -->
-    <section class="py-12 md:py-16">
-      <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-8">
-        <div class="max-w-2xl space-y-2">
-          <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
-            <span class="w-2 h-2 rounded-sm bg-primary"></span><span>System features</span>
+    <!-- SECTION 6: DEEP MIDNIGHT 3-STAGE ANIMATED ILLUSTRATED WORKFLOW -->
+    <section class="bg-[#130c2d] text-[#eef0f4] py-16 md:py-20 border-t border-white/10">
+      <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-10">
+        <div class="max-w-2xl space-y-2.5">
+          <p class="inline-flex items-center gap-2 text-[#eef0f4]/75 text-xs font-bold uppercase tracking-widest">
+            <span class="w-2 h-2 rounded-sm bg-[#6027ff]"></span><span>${esc(tour.workflowEyebrow)}</span>
           </p>
-          <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">What your team can manage</h2>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">${esc(tour.workflowTitle)}</h2>
+          <p class="text-sm sm:text-base text-[#eef0f4]/70 leading-relaxed">${esc(tour.workflowSubtitle)}</p>
         </div>
-        <div class="grid md:grid-cols-3 gap-5">
-          <div class="md:col-span-2 grid sm:grid-cols-2 gap-5">
-            ${tf[0] ? `<article class="sm:col-span-2 rounded-3xl border border-primary/20 bg-primary/10 dark:bg-primary/15 p-6 sm:p-7 flex flex-col justify-between gap-4 shadow-sm"><div class="space-y-2 max-w-lg"><h3 class="text-xl font-bold text-heading-1">${esc(tf[0].title)}</h3><p class="text-sm text-heading-3 leading-relaxed">${esc(tf[0].description)}</p></div><span class="text-xs font-bold uppercase tracking-wider text-primary">Core Module 01</span></article>` : ""}
-            ${tf[2] ? `<article class="rounded-3xl border border-box-border bg-box-bg p-6 flex flex-col justify-between gap-4 shadow-sm"><div class="space-y-2"><h3 class="text-lg font-bold text-heading-1">${esc(tf[2].title)}</h3><p class="text-sm text-heading-3 leading-relaxed">${esc(tf[2].description)}</p></div><span class="text-xs font-bold uppercase tracking-wider text-primary">Core Module 03</span></article>` : ""}
-            ${tf[3] ? `<article class="rounded-3xl border border-[#8f67ff]/25 bg-[#8f67ff]/15 dark:bg-[#8f67ff]/20 p-6 flex flex-col justify-between gap-4 shadow-sm"><div class="space-y-2"><h3 class="text-lg font-bold text-heading-1">${esc(tf[3].title)}</h3><p class="text-sm text-heading-3 leading-relaxed">${esc(tf[3].description)}</p></div><span class="text-xs font-bold uppercase tracking-wider text-primary">Core Module 04</span></article>` : ""}
-          </div>
-          ${tf[1] ? `<article class="rounded-3xl border border-white/10 bg-[#130c2d] text-[#eef0f4] p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-xl"><div class="space-y-3"><h3 class="text-xl font-bold text-white">${esc(tf[1].title)}</h3><p class="text-sm text-[#eef0f4]/75 leading-relaxed">${esc(tf[1].description)}</p></div><div class="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-2 text-xs"><div class="flex items-center justify-between text-white font-semibold"><span>Live Module</span><span class="text-[#8f67ff]">Active</span></div><div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full w-4/5 bg-gradient-to-r from-[#6027ff] to-[#8f67ff] rounded-full"></div></div></div></article>` : ""}
-          ${tf[4] ? `<article class="rounded-3xl border border-white/10 bg-[#0d0821] text-[#eef0f4] p-6 sm:p-7 flex flex-col justify-between gap-4 shadow-lg"><div class="space-y-2"><h3 class="text-lg font-bold text-white">${esc(tf[4].title)}</h3><p class="text-sm text-[#eef0f4]/75 leading-relaxed">${esc(tf[4].description)}</p></div><span class="text-xs font-bold uppercase tracking-wider text-[#8f67ff]">Core Module 05</span></article>` : ""}
-          ${tf[5] ? `<article class="md:col-span-2 rounded-3xl border border-box-border bg-box-bg p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-sm"><div class="space-y-2 max-w-lg"><h3 class="text-xl font-bold text-heading-1">${esc(tf[5].title)}</h3><p class="text-sm text-heading-3 leading-relaxed">${esc(tf[5].description)}</p></div><div aria-hidden="true" class="flex items-end gap-2 shrink-0"><span class="w-3.5 h-8 rounded-t bg-primary/30"></span><span class="w-3.5 h-12 rounded-t bg-primary/55"></span><span class="w-3.5 h-16 rounded-t bg-primary/80"></span><span class="w-3.5 h-20 rounded-t bg-primary"></span></div></article>` : ""}
+        <div data-workflow-banner>
+          ${renderWorkflowSkylineBannerHtml(tour.workflowSteps, tour.scene3d)}
+        </div>
+        <div data-workflow-steps class="grid md:grid-cols-3 gap-6 pt-2">
+          ${tour.workflowSteps
+            .slice(0, 3)
+            .map(
+              (st, idx) => `
+            <article data-wf-step-card="${idx}" class="space-y-2.5 p-4 rounded-2xl border border-white/10 hover:border-[#6027ff] hover:bg-white/5 transition cursor-pointer">
+              <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-widest text-[#eef0f4]/75">
+                <span>Step 0${idx + 1} • ${idx === 0 ? "Start Bay" : idx === 1 ? "Dashboard Park" : "Final Report"}</span>
+                <span class="text-[10px] text-white/50">Drive here &rarr;</span>
+              </div>
+              <h3 class="text-lg sm:text-xl font-bold text-white">${esc(st.title)}</h3>
+              <p class="text-sm text-[#eef0f4]/70 leading-relaxed">${esc(st.description)}</p>
+            </article>`
+            )
+            .join("")}
         </div>
       </div>
     </section>
 
-    <!-- Split FAQ -->
-    <section class="py-12 md:py-16 border-t border-box-border">
+    <!-- SECTION 7: WHAT YOUR TEAM CAN MANAGE — 3x2 GRID WITH LARGE 3D ISOMETRIC ICONS -->
+    <section class="py-16 md:py-20">
+      <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-10">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div class="space-y-2">
+            <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
+              <span class="w-2 h-2 rounded-sm bg-primary"></span><span>System features</span>
+            </p>
+            <h2 class="text-3xl sm:text-4xl font-bold text-heading-1 tracking-tight">What your team can manage</h2>
+          </div>
+          <p class="text-sm font-medium text-heading-3">
+            <span class="font-bold text-primary mr-1">${esc(tour.adoptionCount)}</span>
+            <span>${esc(tour.adoptionLabel)}</span>
+          </p>
+        </div>
+        <div data-team-features class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
+          ${tf
+            .slice(0, 6)
+            .map(
+              (feat) => `
+            <article class="group border-t border-box-border hover:border-primary pt-7 space-y-5 transition duration-300">
+              <div class="py-2 group-hover:-translate-y-1 transition duration-300">
+                ${renderTeamFeature3DIconHtml(feat.icon)}
+              </div>
+              <div class="space-y-2">
+                <h3 class="text-lg font-bold text-heading-1 group-hover:text-primary transition">${esc(feat.title)}</h3>
+                <p class="text-sm text-heading-3 leading-relaxed">${esc(feat.description)}</p>
+              </div>
+            </article>`
+            )
+            .join("")}
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 8: SPLIT FAQ -->
+    <section class="py-16 md:py-20 border-t border-box-border">
       <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 space-y-8">
         <div class="max-w-2xl space-y-2">
           <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
             <span class="w-2 h-2 rounded-sm bg-primary"></span><span>FAQ</span>
           </p>
-          <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">Frequently asked questions</h2>
+          <h2 class="text-3xl sm:text-4xl font-bold text-heading-1 tracking-tight">Frequently asked questions</h2>
         </div>
         <div data-tour-faq class="grid lg:grid-cols-12 gap-6 items-stretch">
           <div class="lg:col-span-6 space-y-2.5">
             ${tour.faqs
               .map(
                 (faq, idx) => `
-              <button type="button" data-tour-faq-btn="${idx}" data-faq-q="${esc(faq.question)}" data-faq-a="${esc(faq.answer)}" class="w-full text-left px-5 py-4 rounded-2xl border font-semibold text-sm sm:text-base flex items-center justify-between gap-4 transition cursor-pointer ${idx === 0 ? "bg-primary text-white border-primary shadow-md" : "bg-box-bg text-heading-1 border-box-border hover:border-primary/50"}">
+              <button type="button" data-tour-faq-btn="${idx}" data-faq-q="${esc(faq.question)}" data-faq-a="${esc(faq.answer)}" class="w-full text-left px-5 py-4 rounded-xl border font-semibold text-sm sm:text-base flex items-center justify-between gap-4 transition cursor-pointer ${idx === 0 ? "bg-primary text-white border-primary shadow-md" : "bg-box-bg text-heading-1 border-box-border hover:border-primary/50"}">
                 <span>${esc(faq.question)}</span><span class="shrink-0">&rarr;</span>
               </button>`
               )
               .join("")}
           </div>
-          <div class="lg:col-span-6 rounded-3xl bg-[#130c2d] text-[#eef0f4] p-7 sm:p-9 shadow-xl border border-white/10 flex flex-col justify-between gap-6 relative overflow-hidden">
+          <div class="lg:col-span-6 rounded-2xl bg-[#130c2d] text-[#eef0f4] p-7 sm:p-9 shadow-xl border border-white/10 flex flex-col justify-between gap-6 relative overflow-hidden">
             <div class="space-y-3 relative z-10">
-              <p data-tour-faq-question class="text-xs font-bold uppercase tracking-wider text-[#8f67ff]">${esc(firstFaq?.question)}</p>
+              <p data-tour-faq-question class="text-xs font-bold uppercase tracking-wider text-[#eef0f4]/65">${esc(firstFaq?.question)}</p>
               <p data-tour-faq-answer class="text-lg sm:text-xl font-medium text-white leading-relaxed">${esc(firstFaq?.answer)}</p>
             </div>
             <div class="flex items-center justify-between text-xs font-semibold text-[#eef0f4]/60 pt-4 border-t border-white/10 relative z-10">
@@ -609,24 +448,32 @@ async function mountDynamicProductTour() {
       </div>
     </section>
 
-    <!-- Full-Width Brand-Colored Conversion Banner (Screenshot 7) -->
-    <section class="bg-gradient-to-r from-[#6027ff] via-[#5220e0] to-[#3914a8] text-white py-16 md:py-20 relative overflow-hidden">
-      <div class="mx-auto max-w-3xl w-full px-5 text-center space-y-6 relative z-10">
-        <p class="inline-flex items-center gap-2 text-white/85 text-xs font-bold uppercase tracking-widest">
-          <span class="w-2 h-2 rounded-sm bg-white"></span><span>Talk to ${esc(settings.brand_name)}</span>
-        </p>
-        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight">See ${esc(product.name)} with your own example</h2>
-        <p class="text-sm sm:text-base text-white/85 max-w-xl mx-auto">Tell us what your team needs and we will walk you through a tailored live setup.</p>
-        <div class="pt-2 flex flex-wrap justify-center gap-3.5">
-          ${waDemoUrl ? `<a href="${esc(waDemoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-primary text-sm font-bold hover:bg-[#eef0f4] transition shadow-lg">Ask for a demo</a>` : `<button type="button" data-open-inquiry data-inquiry-topic="${esc(`Product Demo: ${product.name}`)}" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-primary text-sm font-bold hover:bg-[#eef0f4] transition shadow-lg cursor-pointer">Ask for a demo</button>`}
-          <button type="button" data-open-inquiry data-inquiry-topic="${esc(`Product Demo: ${product.name}`)}" class="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-white/35 bg-white/10 text-white text-sm font-semibold hover:bg-white/20 transition cursor-pointer">Email us</button>
-          <a href="mailto:${esc(contactEmail)}" class="inline-flex items-center gap-1.5 px-4 py-3 text-xs font-semibold text-white/80 hover:text-white transition">${esc(contactEmail)}</a>
+    <!-- SECTION 9: DEEP MIDNIGHT CTA WITH 3D ORBITING LAYERED CARDS -->
+    <section class="bg-[#130c2d] text-[#eef0f4] py-16 md:py-20 relative overflow-hidden">
+      <div class="mx-auto max-w-7xl w-full px-5 sm:px-8 md:px-14 lg:px-5 relative z-10">
+        <div class="grid lg:grid-cols-12 gap-10 items-center">
+          <div class="lg:col-span-7 space-y-5">
+            <p class="inline-flex items-center gap-2 text-[#eef0f4]/75 text-xs font-bold uppercase tracking-widest">
+              <span class="w-2 h-2 rounded-sm bg-[#6027ff]"></span><span>Talk to ${esc(settings.brand_name)}</span>
+            </p>
+            <h2 class="text-3xl sm:text-4xl lg:text-[2.7rem] font-bold text-white leading-tight tracking-tight">See ${esc(product.name)} with your own example</h2>
+            <p class="text-sm sm:text-base text-[#eef0f4]/70 max-w-lg leading-relaxed">Tell us how your team handles daily operations or projects. We will walk you through the exact same steps live inside ${esc(product.name)}.</p>
+            <div class="pt-2 flex flex-wrap items-center gap-3.5">
+              ${waDemoUrl ? `<a href="${esc(waDemoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-lg shadow-primary/30"><span>Ask for a demo</span><span>&rarr;</span></a>` : `<button type="button" data-open-inquiry data-inquiry-topic="${esc(`Product Demo: ${product.name}`)}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-lg shadow-primary/30 cursor-pointer"><span>Ask for a demo</span><span>&rarr;</span></button>`}
+              <button type="button" data-open-inquiry data-inquiry-topic="${esc(`Custom Example Inquiry: ${product.name}`)}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/25 bg-white/5 text-white text-sm font-semibold hover:bg-white hover:text-[#130c2d] transition cursor-pointer">Email us</button>
+              <a href="mailto:${esc(contactEmail)}" class="text-xs font-semibold text-[#eef0f4]/60 hover:text-white transition hidden sm:inline">${esc(contactEmail)}</a>
+            </div>
+          </div>
+          <div data-cta-orbit class="lg:col-span-5 flex justify-center lg:justify-end">
+            ${renderBottomCtaOrbit3DHtml()}
+          </div>
         </div>
       </div>
     </section>
   `;
 
   initProductTourPage();
+  refreshImageAnimations();
 }
 
 mountDynamicProductTour();

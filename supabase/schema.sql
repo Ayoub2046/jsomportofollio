@@ -79,6 +79,33 @@ alter table public.site_settings add column if not exists office_location text n
 alter table public.site_settings add column if not exists working_hours text not null default 'Saturday – Thursday, 8:00 AM – 5:00 PM';
 alter table public.site_settings add column if not exists blog_title text not null default 'Latest articles';
 alter table public.site_settings add column if not exists blog_subtitle text not null default 'Insights on software engineering, digital growth, AI, and technology from the Jsomtech team.';
+alter table public.site_settings add column if not exists maintenance_mode boolean not null default false;
+alter table public.site_settings add column if not exists maintenance_title text not null default 'We''re Upgrading Our Website';
+alter table public.site_settings add column if not exists maintenance_message text not null default 'Jsomtech is currently undergoing scheduled maintenance and improvements. We''ll be back online shortly.';
+alter table public.site_settings add column if not exists maintenance_eta text not null default 'Back online shortly';
+alter table public.site_settings add column if not exists hide_admin_page boolean not null default true;
+alter table public.site_settings add column if not exists admin_access_hash text not null default '7161155f5661bddc0a1176d2052c2bf0aba773eba7acd6d5d9cf298bad1ffb58';
+
+-- -----------------------------------------------------------------------------
+-- 1b. RECYCLE BIN (Soft-Deleted CMS Records — Authenticated Admins Only)
+-- -----------------------------------------------------------------------------
+create table if not exists public.recycle_bin (
+  id uuid primary key default gen_random_uuid(),
+  source_table text not null,
+  source_id text not null,
+  item_label text not null default 'Deleted Item',
+  item_summary text not null default '',
+  payload jsonb not null default '{}'::jsonb,
+  deleted_at timestamptz not null default now()
+);
+alter table public.recycle_bin enable row level security;
+drop policy if exists "Admins manage recycle_bin" on public.recycle_bin;
+create policy "Admins manage recycle_bin"
+  on public.recycle_bin
+  for all
+  to authenticated
+  using (true)
+  with check (true);
 alter table public.site_settings alter column contact_email set default 'info@jsomtech.com';
 update public.site_settings set contact_email = 'info@jsomtech.com' where id = 1 and (contact_email = 'contact@jsomtech.com' or btrim(contact_email) = '');
 update public.site_settings set behance_url = 'https://www.behance.net/jsomtech' where id = 1 and btrim(coalesce(behance_url, '')) = '';
@@ -489,7 +516,8 @@ grant select, insert, update, delete on
   public.feature_items,
   public.cta_section,
   public.footer_section,
-  public.leads
+  public.leads,
+  public.recycle_bin
 to authenticated;
 
 grant usage, select on all sequences in schema public to anon, authenticated;

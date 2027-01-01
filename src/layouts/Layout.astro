@@ -33,10 +33,25 @@ const sameAsLinks = Array.from(
   new Set([
     ...(behanceProfile.startsWith("http") ? [behanceProfile] : []),
     ...(siteData.footer.social_links || [])
+      .filter((s) => !String(s.platform || "").startsWith("__"))
       .map((s) => s.url)
       .filter((u) => u && u.startsWith("http") && !u.toLowerCase().includes("github.com")),
   ])
 );
+
+const isMaintenanceAtBuild = !hideChrome && Boolean(siteData.settings.maintenance_mode);
+const maintTitle = siteData.settings.maintenance_title || "We're Upgrading Our Website";
+const maintMessage =
+  siteData.settings.maintenance_message ||
+  "Jsomtech is currently undergoing scheduled maintenance and updates. We'll be back online shortly.";
+const maintEta = siteData.settings.maintenance_eta || "Back online shortly";
+const maintEmail = siteData.settings.contact_email || "info@jsomtech.com";
+const maintWaDigits = String(siteData.settings.whatsapp_number || "").replace(/[^\d]/g, "");
+const maintWaUrl = maintWaDigits
+  ? `https://wa.me/${maintWaDigits}?text=${encodeURIComponent(
+      `Hello ${siteData.settings.brand_name}! I saw your site is under maintenance and wanted to get in touch.`
+    )}`
+  : "";
 
 const activeTestimonials = Array.isArray(siteData.testimonials) ? siteData.testimonials : [];
 const avgRatingValue =
@@ -155,7 +170,77 @@ const jsonLd = {
       />
     </noscript>
   </head>
-  <body class="overflow-hidden overflow-y-auto bg-body">
+  <body class={`overflow-hidden overflow-y-auto bg-body ${isMaintenanceAtBuild ? "!overflow-hidden" : ""}`}>
+    {!hideChrome && (
+      <>
+        <!-- Admin Preview Banner when Domain is Paused for Maintenance -->
+        <div
+          id="jsom-maintenance-admin-bar"
+          class="hidden fixed top-0 inset-x-0 z-[9998] bg-[#6027ff] text-white px-4 py-2 text-xs font-semibold items-center justify-center gap-3 shadow-md"
+        >
+          <span>Maintenance Mode Active — Public visitors see the paused screen (Admin Preview).</span>
+          <a href="/admin" class="underline font-bold hover:opacity-90">Manage in Admin &rarr;</a>
+        </div>
+
+        <!-- Full-Screen Domain Pause / Maintenance Overlay (Blocks public browsing until Admin resumes) -->
+        <div
+          id="jsom-maintenance-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Scheduled Maintenance"
+          class={`${isMaintenanceAtBuild ? "flex" : "hidden"} fixed inset-0 z-[9999] bg-[#130c2d] text-[#eef0f4] items-center justify-center p-5 overflow-y-auto`}
+        >
+          <div class="w-full max-w-xl rounded-3xl bg-white text-[#130c2d] p-8 sm:p-11 shadow-2xl border border-black/10 text-center space-y-6">
+            <div class="flex flex-col items-center gap-3">
+              <img
+                data-site-logo
+                src={rawLogo}
+                alt={`${siteData.settings.brand_name} logo`}
+                width="64"
+                height="64"
+                class="w-16 h-16 rounded-full object-cover border-2 border-[#eef0f4] shadow-sm"
+              />
+              <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#eef0f4] text-[#130c2d] text-[11px] font-bold uppercase tracking-widest">
+                <span class="w-2 h-2 rounded-full bg-[#6027ff]"></span>
+                <span data-maint-eta>{maintEta}</span>
+              </span>
+            </div>
+
+            <div class="space-y-3">
+              <h1 data-maint-title class="text-2xl sm:text-3xl font-bold text-[#000000] tracking-tight">
+                {maintTitle}
+              </h1>
+              <p data-maint-message class="text-sm sm:text-base text-[#130c2d]/75 leading-relaxed max-w-md mx-auto">
+                {maintMessage}
+              </p>
+            </div>
+
+            <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+              <a
+                data-maint-wa
+                href={maintWaUrl || `mailto:${maintEmail}`}
+                target={maintWaUrl ? "_blank" : undefined}
+                rel={maintWaUrl ? "noopener noreferrer" : undefined}
+                class={`${maintWaUrl ? "inline-flex" : "hidden"} items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#6027ff] text-white text-sm font-semibold hover:opacity-90 transition`}
+              >
+                <span>Chat on WhatsApp</span>
+              </a>
+              <a
+                data-maint-email
+                href={`mailto:${maintEmail}`}
+                class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-black/15 bg-[#eef0f4] text-[#130c2d] text-sm font-semibold hover:border-[#6027ff] transition"
+              >
+                <span data-site-contact-email>{maintEmail}</span>
+              </a>
+            </div>
+
+            <p class="text-xs text-[#130c2d]/50 pt-2 border-t border-black/10">
+              &copy; {new Date().getFullYear()} <span data-site-brand-name>{siteData.settings.brand_name}</span>. Thank you for your patience.
+            </p>
+          </div>
+        </div>
+      </>
+    )}
     {!hideChrome && <Navbar siteData={siteData} />}
     <slot />
     {!hideChrome && <Footer siteData={siteData} />}

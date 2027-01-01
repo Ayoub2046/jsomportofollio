@@ -1,6 +1,7 @@
 ---
 import Button from "../shared/Button.astro";
 import Container from "../shared/Container.astro";
+import IsoHeroStack3D from "../shared/IsoHeroStack3D.astro";
 import Paragraph from "../shared/Paragraph.astro";
 import ByNumber from "./ByNumber.astro";
 import { DEFAULT_SITE_DATA, type FullSiteData } from "../../utils/data";
@@ -18,18 +19,13 @@ const isLocalOptimizedHero = heroImg === "/images/site/hero.webp";
 
 <section class="relative pt-24 sm:pt-28 lg:pt-32">
     <Container className={"flex flex-col lg:flex-row items-center gap-8 lg:gap-10"}>
-        <div class="absolute w-full lg:w-1/2 inset-y-0 lg:right-0 pointer-events-none">
-            <span class="orb-pulse absolute -left-6 md:left-4 top-24 lg:top-28 w-24 h-24 rotate-90 skew-x-12 rounded-3xl bg-[#8f67ff] blur-xl opacity-60 lg:opacity-95 lg:block hidden"></span>
-            <span class="orb-pulse absolute right-4 bottom-12 w-24 h-24 rounded-3xl bg-primary blur-xl opacity-80"></span>
-        </div>
-        <span class="orb-pulse w-4/12 lg:w-2/12 aspect-square bg-gradient-to-tr from-primary to-[#8f67ff] absolute -top-5 lg:left-0 rounded-full skew-y-12 blur-2xl opacity-40 skew-x-12 rotate-90 pointer-events-none"></span>
         <div class="relative flex flex-col items-center text-center lg:text-left lg:py-7 xl:py-8 
         lg:items-start lg:max-w-none max-w-3xl mx-auto lg:mx-0 lg:flex-1 lg:w-1/2">
             
             <h1 class="text-3xl/tight sm:text-4xl/tight md:text-5xl/tight xl:text-6xl/tight
              font-bold text-heading-1">
              <span data-hero-prefix>{hero.headline_prefix}</span>{" "}
-             <span data-hero-highlight class="text-gradient-animate text-transparent bg-clip-text bg-gradient-to-br from-[#6027ff] from-20% via-primary via-50% to-[#130c2d] dark:to-[#eef0f4]">{hero.headline_highlight}</span>{" "}
+             <span data-hero-highlight class="text-[#6027ff]">{hero.headline_highlight}</span>{" "}
              <span data-hero-suffix>{hero.headline_suffix}</span>
             </h1>
             <Paragraph className="mt-5">
@@ -65,19 +61,7 @@ const isLocalOptimizedHero = heroImg === "/images/site/hero.webp";
         <div class="flex flex-1 items-center justify-center lg:w-1/2 lg:h-auto relative lg:max-w-none lg:mx-0 mx-auto max-w-3xl">
             <div data-parallax-wrapper data-parallax-speed="0.06" class="w-full">
                 <div data-animate-image class="img-reveal is-visible">
-                    <img
-                        data-hero-image
-                        src={heroImg}
-                        srcset={isLocalOptimizedHero ? "/images/site/hero-480.webp 480w, /images/site/hero.webp 680w" : undefined}
-                        sizes={isLocalOptimizedHero ? "(max-width: 1023px) 92vw, 48vw" : undefined}
-                        width="680"
-                        height="906"
-                        alt={`${siteData.settings.brand_name} digital solutions and marketing showcase`}
-                        fetchpriority="high"
-                        loading="eager"
-                        decoding="async"
-                        class="w-full h-auto object-contain img-float"
-                    />
+                    <IsoHeroStack3D brandName={settings.brand_name} />
                 </div>
             </div>
         </div>

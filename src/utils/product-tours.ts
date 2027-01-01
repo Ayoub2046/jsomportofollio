@@ -5,6 +5,10 @@ import type {
   ShowcaseTemplate,
   ShowcaseVisualMode,
 } from "./data";
+import {
+  detectScene3DTheme,
+  type ResolvedScene3DTheme,
+} from "./isometric-scenes-3d";
 
 export interface ProductFloorModule {
   name: string;
@@ -73,12 +77,17 @@ export interface ProductTourContent {
   slug: string;
   template: ShowcaseTemplate;
   visualMode: ShowcaseVisualMode;
+  scene3d: ResolvedScene3DTheme;
   itemType: "product" | "project";
   heroPrefix: string;
   heroHighlight: string;
   heroSubtitle: string;
   dashboardImage: string;
   spotlightImage?: string;
+  spotlightDisplayMode?: "interactive" | "screenshot" | "toggle";
+  showLiveLink?: boolean;
+  spotlightUrl?: string;
+  spotlightKpis?: Array<{ label: string; value: string; delta?: string }>;
   adoptionCount: string;
   adoptionLabel: string;
   adoptionDesc: string;
@@ -105,7 +114,7 @@ export function slugifyProductName(name: string): string {
 
 type PresetTour = Omit<
   ProductTourContent,
-  "slug" | "itemType" | "dashboardImage" | "visualMode" | "spotlightImage"
+  "slug" | "itemType" | "dashboardImage" | "visualMode" | "spotlightImage" | "scene3d"
 >;
 
 const PRESET_TOURS: Record<string, PresetTour> = {
@@ -1410,6 +1419,240 @@ const PRESET_TOURS: Record<string, PresetTour> = {
       { question: "How long does a brand + website project take?", answer: "Most brand and portal engagements launch in 2 to 4 weeks depending on the number of pages and custom modules." },
     ],
   },
+  contrputions: {
+    template: "building_floors",
+    heroPrefix: "Clear class finances.",
+    heroHighlight: "Honest records.",
+    heroSubtitle:
+      "Keydso Maanta is the ZUST Baidoa Student Class Portal — no lost notebooks, no awkward WhatsApp group shaming, and zero confusion. Check your personal semester balance, inspect itemized course handout and exam expenses, and message your class representative in 100% confidential privacy.",
+    adoptionCount: "100%",
+    adoptionLabel: "Private Student-to-Admin Portal (ZUST Baidoa)",
+    adoptionDesc:
+      "Check your personal semester balance, inspect itemized course handout and exam expenses, download printable PDF passes, and message your class representative privately.",
+    floors: [
+      {
+        code: "G",
+        floorLabel: "GROUND FLOOR · STUDENT PORTAL",
+        shortName: "STUDENT PORTAL",
+        title: "100% confidential personal balances",
+        summary:
+          "Every ZUST Baidoa student signs in privately to check their semester contribution balance and download printable PDF semester passes with zero public group shaming.",
+        modules: [
+          { name: "Student Sign In", description: "Private personal dashboard showing paid items and exact remaining balance." },
+          { name: "Printable PDF Passes", description: "Download verified QR-stamped semester clearance passes in one click." },
+        ],
+      },
+      {
+        code: "1",
+        floorLabel: "FIRST FLOOR · PRIVATE LINE & PWA",
+        shortName: "PRIVATE LINE",
+        title: "100% confidential student-to-rep messaging",
+        summary:
+          "Replace awkward WhatsApp group reminders with a respectful, private student-to-admin line and installable PWA mobile access.",
+        modules: [
+          { name: "Confidential Messaging", description: "Direct 1-on-1 communication with your class representative in total privacy." },
+          { name: "Installable PWA", description: "Fast mobile-first React & Supabase web app accessible on any phone." },
+        ],
+      },
+      {
+        code: "2",
+        floorLabel: "SECOND FLOOR · ITEMIZED EXPENSES",
+        shortName: "HANDOUTS & EXAMS",
+        title: "Inspect every handout & exam expense",
+        summary:
+          "View clear, itemized breakdowns of course handouts, lab materials, and exam printing costs so every student knows exactly where class funds go.",
+        modules: [
+          { name: "Itemized Handouts & Exams", description: "Every printing receipt and lab cost is categorized and transparently shared." },
+          { name: "Class Admin Portal", description: "Class reps log disbursements cleanly with zero lost paper notebooks." },
+        ],
+      },
+      {
+        code: "3",
+        floorLabel: "THIRD FLOOR · VERIFIED AUDIT LEDGER",
+        shortName: "AUDIT VAULT",
+        title: "Honest records built for total trust",
+        summary:
+          "Real-time Supabase ledger keeps semester collections, balances, and verified clearance passes 100% synchronized and tamper-evident.",
+        modules: [
+          { name: "Tamper-Evident Ledger", description: "Every transaction is timestamped and verifiable by authorized class leaders." },
+          { name: "Instant Semester Reports", description: "Export clean cohort summaries with zero spreadsheet math errors." },
+        ],
+      },
+    ],
+    bentoHeading: "Built for transparent campus contribution management",
+    bentoCards: [
+      {
+        title: "Zero lost receipts or guesswork",
+        description: "Every dollar contributed at ZUST Baidoa is logged, timestamped, and linked to the student profile.",
+        tone: "midnight",
+        wide: true,
+      },
+      { title: "Installable Mobile PWA", description: "Works smoothly like a native mobile app on Android and iOS browsers.", tone: "soft" },
+      { title: "Real-Time Balances", description: "Instant visibility into paid, pending, and total campaign funds.", tone: "tint" },
+      { title: "Verified Audit Trail", description: "Every entry records who logged it and when for complete accountability.", tone: "primary" },
+      { title: "Fast Faculty Summaries", description: "Compare collections across departments and batches effortlessly.", tone: "dark" },
+    ],
+    calculator: {
+      eyebrow: "CONTRIBUTION ESTIMATOR",
+      title: "Preview a campus contribution drive",
+      description: "Adjust participating students and contribution amount to preview total transparent funds raised.",
+      exampleLabel: "EXAMPLE DRIVE · ZUST BAIDOA CAMPUS",
+      unitLabel: "students",
+      unitSingular: "student",
+      defaultQty: 120,
+      minQty: 20,
+      maxQty: 1000,
+      step: 20,
+      unitPrice: 5,
+      extraFeeLabel: "Sponsor & faculty match",
+      extraFee: 100,
+      unitCostLabel: "Event materials per student",
+      unitCost: 1,
+      fixedCostLabel: "Logistics & setup",
+      fixedCost: 50,
+      addonLabel: "Add digital certificate & kit, $2 each",
+      addonPrice: 2,
+      resultLabel: "Net transparent campaign fund",
+      footnote: "Keydso Maanta tracks every student receipt and campaign disbursement cleanly.",
+    },
+    workflowEyebrow: "HOW KEYDSO MAANTA WORKS",
+    workflowTitle: "From student payment to verified report",
+    workflowSubtitle: "Three clear steps keep every student contribution organized and auditable.",
+    workflowSteps: [
+      { step: "1", title: "Select student & campaign", description: "Pick the active campus drive and verify the student profile in seconds." },
+      { step: "2", title: "Record & issue digital receipt", description: "Log the contribution via PWA and generate a verified timestamped receipt." },
+      { step: "3", title: "Publish live audit summary", description: "Leadership and members see accurate totals updated automatically." },
+    ],
+    teamFeatures: [
+      { title: "Student Management", description: "Organized class & faculty records ready for quick lookup.", icon: "users" },
+      { title: "Digital Receipts", description: "Clean, verifiable payment confirmations with zero paperwork.", icon: "document" },
+      { title: "Semester Drives", description: "Run multiple parallel contribution campaigns effortlessly.", icon: "calendar" },
+      { title: "Financial Transparency", description: "Track collections, pending balances, and approved spending.", icon: "credit" },
+      { title: "Automated Totals", description: "Zero spreadsheet math errors across batches and cohorts.", icon: "calculator" },
+      { title: "Live Audit Dashboards", description: "Real-time collection metrics powered by Supabase.", icon: "chart" },
+    ],
+    faqs: [
+      { question: "Who uses Keydso Maanta (Contrputions)?", answer: "It was engineered for student associations and campus cohorts at Zamzam University of Science and Technology (ZUST), Baidoa Campus." },
+      { question: "Does it work on mobile phones?", answer: "Yes — it is built as a fast Progressive Web App (PWA) accessible on phones, tablets, and desktops." },
+    ],
+  },
+  "baidoa-bedrock-academy": {
+    template: "dashboard_cards",
+    heroPrefix: "Empowering ICT skills",
+    heroHighlight: "across Baidoa",
+    heroSubtitle:
+      "Baidoa Bedrock ICT Campus equips students with practical computer skills, software engineering foundations, and modern digital competencies — powered by a unified school management platform.",
+    adoptionCount: "100%",
+    adoptionLabel: "digital ICT campus workflow",
+    adoptionDesc:
+      "From student enrollment and lab attendance to practical ICT projects and certifications, every campus workflow runs on PostgreSQL and TypeScript.",
+    floors: [
+      {
+        code: "G",
+        floorLabel: "CAMPUS ADMISSIONS",
+        shortName: "ADMISSIONS",
+        title: "Enroll ICT cohorts seamlessly",
+        summary:
+          "Register incoming students into computer literacy, networking, and software tracks with structured profiles and secure authentication.",
+        modules: [
+          { name: "Cohort Enrollment", description: "Assign students to morning, afternoon, or weekend ICT batches." },
+          { name: "Role-Based Auth", description: "Dedicated secure logins for admins, ICT instructors, and students." },
+        ],
+      },
+      {
+        code: "1",
+        floorLabel: "ICT CURRICULUM & CLASSES",
+        shortName: "ICT CLASSES",
+        title: "Deliver structured practical training",
+        summary:
+          "Coordinate daily ICT lectures, lab schedules, attendance logs, and course modules across every active classroom.",
+        modules: [
+          { name: "Course Syllabi", description: "Track progress across computer skills, office tools, and coding tracks." },
+          { name: "Daily Attendance", description: "Fast instructor roll calls stored cleanly in PostgreSQL." },
+        ],
+      },
+      {
+        code: "2",
+        floorLabel: "HANDS-ON COMPUTER LAB",
+        shortName: "COMPUTER LAB",
+        title: "Assess real digital competencies",
+        summary:
+          "Monitor practical lab exercises, hands-on assignments, and midterm evaluations so every graduate masters job-ready skills.",
+        modules: [
+          { name: "Practical Assessments", description: "Grade real computer lab tasks and capstone projects cleanly." },
+          { name: "Workstation Tracking", description: "Organize lab sessions, equipment schedules, and mentor feedback." },
+        ],
+      },
+      {
+        code: "3",
+        floorLabel: "CERTIFICATIONS & GROWTH",
+        shortName: "CERTIFICATES",
+        title: "Graduate verified ICT talent",
+        summary:
+          "Automate final exam scoring, issue official academy transcripts, and review campus enrollment and fee analytics live.",
+        modules: [
+          { name: "Verified Certificates", description: "Generate official completion records and performance transcripts." },
+          { name: "Campus Analytics", description: "Monitor batch completion rates, fees, and student outcomes." },
+        ],
+      },
+    ],
+    bentoHeading: "Modern digital operations for Baidoa Bedrock ICT Campus",
+    bentoCards: [
+      {
+        title: "Structured ICT Training Tracks",
+        description: "Manage computer fundamentals, web development, and practical digital skills from one campus portal.",
+        tone: "midnight",
+        wide: true,
+      },
+      { title: "TypeScript & PostgreSQL", description: "Type-safe, reliable database architecture engineered for speed and accuracy.", tone: "soft" },
+      { title: "Secure Authentication", description: "Protected role-based accounts for campus administrators and instructors.", tone: "tint" },
+      { title: "Hands-On Grading", description: "Combine classroom exams with practical computer lab evaluations effortlessly.", tone: "primary" },
+      { title: "Live Student Progress", description: "Track every learner from day-one registration to final ICT certification.", tone: "dark" },
+    ],
+    calculator: {
+      eyebrow: "ICT COHORT PLANNER",
+      title: "Estimate an ICT intake batch",
+      description: "Adjust enrolled ICT students to model monthly training revenue and lab resource planning.",
+      exampleLabel: "EXAMPLE COHORT · BAIDOA BEDROCK ICT",
+      unitLabel: "students",
+      unitSingular: "student",
+      defaultQty: 80,
+      minQty: 15,
+      maxQty: 400,
+      step: 15,
+      unitPrice: 35,
+      extraFeeLabel: "Registration & lab ID",
+      extraFee: 240,
+      unitCostLabel: "Lab & instructor cost",
+      unitCost: 16,
+      fixedCostLabel: "Power, internet & facility",
+      fixedCost: 350,
+      addonLabel: "Add certification exam pack, $8 each",
+      addonPrice: 8,
+      resultLabel: "Estimated batch net surplus",
+      footnote: "Baidoa Bedrock Academy tracks every student cohort, lab grade, and fee receipt cleanly.",
+    },
+    workflowEyebrow: "STUDENT JOURNEY",
+    workflowTitle: "From first login to certified ICT graduate",
+    workflowSubtitle: "Three connected stages guide every student through Baidoa Bedrock ICT Campus.",
+    workflowSteps: [
+      { step: "1", title: "Register & assign ICT track", description: "Enroll the student into their computer skills or tech cohort with secure portal access." },
+      { step: "2", title: "Complete classes & lab projects", description: "Instructors log daily attendance, lab milestones, and practical skills scores." },
+      { step: "3", title: "Certify & report outcomes", description: "Publish final results and issue verified academy graduation records." },
+    ],
+    teamFeatures: [
+      { title: "Student Profiles", description: "Centralized academic, batch, and guardian records.", icon: "users" },
+      { title: "Lab Evaluations", description: "Track hands-on assignments alongside written exams.", icon: "document" },
+      { title: "Batch Scheduling", description: "Organize classroom and computer lab timetables cleanly.", icon: "calendar" },
+      { title: "Tuition & Receipts", description: "Record course fees, partial payments, and balances.", icon: "credit" },
+      { title: "PostgreSQL Reliability", description: "Fast relational storage built for growing campuses.", icon: "calculator" },
+      { title: "Outcome Insights", description: "Real-time overview of graduation and attendance rates.", icon: "chart" },
+    ],
+    faqs: [
+      { question: "What technology powers Baidoa Bedrock Academy?", answer: "Built with TypeScript, PostgreSQL, and secure role-based authentication for fast, dependable campus administration." },
+      { question: "Can we deploy a similar system for our institute?", answer: "Yes — click Ask for a demo or WhatsApp us to customize this ICT academy platform for your institution." },
+    ],
+  },
 };
 
 function mergeCustomShowcase(
@@ -1427,6 +1670,14 @@ function mergeCustomShowcase(
     heroSubtitle: cfg.heroSubtitle?.trim() || base.heroSubtitle,
     dashboardImage: cfg.dashboardImage?.trim() || base.dashboardImage,
     spotlightImage: cfg.spotlightImage?.trim() || base.spotlightImage,
+    spotlightDisplayMode: cfg.spotlightDisplayMode || base.spotlightDisplayMode || "interactive",
+    showLiveLink:
+      typeof cfg.showLiveLink === "boolean" ? cfg.showLiveLink : Boolean(base.showLiveLink),
+    spotlightUrl: cfg.spotlightUrl?.trim() || base.spotlightUrl,
+    spotlightKpis:
+      Array.isArray(cfg.spotlightKpis) && cfg.spotlightKpis.length > 0
+        ? cfg.spotlightKpis
+        : base.spotlightKpis,
     adoptionCount: cfg.adoptionCount?.trim() || base.adoptionCount,
     adoptionLabel: cfg.adoptionLabel?.trim() || base.adoptionLabel,
     adoptionDesc: cfg.adoptionDesc?.trim() || base.adoptionDesc,
@@ -1470,10 +1721,11 @@ function mergeCustomShowcase(
         st.imageUrl?.trim() ||
         (Array.isArray(cfg.stageImages) ? cfg.stageImages[idx]?.trim() : "") ||
         fallback.imageUrl;
+      const rawShort = st.label?.trim() || st.title?.trim() || fallback.shortName;
       return {
         code: st.code || codes[idx] || String(idx),
-        floorLabel: st.label?.trim() || fallback.floorLabel,
-        shortName: (st.label?.trim() || fallback.shortName).split("·").pop()?.trim() || fallback.shortName,
+        floorLabel: st.label?.trim() || st.title?.trim().toUpperCase() || fallback.floorLabel,
+        shortName: (rawShort.split("·").pop()?.trim() || fallback.shortName).slice(0, 22).toUpperCase(),
         title: st.title?.trim() || fallback.title,
         summary: st.summary?.trim() || fallback.summary,
         ...(stageImg ? { imageUrl: stageImg } : {}),
@@ -1511,14 +1763,17 @@ export function getProductTourContent(
 ): ProductTourContent {
   const slug = slugifyProductName(product.name);
   const dashboardImage = product.image_url || "/images/image1.webp";
+  const resolvedScene3d = detectScene3DTheme(product, product.showcase_config?.scene3d);
+  const presetKey = slug === "e-madaaris" ? "e-madaaris-education-erp" : slug;
 
-  if (PRESET_TOURS[slug]) {
+  if (PRESET_TOURS[presetKey]) {
     const preset: ProductTourContent = {
       slug,
       itemType,
       visualMode: "auto",
+      scene3d: resolvedScene3d,
       dashboardImage,
-      ...PRESET_TOURS[slug],
+      ...PRESET_TOURS[presetKey],
     };
     return mergeCustomShowcase(preset, product.showcase_config);
   }
@@ -1533,10 +1788,117 @@ export function getProductTourContent(
   const isCreative = /brand|design|smm|marketing|event|photo|video|creative/i.test(category);
   const defaultTemplate: ShowcaseTemplate = isCreative ? "visual_showcase" : "dashboard_cards";
 
+  // Domain-tailored default calculator & workflow when Admin adds a Hospital, Blood Bank, Flight Agency, or Business system
+  const domainDefaults =
+    resolvedScene3d === "blood_donation"
+      ? {
+          calculator: {
+            eyebrow: "BLOOD SUPPLY PLANNER",
+            title: `Plan a ${product.name} donation drive`,
+            description: `Estimate screened blood units collected, cold-chain testing supplies, and verified hospital deliveries.`,
+            exampleLabel: `EXAMPLE DRIVE · ${product.name.toUpperCase()}`,
+            unitLabel: "blood units",
+            unitSingular: "unit",
+            defaultQty: 40,
+            minQty: 10,
+            maxQty: 300,
+            step: 10,
+            unitPrice: 35,
+            extraFeeLabel: "Emergency ambulance dispatch",
+            extraFee: 120,
+            unitCostLabel: "Collection bag & ABO test kit",
+            unitCost: 14,
+            fixedCostLabel: "Cold-chain storage & power",
+            fixedCost: 180,
+            addonLabel: "Add rapid cross-match lab pack, $6 each",
+            addonPrice: 6,
+            resultLabel: "Hospital program balance",
+            footnote: `${product.name} tracks every donor, blood group unit, expiry date, and hospital transfer cleanly.`,
+          },
+          workflowEyebrow: "LIFE-SAVING WORKFLOW",
+          workflowTitle: "From donor screening to hospital dispatch",
+          workflowSubtitle: `Three connected steps ensure safe, traceable blood units reach hospitals without delay.`,
+          workflowSteps: [
+            { step: "1", title: "Register & screen donor", description: `Verify donor eligibility, ABO blood group, and health history cleanly inside ${product.name}.` },
+            { step: "2", title: "Test & log cold-chain stock", description: `Assign unit barcodes, record lab screening approval, and store safely at -4°C.` },
+            { step: "3", title: "Dispatch to requesting hospital", description: `Match urgent hospital requests instantly and track ambulance cold-chain delivery.` },
+          ],
+        }
+      : resolvedScene3d === "hospital_clinic"
+        ? {
+            calculator: {
+              eyebrow: "CLINIC DAY ESTIMATOR",
+              title: `What does a ${product.name} day manage?`,
+              description: `Adjust daily outpatient consultations, lab panels, and pharmacy dispenses to preview live clinic billing.`,
+              exampleLabel: `EXAMPLE CLINIC DAY · ${product.name.toUpperCase()}`,
+              unitLabel: "patient visits",
+              unitSingular: "visit",
+              defaultQty: 45,
+              minQty: 10,
+              maxQty: 300,
+              step: 5,
+              unitPrice: 35,
+              extraFeeLabel: "Emergency & procedures",
+              extraFee: 180,
+              unitCostLabel: "Medicines & lab consumables",
+              unitCost: 14,
+              fixedCostLabel: "Shift & clinical overhead",
+              fixedCost: 220,
+              addonLabel: "Include rapid diagnostic lab panel, $15 each",
+              addonPrice: 15,
+              resultLabel: "Estimated daily clinic net",
+              footnote: `${product.name} keeps triage, doctor EMR, lab, pharmacy, and billing synced automatically.`,
+            },
+            workflowEyebrow: "ONE PATIENT JOURNEY",
+            workflowTitle: "From ER check-in to pharmacy handover",
+            workflowSubtitle: `Every clinical room shares the exact same patient chart with zero lost paper slips.`,
+            workflowSteps: [
+              { step: "1", title: "Check in & record vitals", description: `Register the patient at ER reception, log vitals, and queue them for the assigned doctor.` },
+              { step: "2", title: "Diagnose & order tests", description: `Doctors review medical history, request lab tests, and issue digital prescriptions.` },
+              { step: "3", title: "Dispense & settle receipt", description: `Pharmacy dispenses verified stock while billing prints one unified patient receipt.` },
+            ],
+          }
+        : resolvedScene3d === "flight_travel_agency"
+          ? {
+              calculator: {
+                eyebrow: "TRIP & TICKET ESTIMATOR",
+                title: `What does a ${product.name} booking earn?`,
+                description: `Adjust air tickets and optional visa/hotel packages to preview live agency revenue and net commission.`,
+                exampleLabel: `EXAMPLE BOOKING · ${product.name.toUpperCase()}`,
+                unitLabel: "tickets",
+                unitSingular: "ticket",
+                defaultQty: 12,
+                minQty: 1,
+                maxQty: 120,
+                step: 1,
+                unitPrice: 420,
+                extraFeeLabel: "Agency service fee",
+                extraFee: 120,
+                unitCostLabel: "Airline base fare",
+                unitCost: 365,
+                fixedCostLabel: "GDS & desk overhead",
+                fixedCost: 90,
+                addonLabel: "Add visa & airport transfer, $65 each",
+                addonPrice: 65,
+                resultLabel: "Estimated agency net profit",
+                footnote: `${product.name} tracks every PNR, passenger passport, visa status, and airline settlement automatically.`,
+              },
+              workflowEyebrow: "ONE PASSENGER TRIP",
+              workflowTitle: "From flight search to boarding gate",
+              workflowSubtitle: `Three connected steps manage tickets, visas, and airline reconciliation from one desk.`,
+              workflowSteps: [
+                { step: "1", title: "Book flight & capture passport", description: `Save traveler details, reserve seats, and issue the verified PNR inside ${product.name}.` },
+                { step: "2", title: "Process visa & itinerary", description: `Track visa approvals, hotel confirmations, and send e-tickets directly via WhatsApp.` },
+                { step: "3", title: "Reconcile airline & profit", description: `Auto-match supplier fares against customer receipts for instant margin visibility.` },
+              ],
+            }
+          : null;
+
   const generated: ProductTourContent = {
     slug,
     template: defaultTemplate,
     visualMode: "auto",
+    scene3d: resolvedScene3d,
     itemType,
     dashboardImage,
     heroPrefix: product.name,
@@ -1627,7 +1989,7 @@ export function getProductTourContent(
         tone: "dark",
       },
     ],
-    calculator: {
+    calculator: domainDefaults?.calculator || {
       eyebrow: "TRY AN EXAMPLE",
       title: `Estimate ${product.name} impact`,
       description: `Adjust the active volume managed with ${product.name} to preview projected revenue, costs, and monthly value.`,
@@ -1650,10 +2012,10 @@ export function getProductTourContent(
       resultLabel: "Estimated net return",
       footnote: `${product.name} tracks every record, cost, and performance metric cleanly.`,
     },
-    workflowEyebrow: "HOW IT WORKS",
-    workflowTitle: `Inside a typical ${product.name} workflow`,
-    workflowSubtitle: `Three streamlined stages connecting your team, data, and customers end-to-end.`,
-    workflowSteps: [
+    workflowEyebrow: domainDefaults?.workflowEyebrow || "HOW IT WORKS",
+    workflowTitle: domainDefaults?.workflowTitle || `Inside a typical ${product.name} workflow`,
+    workflowSubtitle: domainDefaults?.workflowSubtitle || `Three streamlined stages connecting your team, data, and customers end-to-end.`,
+    workflowSteps: domainDefaults?.workflowSteps || [
       {
         step: "1",
         title: `Start with ${feats[0] || "clean intake"}`,

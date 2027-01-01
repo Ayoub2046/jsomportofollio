@@ -3,8 +3,13 @@ import { getSupabaseClient, getSupabaseConfig } from "../lib/supabase";
 import {
   applyWhatsAppFallback,
   buildWhatsAppUrl,
+  DEFAULT_ADMIN_ACCESS_HASH,
+  DEFAULT_ADMIN_ACCESS_KEY,
   DEFAULT_BEHANCE_URL,
   DEFAULT_CONTACT_EMAIL,
+  DEFAULT_MAINTENANCE_ETA,
+  DEFAULT_MAINTENANCE_MESSAGE,
+  DEFAULT_MAINTENANCE_TITLE,
   DEFAULT_OFFICE_LOCATION,
   DEFAULT_PHONE_NUMBER,
   DEFAULT_SITE_DATA,
@@ -13,6 +18,7 @@ import {
   DEFAULT_WORKING_HOURS,
   getServicePillars,
   resolvePillarIconSvg,
+  sha256Hex,
   type AboutCardItem,
   type ArticleItem,
   type BrandItem,
@@ -25,6 +31,7 @@ import {
   type PricingPlanItem,
   type ProductItem,
   type ProjectItem,
+  type RecycleBinItem,
   type ServiceItem,
   type ServicePillar,
   type ShowcaseConfig,
@@ -52,7 +59,9 @@ type TabId =
   | "faqs"
   | "about"
   | "features"
-  | "cta_footer";
+  | "cta_footer"
+  | "security"
+  | "recycle_bin";
 
 const TAB_META: Record<TabId, { title: string; subtitle: string }> = {
   overview: {
@@ -115,6 +124,14 @@ const TAB_META: Record<TabId, { title: string; subtitle: string }> = {
     title: "CTA & Footer",
     subtitle: "Configure the call-to-action banner, social links, and footer navigation.",
   },
+  security: {
+    title: "Security & Maintenance",
+    subtitle: "Pause your domain during updates and cloak /admin as 404 Page Not Found for visitors.",
+  },
+  recycle_bin: {
+    title: "Recycle Bin",
+    subtitle: "Restore recently deleted products, projects, articles, leads, or empty permanently.",
+  },
 };
 
 let activeTab: TabId = "overview";
@@ -140,11 +157,14 @@ let state: {
   cta: typeof DEFAULT_SITE_DATA.cta;
   footer: typeof DEFAULT_SITE_DATA.footer;
   leads: LeadItem[];
+  recycleBin: RecycleBinItem[];
 } = {
   ...structuredClone(DEFAULT_SITE_DATA),
   leads: [],
+  recycleBin: [],
 };
 
+const notFoundView = document.getElementById("admin-not-found-view")!;
 const setupView = document.getElementById("admin-setup-view")!;
 const loginView = document.getElementById("admin-login-view")!;
 const dashboardView = document.getElementById("admin-dashboard-view")!;
@@ -155,8 +175,123 @@ const pageTitleEl = document.getElementById("admin-page-title")!;
 const breadcrumbEl = document.getElementById("admin-breadcrumb")!;
 const userEmailEl = document.getElementById("admin-user-email")!;
 const leadsBadgeEl = document.getElementById("sidebar-leads-badge")!;
+const trashBadgeEl = document.getElementById("sidebar-trash-badge")!;
+const maintDotEl = document.getElementById("sidebar-maint-dot")!;
 const sidebarEl = document.getElementById("admin-sidebar")!;
 const sidebarBackdrop = document.getElementById("admin-sidebar-backdrop")!;
+
+const RECYCLE_BIN_LS_KEY = "jsomtech_recycle_bin_v1";
+const ADMIN_LOCAL_KEY_HINT = "jsomtech_owner_access_key_hint";
+
+function readLocalRecycleBin(): RecycleBinItem[] {
+  try {
+    const raw = localStorage.getItem(RECYCLE_BIN_LS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalRecycleBin(items: RecycleBinItem[]) {
+  try {
+    localStorage.setItem(RECYCLE_BIN_LS_KEY, JSON.stringify(items.slice(0, 100)));
+  } catch {}
+}
+
+async function fetchRecycleBinItems(): Promise<RecycleBinItem[]> {
+  const supabase = getSupabaseClient();
+  const localItems = readLocalRecycleBin();
+  if (!supabase) return localItems;
+  try {
+    const { data, error } = await supabase
+      .from("recycle_bin")
+      .select("*")
+      .order("deleted_at", { ascending: false })
+      .limit(100);
+    if (!error && Array.isArray(data)) {
+      return data as RecycleBinItem[];
+    }
+  } catch {}
+  return localItems;
+}
+
+function summarizeDeletedRow(table: string, row: Record<string, any>): { label: string; summary: string } {
+  const label =
+    row.name ||
+    row.title ||
+    row.client_name ||
+    row.question ||
+    row.label ||
+    row.text ||
+    row.email ||
+    `${table} item`;
+  const summary =
+    row.tagline ||
+    row.category ||
+    row.excerpt ||
+    row.description ||
+    row.quote ||
+    row.answer ||
+    row.message ||
+    row.value ||
+    "";
+  return {
+    label: String(label).slice(0, 120),
+    summary: String(summary).slice(0, 220),
+  };
+}
+
+async function archiveRowToRecycleBin(table: string, id: string, row: Record<string, any>) {
+  const supabase = getSupabaseClient();
+  const { label, summary } = summarizeDeletedRow(table, row);
+  const entry: RecycleBinItem = {
+    id:
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `rb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    source_table: table,
+    source_id: id,
+    item_label: label,
+    item_summary: summary,
+    payload: row,
+    deleted_at: new Date().toISOString(),
+  };
+
+  if (supabase) {
+    try {
+      const { error } = await supabase.from("recycle_bin").insert({
+        source_table: entry.source_table,
+        source_id: entry.source_id,
+        item_label: entry.item_label,
+        item_summary: entry.item_summary,
+        payload: entry.payload,
+        deleted_at: entry.deleted_at,
+      });
+      if (!error) return;
+    } catch {}
+  }
+
+  // Automatic zero-migration fallback so Recycle Bin works immediately before SQL migration
+  const current = readLocalRecycleBin();
+  writeLocalRecycleBin([entry, ...current]);
+}
+
+function updateSidebarStatusBadges() {
+  const trashCount = state.recycleBin.length;
+  if (trashCount > 0) {
+    trashBadgeEl.textContent = String(trashCount);
+    trashBadgeEl.classList.remove("hidden");
+  } else {
+    trashBadgeEl.classList.add("hidden");
+  }
+  if (state.settings.maintenance_mode) {
+    maintDotEl.classList.remove("hidden");
+  } else {
+    maintDotEl.classList.add("hidden");
+  }
+}
 
 function esc(val: unknown): string {
   return String(val ?? "")
@@ -317,6 +452,8 @@ async function loadAllAdminData() {
     ? { ...DEFAULT_SITE_DATA.settings, ...settingsRes.data }
     : structuredClone(DEFAULT_SITE_DATA.settings);
 
+  const recycleBinItems = await fetchRecycleBinItems();
+
   state = {
     settings: applyWhatsAppFallback(settingsRes.data, mergedSettings, loadedFooter),
     hero: heroRes.data || DEFAULT_SITE_DATA.hero,
@@ -335,8 +472,9 @@ async function loadAllAdminData() {
     features: featuresRes.data || DEFAULT_SITE_DATA.features,
     featureItems: featureItemsRes.data || [],
     cta: ctaRes.data || DEFAULT_SITE_DATA.cta,
-    footer: footerRes.data || DEFAULT_SITE_DATA.footer,
+    footer: loadedFooter,
     leads: (leadsRes.data as LeadItem[]) || [],
+    recycleBin: recycleBinItems,
   };
 
   const unread = state.leads.filter((l) => l.status === "new").length;
@@ -346,6 +484,7 @@ async function loadAllAdminData() {
   } else {
     leadsBadgeEl.classList.add("hidden");
   }
+  updateSidebarStatusBadges();
 
   renderActiveTab();
 }
@@ -363,9 +502,10 @@ async function upsertSiteSettingsSafe(
 
   const working: Record<string, unknown> = { ...rawPayload };
   let strippedWhatsAppColumn = false;
+  let strippedSecurityColumn = false;
   const strippedColumns: string[] = [];
 
-  for (let attempt = 0; attempt < 15; attempt++) {
+  for (let attempt = 0; attempt < 20; attempt++) {
     const { error } = await supabase.from("site_settings").upsert(working);
     if (!error) {
       if (strippedWhatsAppColumn && typeof rawPayload.whatsapp_number === "string") {
@@ -373,6 +513,19 @@ async function upsertSiteSettingsSafe(
           rawPayload.whatsapp_number,
           String(rawPayload.whatsapp_message || DEFAULT_WHATSAPP_MESSAGE)
         );
+      }
+      if (strippedSecurityColumn) {
+        await syncSecurityInFooterFallback({
+          maintenance_mode: Boolean(rawPayload.maintenance_mode ?? state.settings.maintenance_mode),
+          maintenance_title: String(rawPayload.maintenance_title ?? state.settings.maintenance_title ?? DEFAULT_MAINTENANCE_TITLE),
+          maintenance_message: String(rawPayload.maintenance_message ?? state.settings.maintenance_message ?? DEFAULT_MAINTENANCE_MESSAGE),
+          maintenance_eta: String(rawPayload.maintenance_eta ?? state.settings.maintenance_eta ?? DEFAULT_MAINTENANCE_ETA),
+          hide_admin_page:
+            typeof rawPayload.hide_admin_page === "boolean"
+              ? rawPayload.hide_admin_page
+              : state.settings.hide_admin_page !== false,
+          admin_access_hash: String(rawPayload.admin_access_hash ?? state.settings.admin_access_hash ?? DEFAULT_ADMIN_ACCESS_HASH),
+        });
       }
       return { error: null, strippedColumns };
     }
@@ -386,6 +539,16 @@ async function upsertSiteSettingsSafe(
       if (colMatch[1] === "whatsapp_number" || colMatch[1] === "whatsapp_message") {
         strippedWhatsAppColumn = true;
       }
+      if (
+        colMatch[1] === "maintenance_mode" ||
+        colMatch[1] === "maintenance_title" ||
+        colMatch[1] === "maintenance_message" ||
+        colMatch[1] === "maintenance_eta" ||
+        colMatch[1] === "hide_admin_page" ||
+        colMatch[1] === "admin_access_hash"
+      ) {
+        strippedSecurityColumn = true;
+      }
       delete working[colMatch[1]];
       continue;
     }
@@ -394,6 +557,38 @@ async function upsertSiteSettingsSafe(
   }
 
   return { error: null, strippedColumns };
+}
+
+async function syncSecurityInFooterFallback(sec: {
+  maintenance_mode: boolean;
+  maintenance_title: string;
+  maintenance_message: string;
+  maintenance_eta: string;
+  hide_admin_page: boolean;
+  admin_access_hash: string;
+}): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+
+  const existingSocials = Array.isArray(state.footer.social_links)
+    ? state.footer.social_links.filter((s) => s.platform !== "__jsom_security__")
+    : [];
+
+  const updatedSocials = [
+    ...existingSocials,
+    {
+      platform: "__jsom_security__",
+      url: "#",
+      ...sec,
+    },
+  ];
+
+  await supabase.from("footer_section").upsert({
+    ...state.footer,
+    id: 1,
+    social_links: updatedSocials,
+    updated_at: new Date().toISOString(),
+  });
 }
 
 async function syncWhatsAppInFooterFallback(
@@ -488,6 +683,12 @@ function renderActiveTab() {
       break;
     case "cta_footer":
       renderCtaFooter();
+      break;
+    case "security":
+      renderSecurityAndMaintenance();
+      break;
+    case "recycle_bin":
+      renderRecycleBin();
       break;
   }
 }
@@ -1665,14 +1866,14 @@ function renderServices() {
               <input data-pillar-idx="${idx}" data-pillar-field="title" value="${esc(p.title)}" class="${inputCls} font-semibold" placeholder="Software solutions" />
             </div>
             <div class="sm:col-span-5">
-              <label class="${labelCls}">Icon Style</label>
+              <label class="${labelCls}">3D Isometric Scene &amp; Icon</label>
               <select data-pillar-idx="${idx}" data-pillar-field="icon" class="${inputCls}">
-                <option value="creative" ${iconKey === "creative" ? "selected" : ""}>Creative / Design</option>
-                <option value="software" ${iconKey === "software" ? "selected" : ""}>Software / Code</option>
-                <option value="cloud" ${iconKey === "cloud" ? "selected" : ""}>Cloud / Hosting</option>
-                <option value="ai" ${iconKey === "ai" ? "selected" : ""}>AI &amp; Automation</option>
-                <option value="shield" ${iconKey === "shield" ? "selected" : ""}>Cybersecurity / Shield</option>
-                <option value="analytics" ${iconKey === "analytics" ? "selected" : ""}>Growth &amp; Analytics</option>
+                <option value="creative" ${iconKey === "creative" ? "selected" : ""}>3D Creative Studio &amp; Brush</option>
+                <option value="software" ${iconKey === "software" ? "selected" : ""}>3D Software &amp; Mobile Apps</option>
+                <option value="cloud" ${iconKey === "cloud" ? "selected" : ""}>3D Cloud &amp; Server Stack</option>
+                <option value="ai" ${iconKey === "ai" ? "selected" : ""}>3D AI Prism &amp; Automation</option>
+                <option value="shield" ${iconKey === "shield" ? "selected" : ""}>3D Cybersecurity Shield</option>
+                <option value="analytics" ${iconKey === "analytics" ? "selected" : ""}>3D Growth &amp; Analytics</option>
               </select>
             </div>
           </div>
@@ -1683,9 +1884,9 @@ function renderServices() {
           </div>
 
           <div>
-            <label class="${labelCls}">Optional Header Image (Leave blank to show branded icon panel)</label>
+            <label class="${labelCls}">Optional Custom Header Photo (Leave blank for 3D Animated Isometric Scene)</label>
             <div class="flex gap-2">
-              <input name="pillar_img_${idx}" data-pillar-idx="${idx}" data-pillar-field="image_url" value="${esc(p.image_url || "")}" placeholder="Leave empty for branded icon" class="${inputCls}" />
+              <input name="pillar_img_${idx}" data-pillar-idx="${idx}" data-pillar-field="image_url" value="${esc(p.image_url || "")}" placeholder="Leave empty for 3D Animated Scene" class="${inputCls}" />
               <label class="${btnSecondary} shrink-0">
                 Upload <input type="file" accept="image/*" data-upload-target="pillar_img_${idx}" data-upload-folder="services" class="hidden" />
               </label>
@@ -1712,7 +1913,7 @@ function renderServices() {
       .join("");
 
     container.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("[data-pillar-field]").forEach((el) => {
-      el.addEventListener("input", () => {
+      const syncField = () => {
         const idx = Number(el.dataset.pillarIdx);
         const field = el.dataset.pillarField || "";
         const target = pillars[idx];
@@ -1733,7 +1934,9 @@ function renderServices() {
         } else {
           (target as any)[field] = el.value;
         }
-      });
+      };
+      el.addEventListener("input", syncField);
+      el.addEventListener("change", syncField);
     });
 
     container.querySelectorAll<HTMLButtonElement>("[data-remove-pillar]").forEach((btn) => {
@@ -2550,6 +2753,14 @@ function renderShowcaseDesignerFields(cfg?: ShowcaseConfig | null, defaultTpl: S
   const c = cfg || {};
   const tpl = c.template || defaultTpl;
   const vMode = c.visualMode || "auto";
+  const sc3d = c.scene3d || "auto";
+  const spotMode = c.spotlightDisplayMode || "interactive";
+  const showLive = Boolean(c.showLiveLink);
+  const kpisText = Array.isArray(c.spotlightKpis)
+    ? c.spotlightKpis
+        .map((k) => `${k.label || ""} | ${k.value || ""} | ${k.delta || ""}`)
+        .join("\n")
+    : "";
   const stageImgs = Array.isArray(c.stageImages) ? c.stageImages : [];
   const stagesText = Array.isArray(c.stages)
     ? c.stages
@@ -2565,7 +2776,7 @@ function renderShowcaseDesignerFields(cfg?: ShowcaseConfig | null, defaultTpl: S
 
   return `
     <div class="rounded-2xl border border-primary/25 bg-primary/5 p-4 space-y-3">
-      <div class="grid sm:grid-cols-2 gap-3 items-end">
+      <div class="grid sm:grid-cols-3 gap-3 items-end">
         <div>
           <label class="${labelCls} text-primary">Visitor Showcase Layout</label>
           <select name="sc_template" class="${inputCls}">
@@ -2577,9 +2788,27 @@ function renderShowcaseDesignerFields(cfg?: ShowcaseConfig | null, defaultTpl: S
         <div>
           <label class="${labelCls} text-primary">Section Dashboard Visuals</label>
           <select name="sc_visual_mode" class="${inputCls}">
-            <option value="auto" ${vMode === "auto" ? "selected" : ""}>Smart: Uploaded Dashboards + Unique Animated UIs (Recommended)</option>
-            <option value="animated" ${vMode === "animated" ? "selected" : ""}>Always Use Unique Animated Dashboards (No Extra Uploads)</option>
+            <option value="auto" ${vMode === "auto" ? "selected" : ""}>Smart: 3D Hero + Unique Animated UIs (Recommended)</option>
+            <option value="3d_isometric" ${vMode === "3d_isometric" ? "selected" : ""}>3D Animated Isometric Building &amp; Cutaway Rooms</option>
+            <option value="animated" ${vMode === "animated" ? "selected" : ""}>Always Use Unique Animated Dashboards</option>
             <option value="images" ${vMode === "images" ? "selected" : ""}>Prefer Custom Uploaded Section Dashboards</option>
+          </select>
+        </div>
+        <div>
+          <label class="${labelCls} text-primary">Project / System Type (3D Building, Vehicle &amp; Dashboard)</label>
+          <select name="sc_scene3d" class="${inputCls}">
+            <option value="auto" ${sc3d === "auto" ? "selected" : ""}>Auto-Detect from Name &amp; Description (Recommended)</option>
+            <option value="hospital_clinic" ${sc3d === "hospital_clinic" ? "selected" : ""}>Hospital &amp; Medical Clinic (Ambulance, Wards, Lab &amp; Pharmacy)</option>
+            <option value="blood_donation" ${sc3d === "blood_donation" ? "selected" : ""}>Blood Donation &amp; Blood Bank (Blood Van, Donor Chairs &amp; Cold Storage)</option>
+            <option value="flight_travel_agency" ${sc3d === "flight_travel_agency" ? "selected" : ""}>Flight, Ticketing &amp; Travel Agency (Jet/Shuttle, Departures &amp; Visas)</option>
+            <option value="enterprise_hq" ${sc3d === "enterprise_hq" ? "selected" : ""}>Business Management &amp; ERP (Corporate HQ, Sales &amp; Accounts)</option>
+            <option value="retail_pos_erp" ${sc3d === "retail_pos_erp" ? "selected" : ""}>Retail POS &amp; Warehouse Management (Delivery Van &amp; Stockroom)</option>
+            <option value="school_erp" ${sc3d === "school_erp" ? "selected" : ""}>School &amp; Education ERP (School Bus, Classrooms &amp; Exams)</option>
+            <option value="ict_academy" ${sc3d === "ict_academy" ? "selected" : ""}>ICT Academy &amp; Computer Lab Campus</option>
+            <option value="campus_library" ${sc3d === "campus_library" ? "selected" : ""}>University Digital Library &amp; Academic Hub</option>
+            <option value="contributions_fintech" ${sc3d === "contributions_fintech" ? "selected" : ""}>Student Contributions &amp; Fintech Portal</option>
+            <option value="property_estate" ${sc3d === "property_estate" ? "selected" : ""}>Real Estate, Property &amp; Hotel Management</option>
+            <option value="ai_portfolio_lab" ${sc3d === "ai_portfolio_lab" ? "selected" : ""}>AI, Software &amp; Creative Studio</option>
           </select>
         </div>
       </div>
@@ -2627,10 +2856,38 @@ function renderShowcaseDesignerFields(cfg?: ShowcaseConfig | null, defaultTpl: S
             <div>
               <label class="${labelCls}">Executive Spotlight Dashboard Image (Section 4 Dark Band)</label>
               <div class="flex gap-1.5">
-                <input name="sc_spotlight_img" value="${esc(c.spotlightImage || "")}" placeholder="Leave empty for Live Animated Command Center dashboard" class="${inputCls}" />
+                <input name="sc_spotlight_img" value="${esc(c.spotlightImage || "")}" placeholder="Leave empty for Live Interactive SaaS Dashboard" class="${inputCls}" />
                 <label class="${btnSecondary} shrink-0">
                   Upload <input type="file" accept="image/*" data-upload-target="sc_spotlight_img" data-upload-folder="dashboards" class="hidden" />
                 </label>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-2.5 pt-1">
+              <div>
+                <label class="${labelCls}">Spotlight Dashboard Display Mode</label>
+                <select name="sc_spotlight_mode" class="${inputCls}">
+                  <option value="interactive" ${spotMode === "interactive" ? "selected" : ""}>Interactive Dashboard Only (Toggle Hidden — Default)</option>
+                  <option value="screenshot" ${spotMode === "screenshot" ? "selected" : ""}>Uploaded Real Portal Image Only (Toggle Hidden)</option>
+                  <option value="toggle" ${spotMode === "toggle" ? "selected" : ""}>Show Interactive App &harr; Real Portal Toggle</option>
+                </select>
+              </div>
+              <div>
+                <label class="${labelCls}">Spotlight Browser Bar URL Label</label>
+                <input name="sc_spotlight_url" value="${esc(c.spotlightUrl || "")}" placeholder="e.g. emadaaris.jsomtech.com" class="${inputCls}" />
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-heading-1 cursor-pointer pt-1">
+              <input type="checkbox" name="sc_show_live_link" ${showLive ? "checked" : ""} class="accent-[#6027ff] w-4 h-4" />
+              <span>Show "Open Live &nearr;" button on Spotlight Dashboard (Hidden by default)</span>
+            </label>
+            <div class="grid sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="${labelCls}">Spotlight Section Description</label>
+                <input name="sc_adoption_desc" value="${esc(c.adoptionDesc || "")}" placeholder="Custom description beside the dashboard..." class="${inputCls}" />
+              </div>
+              <div>
+                <label class="${labelCls}">Custom 4 KPIs (1 per line: Label | Value | Badge)</label>
+                <textarea name="sc_spotlight_kpis" rows="2" class="${inputCls} font-mono text-xs" placeholder="Active Users | 1,480 | +18%&#10;Monthly Volume | $42.8k | +24%">${esc(kpisText)}</textarea>
               </div>
             </div>
           </div>
@@ -2698,8 +2955,26 @@ function extractShowcaseConfig(fd: FormData): ShowcaseConfig {
     cfg.template = tpl;
   }
   const vMode = String(fd.get("sc_visual_mode") || "").trim();
-  if (vMode === "auto" || vMode === "animated" || vMode === "images") {
+  if (vMode === "auto" || vMode === "animated" || vMode === "images" || vMode === "3d_isometric") {
     cfg.visualMode = vMode;
+  }
+  const sc3d = String(fd.get("sc_scene3d") || "").trim();
+  const validScenes = [
+    "auto",
+    "hospital_clinic",
+    "blood_donation",
+    "flight_travel_agency",
+    "enterprise_hq",
+    "retail_pos_erp",
+    "school_erp",
+    "ict_academy",
+    "campus_library",
+    "contributions_fintech",
+    "property_estate",
+    "ai_portfolio_lab",
+  ];
+  if (validScenes.includes(sc3d)) {
+    cfg.scene3d = sc3d as ShowcaseConfig["scene3d"];
   }
   const setStr = (key: keyof ShowcaseConfig, field: string) => {
     const val = String(fd.get(field) || "").trim();
@@ -2710,7 +2985,27 @@ function extractShowcaseConfig(fd: FormData): ShowcaseConfig {
   setStr("heroSubtitle", "sc_hero_subtitle");
   setStr("adoptionCount", "sc_adoption_count");
   setStr("adoptionLabel", "sc_adoption_label");
+  setStr("adoptionDesc", "sc_adoption_desc");
   setStr("spotlightImage", "sc_spotlight_img");
+  setStr("spotlightUrl", "sc_spotlight_url");
+  const spotMode = String(fd.get("sc_spotlight_mode") || "").trim();
+  if (spotMode === "interactive" || spotMode === "screenshot" || spotMode === "toggle") {
+    cfg.spotlightDisplayMode = spotMode;
+  }
+  cfg.showLiveLink = fd.get("sc_show_live_link") === "on";
+  const kpisRaw = String(fd.get("sc_spotlight_kpis") || "").trim();
+  if (kpisRaw) {
+    const kpis = kpisRaw
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 4)
+      .map((line) => {
+        const [label, value, delta] = line.split("|").map((p) => (p || "").trim());
+        return { label: label || "Metric", value: value || "—", delta: delta || "Live" };
+      });
+    if (kpis.length > 0) cfg.spotlightKpis = kpis;
+  }
   setStr("calcTitle", "sc_calc_title");
   setStr("calcUnitLabel", "sc_calc_unit");
   setStr("calcAddonLabel", "sc_addon_label");
@@ -3907,8 +4202,14 @@ function renderFeatures() {
 function renderCtaFooter() {
   const c = state.cta;
   const ft = state.footer;
+  const hiddenMetaLinks = Array.isArray(ft.social_links)
+    ? ft.social_links.filter((s) => String(s.platform || "").startsWith("__"))
+    : [];
   let socialLinks: SocialLink[] = (Array.isArray(ft.social_links) ? structuredClone(ft.social_links) : []).filter(
-    (s) => s.platform.toLowerCase() !== "github" && !String(s.url || "").toLowerCase().includes("github.com")
+    (s) =>
+      !String(s.platform || "").startsWith("__") &&
+      s.platform.toLowerCase() !== "github" &&
+      !String(s.url || "").toLowerCase().includes("github.com")
   );
   if (!socialLinks.some((s) => s.platform.toLowerCase() === "behance")) {
     socialLinks.unshift({
@@ -4136,14 +4437,394 @@ function renderCtaFooter() {
       copyright_text: String(fd.get("copyright_text") || ""),
       credits_text: "",
       credits_url: "",
-      social_links: socialLinks.filter(
-        (s) => s.url.trim() !== "" && s.platform.toLowerCase() !== "github"
-      ),
+      social_links: [
+        ...socialLinks.filter(
+          (s) => s.url.trim() !== "" && s.platform.toLowerCase() !== "github"
+        ),
+        ...hiddenMetaLinks,
+      ],
       nav_groups: navGroups,
       updated_at: new Date().toISOString(),
     });
     if (error) return showToast(error.message, true);
     showToast("Footer section saved!");
+    await loadAllAdminData();
+  });
+}
+
+function renderSecurityAndMaintenance() {
+  const s = state.settings;
+  const isMaint = Boolean(s.maintenance_mode);
+  const isHidden = s.hide_admin_page !== false;
+  const rememberedKey = localStorage.getItem(ADMIN_LOCAL_KEY_HINT) || DEFAULT_ADMIN_ACCESS_KEY;
+  const privateUrl = `${window.location.origin}/admin?key=${encodeURIComponent(rememberedKey)}`;
+
+  panel.innerHTML = `
+    ${sectionBanner(TAB_META.security)}
+
+    <!-- Card 1: Domain Maintenance / Pause Mode -->
+    <form id="security-maintenance-form" class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h3 class="text-lg font-bold text-heading-1">Website Maintenance &amp; Domain Pause</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+              isMaint
+                ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30"
+                : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+            }">
+              ${isMaint ? "Paused (Maintenance Active)" : "Live & Public"}
+            </span>
+          </div>
+          <p class="text-xs text-heading-3 mt-1">
+            Pause your public domain while making updates or maintenance. Visitors see a clean maintenance screen while you can still edit &amp; preview as Admin.
+          </p>
+        </div>
+        <button type="submit" class="${btnPrimary}">Save Maintenance Settings</button>
+      </div>
+
+      <label class="flex items-center justify-between gap-4 p-4 rounded-2xl border ${
+        isMaint ? "border-amber-500/40 bg-amber-500/5" : "border-box-border bg-body"
+      } cursor-pointer">
+        <div>
+          <div class="text-sm font-bold text-heading-1">Pause Public Website (Enable Maintenance Mode)</div>
+          <div class="text-xs text-heading-3 mt-0.5">
+            When turned ON, everyone visiting your domain sees the Scheduled Maintenance screen until you switch it back OFF.
+          </div>
+        </div>
+        <input
+          type="checkbox"
+          name="maintenance_mode"
+          ${isMaint ? "checked" : ""}
+          class="w-5 h-5 accent-[#6027ff] shrink-0 cursor-pointer"
+        />
+      </label>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="${labelCls}">Maintenance Headline</label>
+          <input
+            name="maintenance_title"
+            value="${esc(s.maintenance_title || DEFAULT_MAINTENANCE_TITLE)}"
+            placeholder="We're Upgrading Our Website"
+            class="${inputCls}"
+          />
+        </div>
+        <div>
+          <label class="${labelCls}">Status / Expected Return Badge</label>
+          <input
+            name="maintenance_eta"
+            value="${esc(s.maintenance_eta || DEFAULT_MAINTENANCE_ETA)}"
+            placeholder="Back online in 30 minutes"
+            class="${inputCls}"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label class="${labelCls}">Maintenance Message Shown to Visitors</label>
+        <textarea
+          name="maintenance_message"
+          rows="3"
+          class="${inputCls}"
+          placeholder="We are updating our systems and will be right back..."
+        >${esc(s.maintenance_message || DEFAULT_MAINTENANCE_MESSAGE)}</textarea>
+      </div>
+    </form>
+
+    <!-- Card 2: Stealth Admin 404 Security Protection -->
+    <form id="security-stealth-form" class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h3 class="text-lg font-bold text-heading-1">Stealth Admin Security (/admin 404 Cloak)</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+              isHidden
+                ? "bg-primary/15 text-primary border border-primary/30"
+                : "bg-box-border text-heading-3"
+            }">
+              ${isHidden ? "Protected (Shows 404 to Visitors)" : "Standard Login Visible"}
+            </span>
+          </div>
+          <p class="text-xs text-heading-3 mt-1">
+            When visitors type <code>https://www.jsomtech.com/admin</code>, show a standard <strong>404 Page Not Found</strong> screen so nobody knows an admin portal exists. Only you can unlock it with your private key.
+          </p>
+        </div>
+        <button type="submit" class="${btnPrimary}">Save Security Settings</button>
+      </div>
+
+      <label class="flex items-center justify-between gap-4 p-4 rounded-2xl border border-primary/25 bg-primary/5 cursor-pointer">
+        <div>
+          <div class="text-sm font-bold text-heading-1">Hide /admin as "404 Page Not Found" for Visitors</div>
+          <div class="text-xs text-heading-3 mt-0.5">
+            Recommended ON. Unauthenticated visitors will see an identical 404 page with zero login buttons or admin text.
+          </div>
+        </div>
+        <input
+          type="checkbox"
+          name="hide_admin_page"
+          ${isHidden ? "checked" : ""}
+          class="w-5 h-5 accent-[#6027ff] shrink-0 cursor-pointer"
+        />
+      </label>
+
+      <div class="grid sm:grid-cols-2 gap-4 items-end">
+        <div>
+          <label class="${labelCls}">Update Private Admin Access Key (Stored as SHA-256 Hash)</label>
+          <input
+            type="text"
+            name="new_access_key"
+            autocomplete="off"
+            placeholder="Leave blank to keep current key (default: jsom-owner)"
+            class="${inputCls} font-mono"
+          />
+          <p class="text-[11px] text-heading-3 mt-1">
+            Your key is hashed with SHA-256 before saving — never exposed publicly in the database.
+          </p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-body border border-box-border space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-primary">Your Private Admin Access Link</div>
+          <div class="flex items-center gap-2">
+            <input
+              id="private-admin-link-input"
+              type="text"
+              readonly
+              value="${esc(privateUrl)}"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-box-border bg-box-bg text-xs font-mono text-heading-1 outline-none"
+            />
+            <button type="button" id="copy-private-admin-link" class="${btnSecondary} shrink-0">Copy</button>
+          </div>
+          <p class="text-[11px] text-heading-3">
+            Tip: Bookmark this link, or on the <code>/admin</code> 404 page press <strong>Ctrl + Shift + L</strong> (or tap <strong>404 Error</strong> 5 times on mobile) to enter your key.
+          </p>
+        </div>
+      </div>
+    </form>
+  `;
+
+  document.getElementById("copy-private-admin-link")?.addEventListener("click", async () => {
+    const inp = document.getElementById("private-admin-link-input") as HTMLInputElement | null;
+    if (!inp) return;
+    try {
+      await navigator.clipboard.writeText(inp.value);
+      showToast("Private admin link copied!");
+    } catch {
+      inp.select();
+      document.execCommand("copy");
+      showToast("Private admin link copied!");
+    }
+  });
+
+  document.getElementById("security-maintenance-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const fd = new FormData(form);
+    const maintenance_mode = form.querySelector<HTMLInputElement>('input[name="maintenance_mode"]')?.checked ?? false;
+    const maintenance_title = String(fd.get("maintenance_title") || DEFAULT_MAINTENANCE_TITLE).trim();
+    const maintenance_eta = String(fd.get("maintenance_eta") || DEFAULT_MAINTENANCE_ETA).trim();
+    const maintenance_message = String(fd.get("maintenance_message") || DEFAULT_MAINTENANCE_MESSAGE).trim();
+
+    const { error } = await upsertSiteSettingsSafe({
+      id: 1,
+      maintenance_mode,
+      maintenance_title,
+      maintenance_eta,
+      maintenance_message,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) return showToast(error.message, true);
+    showToast(
+      maintenance_mode
+        ? "Domain paused! Public visitors now see the Maintenance screen."
+        : "Website is LIVE again for all visitors!"
+    );
+    await loadAllAdminData();
+  });
+
+  document.getElementById("security-stealth-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const fd = new FormData(form);
+    const hide_admin_page = form.querySelector<HTMLInputElement>('input[name="hide_admin_page"]')?.checked ?? true;
+    const newKey = String(fd.get("new_access_key") || "").trim();
+    let admin_access_hash = s.admin_access_hash || DEFAULT_ADMIN_ACCESS_HASH;
+
+    if (newKey) {
+      if (newKey.length < 4) {
+        return showToast("Access key must be at least 4 characters long.", true);
+      }
+      admin_access_hash = await sha256Hex(newKey);
+      try {
+        localStorage.setItem(ADMIN_LOCAL_KEY_HINT, newKey);
+      } catch {}
+    }
+
+    const { error } = await upsertSiteSettingsSafe({
+      id: 1,
+      hide_admin_page,
+      admin_access_hash,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) return showToast(error.message, true);
+    showToast(
+      newKey
+        ? "Security updated & new private access key saved!"
+        : "Admin stealth security settings saved!"
+    );
+    await loadAllAdminData();
+  });
+}
+
+function renderRecycleBin() {
+  const items = state.recycleBin;
+  const tableLabels: Record<string, string> = {
+    products: "Product",
+    projects: "Project",
+    services: "Service",
+    articles: "Article",
+    highlights: "Highlight",
+    testimonials: "Testimonial",
+    pricing_plans: "Pricing Plan",
+    faqs: "FAQ",
+    brands: "Client Brand",
+    stats: "Metric / Stat",
+    about_cards: "About Card",
+    feature_items: "Feature Item",
+    leads: "Lead / Inquiry",
+  };
+
+  panel.innerHTML = `
+    ${sectionBanner(TAB_META.recycle_bin)}
+
+    <div class="${cardCls}">
+      <div class="${cardHeaderCls}">
+        <div>
+          <h3 class="text-lg font-bold text-heading-1">Deleted Items (${items.length})</h3>
+          <p class="text-xs text-heading-3 mt-0.5">
+            Every item you delete from any CMS section lands here safely first so you can restore it in one click.
+          </p>
+        </div>
+        ${
+          items.length > 0
+            ? `<button type="button" id="empty-recycle-bin-btn" class="${btnDanger}">Empty Recycle Bin</button>`
+            : ""
+        }
+      </div>
+
+      ${
+        items.length === 0
+          ? `
+        <div class="py-14 text-center space-y-2 rounded-2xl border border-dashed border-box-border bg-body">
+          <div class="text-base font-bold text-heading-1">Recycle Bin is empty</div>
+          <p class="text-xs text-heading-3 max-w-sm mx-auto">
+            Whenever you delete a product, project, article, lead, or card, a restorable backup copy will appear right here.
+          </p>
+        </div>`
+          : `
+        <div class="space-y-3">
+          ${items
+            .map((it) => {
+              const badge = tableLabels[it.source_table] || it.source_table;
+              const dateStr = it.deleted_at
+                ? new Date(it.deleted_at).toLocaleString()
+                : "";
+              return `
+              <div class="p-4 rounded-2xl border border-box-border bg-body flex flex-wrap items-center justify-between gap-4">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/15 text-primary">
+                      ${esc(badge)}
+                    </span>
+                    <span class="text-sm font-bold text-heading-1 truncate">${esc(it.item_label)}</span>
+                  </div>
+                  ${
+                    it.item_summary
+                      ? `<p class="text-xs text-heading-3 line-clamp-2">${esc(it.item_summary)}</p>`
+                      : ""
+                  }
+                  <div class="text-[11px] text-heading-3/70">Deleted ${esc(dateStr)}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    data-restore-trash="${esc(it.id)}"
+                    class="${btnPrimary} !py-2 !px-3.5 !text-xs"
+                  >
+                    Restore
+                  </button>
+                  <button
+                    type="button"
+                    data-purge-trash="${esc(it.id)}"
+                    class="${btnDanger}"
+                  >
+                    Delete Forever
+                  </button>
+                </div>
+              </div>`;
+            })
+            .join("")}
+        </div>`
+      }
+    </div>
+  `;
+
+  const removeTrashEntry = async (trashId: string) => {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      try {
+        await supabase.from("recycle_bin").delete().eq("id", trashId);
+      } catch {}
+    }
+    const remaining = readLocalRecycleBin().filter((i) => i.id !== trashId);
+    writeLocalRecycleBin(remaining);
+  };
+
+  panel.querySelectorAll<HTMLButtonElement>("[data-restore-trash]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const supabase = getSupabaseClient();
+      if (!supabase) return;
+      const trashId = btn.dataset.restoreTrash || "";
+      const item = state.recycleBin.find((i) => i.id === trashId);
+      if (!item) return;
+
+      const payload = { ...(item.payload || {}) };
+      const { error } = await supabase.from(item.source_table).upsert(payload);
+      if (error) {
+        // Retry without id in case of constraint collision
+        delete payload.id;
+        const retry = await supabase.from(item.source_table).insert(payload);
+        if (retry.error) return showToast(`Restore failed: ${retry.error.message}`, true);
+      }
+
+      await removeTrashEntry(trashId);
+      showToast(`"${item.item_label}" restored!`);
+      await loadAllAdminData();
+    });
+  });
+
+  panel.querySelectorAll<HTMLButtonElement>("[data-purge-trash]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const trashId = btn.dataset.purgeTrash || "";
+      if (!window.confirm("Permanently delete this item? This cannot be undone.")) return;
+      await removeTrashEntry(trashId);
+      showToast("Permanently deleted from Recycle Bin.");
+      await loadAllAdminData();
+    });
+  });
+
+  document.getElementById("empty-recycle-bin-btn")?.addEventListener("click", async () => {
+    if (!window.confirm("Permanently empty every item in the Recycle Bin?")) return;
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      try {
+        const ids = state.recycleBin.map((i) => i.id);
+        if (ids.length > 0) {
+          await supabase.from("recycle_bin").delete().in("id", ids);
+        }
+      } catch {}
+    }
+    writeLocalRecycleBin([]);
+    showToast("Recycle Bin emptied.");
     await loadAllAdminData();
   });
 }
@@ -4155,15 +4836,41 @@ function bindDeleteButtons() {
       if (!supabase) return;
       const [table, id] = (btn.dataset.deleteRow || "").split(":");
       if (!table || !id) return;
+
+      // Snapshot full row BEFORE deleting so it can be restored from Recycle Bin
+      try {
+        const { data: snapshot } = await supabase
+          .from(table)
+          .select("*")
+          .eq("id", id)
+          .maybeSingle();
+        if (snapshot) {
+          await archiveRowToRecycleBin(table, id, snapshot as Record<string, any>);
+        }
+      } catch {}
+
       const { error } = await supabase.from(table).delete().eq("id", id);
       if (error) return showToast(error.message, true);
-      showToast("Item deleted!");
+      showToast("Moved to Recycle Bin! Restore anytime.");
       await loadAllAdminData();
     });
   });
 }
 
+function showNotFoundCloak() {
+  document.title = "Jsomtech - Page Not Found";
+  loginView.classList.add("hidden");
+  loginView.classList.remove("flex");
+  dashboardView.classList.add("hidden");
+  dashboardView.classList.remove("flex");
+  notFoundView.classList.remove("hidden");
+  notFoundView.classList.add("flex");
+}
+
 function showAuthenticatedShell(email: string | undefined) {
+  document.title = "Jsomtech - Admin Studio";
+  notFoundView.classList.add("hidden");
+  notFoundView.classList.remove("flex");
   loginView.classList.add("hidden");
   loginView.classList.remove("flex");
   dashboardView.classList.remove("hidden");
@@ -4172,15 +4879,44 @@ function showAuthenticatedShell(email: string | undefined) {
 }
 
 function showLoginShell() {
+  document.title = "Jsomtech - Admin Sign In";
+  notFoundView.classList.add("hidden");
+  notFoundView.classList.remove("flex");
   dashboardView.classList.add("hidden");
   dashboardView.classList.remove("flex");
   loginView.classList.remove("hidden");
   loginView.classList.add("flex");
 }
 
+async function fetchAdminStealthConfig(): Promise<{ hideAdmin: boolean; accessHash: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { hideAdmin: true, accessHash: DEFAULT_ADMIN_ACCESS_HASH };
+  }
+  try {
+    const [settingsRes, footerRes] = await Promise.all([
+      supabase.from("site_settings").select("*").eq("id", 1).maybeSingle(),
+      supabase.from("footer_section").select("*").eq("id", 1).maybeSingle(),
+    ]);
+    const loadedFooter = footerRes.data || DEFAULT_SITE_DATA.footer;
+    const merged = settingsRes.data
+      ? { ...DEFAULT_SITE_DATA.settings, ...settingsRes.data }
+      : structuredClone(DEFAULT_SITE_DATA.settings);
+    const resolved = applyWhatsAppFallback(settingsRes.data, merged, loadedFooter);
+    return {
+      hideAdmin: resolved.hide_admin_page !== false,
+      accessHash: (resolved.admin_access_hash || DEFAULT_ADMIN_ACCESS_HASH).trim().toLowerCase(),
+    };
+  } catch {
+    return { hideAdmin: true, accessHash: DEFAULT_ADMIN_ACCESS_HASH };
+  }
+}
+
 async function bootstrapAdmin() {
   const { url, anonKey, configured } = getSupabaseConfig();
   if (!configured) {
+    notFoundView.classList.add("hidden");
+    notFoundView.classList.remove("flex");
     setupView.classList.remove("hidden");
     setupView.classList.add("flex");
     const envStatusEl = document.getElementById("admin-env-status");
@@ -4202,12 +4938,113 @@ async function bootstrapAdmin() {
   const supabase = getSupabaseClient();
   if (!supabase) return;
 
+  const stealthCfg = await fetchAdminStealthConfig();
+
+  const verifyAccessKey = async (candidate: string): Promise<boolean> => {
+    const clean = candidate.trim();
+    if (!clean) return false;
+    const hashed = (await sha256Hex(clean)).toLowerCase();
+    return hashed === stealthCfg.accessHash;
+  };
+
+  // Wire discreet owner unlock dialog on 404 page (Ctrl+Shift+L or 5 quick taps on "404 Error")
+  const gateModal = document.getElementById("admin-gate-modal");
+  const gateInput = document.getElementById("admin-gate-input") as HTMLInputElement | null;
+  const gateError = document.getElementById("admin-gate-error");
+  const openGateModal = () => {
+    if (!gateModal || notFoundView.classList.contains("hidden")) return;
+    gateError?.classList.add("hidden");
+    gateModal.classList.remove("hidden");
+    gateModal.classList.add("flex");
+    setTimeout(() => gateInput?.focus(), 40);
+  };
+  const closeGateModal = () => {
+    gateModal?.classList.add("hidden");
+    gateModal?.classList.remove("flex");
+  };
+
+  document.getElementById("admin-gate-close")?.addEventListener("click", closeGateModal);
+  gateModal?.addEventListener("click", (ev) => {
+    if (ev.target === gateModal) closeGateModal();
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && ev.key.toLowerCase() === "l") {
+      ev.preventDefault();
+      openGateModal();
+    }
+  });
+
+  let tapCount = 0;
+  let tapTimer: number | undefined;
+  document.getElementById("admin-stealth-trigger")?.addEventListener("click", () => {
+    tapCount += 1;
+    window.clearTimeout(tapTimer);
+    if (tapCount >= 5) {
+      tapCount = 0;
+      openGateModal();
+    } else {
+      tapTimer = window.setTimeout(() => {
+        tapCount = 0;
+      }, 2500);
+    }
+  });
+
+  document.getElementById("admin-gate-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const keyVal = gateInput?.value || "";
+    const ok = await verifyAccessKey(keyVal);
+    if (!ok) {
+      if (gateError) {
+        gateError.textContent = "Invalid access key.";
+        gateError.classList.remove("hidden");
+      }
+      return;
+    }
+    try {
+      sessionStorage.setItem("jsom_admin_unlocked", "1");
+      localStorage.setItem(ADMIN_LOCAL_KEY_HINT, keyVal.trim());
+    } catch {}
+    closeGateModal();
+    showLoginShell();
+  });
+
+  // Check active Supabase Admin session first (already logged-in owner passes straight through)
   const { data } = await supabase.auth.getSession();
   if (data.session) {
+    try {
+      sessionStorage.setItem("jsom_admin_unlocked", "1");
+    } catch {}
     showAuthenticatedShell(data.session.user.email);
     await loadAllAdminData();
   } else {
-    showLoginShell();
+    const params = new URLSearchParams(window.location.search);
+    const urlKey = params.get("key") || "";
+    let unlocked = false;
+
+    if (urlKey) {
+      unlocked = await verifyAccessKey(urlKey);
+      // Immediately strip ?key= from the address bar so it never stays visible
+      try {
+        window.history.replaceState(null, "", window.location.pathname);
+      } catch {}
+      if (unlocked) {
+        try {
+          sessionStorage.setItem("jsom_admin_unlocked", "1");
+          localStorage.setItem(ADMIN_LOCAL_KEY_HINT, urlKey.trim());
+        } catch {}
+      }
+    } else {
+      try {
+        unlocked = sessionStorage.getItem("jsom_admin_unlocked") === "1";
+      } catch {}
+    }
+
+    if (!stealthCfg.hideAdmin || unlocked) {
+      showLoginShell();
+    } else {
+      showNotFoundCloak();
+    }
   }
 
   document.getElementById("admin-login-form")?.addEventListener("submit", async (e) => {
@@ -4223,13 +5060,23 @@ async function bootstrapAdmin() {
       errEl.classList.remove("hidden");
       return;
     }
+    try {
+      sessionStorage.setItem("jsom_admin_unlocked", "1");
+    } catch {}
     showAuthenticatedShell(authData.user?.email);
     await loadAllAdminData();
   });
 
   logoutBtn.addEventListener("click", async () => {
     await supabase.auth.signOut();
-    showLoginShell();
+    try {
+      sessionStorage.removeItem("jsom_admin_unlocked");
+    } catch {}
+    if (state.settings.hide_admin_page !== false) {
+      showNotFoundCloak();
+    } else {
+      showLoginShell();
+    }
   });
 
   document.getElementById("admin-refresh-btn")?.addEventListener("click", async () => {

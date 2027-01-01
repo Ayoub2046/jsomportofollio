@@ -1,0 +1,205 @@
+---
+export interface Props {
+  brandName?: string;
+}
+
+const { brandName = "Jsomtech" } = Astro.props;
+---
+
+<div
+  class="relative w-full max-w-[580px] mx-auto select-none py-2"
+  role="img"
+  aria-label={`${brandName} 3D interactive software, creative, and cloud architecture stack`}
+>
+  <svg
+    viewBox="0 0 600 470"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    class="w-full h-auto drop-shadow-[0_22px_34px_rgba(19,12,45,0.14)]"
+  >
+    <defs>
+      <linearGradient id="isoTopSlab" x1="170" y1="70" x2="420" y2="210" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#6027ff" />
+        <stop offset="100%" stop-color="#4e1ed9" />
+      </linearGradient>
+      <linearGradient id="isoMidSlab" x1="170" y1="165" x2="420" y2="300" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#3c4152" />
+        <stop offset="100%" stop-color="#272b38" />
+      </linearGradient>
+      <linearGradient id="isoBotSlab" x1="170" y1="265" x2="420" y2="400" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#1e1838" />
+        <stop offset="100%" stop-color="#130c2d" />
+      </linearGradient>
+    </defs>
+
+    <!-- Orbital Rings at Base (Subtle Neutral Architectural Guides) -->
+    <ellipse cx="295" cy="348" rx="228" ry="86" stroke="#130c2d" stroke-opacity="0.12" stroke-width="1.2" />
+    <ellipse cx="295" cy="348" rx="184" ry="68" stroke="#130c2d" stroke-opacity="0.15" stroke-width="1.2" stroke-dasharray="4 6" />
+    <path d="M466 376 A228 86 0 0 1 384 426" stroke="#6027ff" stroke-width="2.6" stroke-linecap="round" />
+
+    <!-- Animated Orbiting Comet Dot -->
+    <g>
+      <circle r="10" fill="#6027ff" fill-opacity="0.18">
+        <animateMotion dur="9s" repeatCount="indefinite" path="M523 348 A228 86 0 1 1 67 348 A228 86 0 1 1 523 348" />
+      </circle>
+      <circle r="4.8" fill="#6027ff">
+        <animateMotion dur="9s" repeatCount="indefinite" path="M523 348 A228 86 0 1 1 67 348 A228 86 0 1 1 523 348" />
+      </circle>
+    </g>
+
+    <!-- Vertical Dashed Guide Connectors -->
+    <line x1="175" y1="158" x2="175" y2="338" stroke="#130c2d" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="3 4" />
+    <line x1="415" y1="158" x2="415" y2="338" stroke="#130c2d" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="3 4" />
+    <line x1="295" y1="226" x2="295" y2="416" stroke="#130c2d" stroke-opacity="0.16" stroke-width="1.2" stroke-dasharray="3 4" />
+
+    <!-- LAYER 3 (BOTTOM): 03 CLOUD — Hosting & Domains -->
+    <g class="iso-float-3">
+      <polygon points="295,274 415,342 295,410 175,342" fill="url(#isoBotSlab)" />
+      <polygon points="175,342 295,410 295,428 175,360" fill="#0d0820" />
+      <polygon points="415,342 295,410 295,428 415,360" fill="#000000" />
+
+      <!-- 3D Database Cylinder (Neutral Architectural Slate) -->
+      <path d="M214 316 v28 c0 9 14 16 30 16 s30-7 30-16 v-28 z" fill="#4f5669" />
+      <ellipse cx="244" cy="316" rx="30" ry="15" fill="#70788c" />
+      <ellipse cx="244" cy="316" rx="20" ry="9" fill="none" stroke="#6027ff" stroke-width="2" />
+      <circle cx="244" cy="316" r="3.8" fill="#6027ff" class="iso-led" />
+
+      <!-- Subtle Data Link DB -> Server -->
+      <line x1="274" y1="322" x2="308" y2="340" stroke="#eef0f4" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="3 4" />
+      <circle cx="290" cy="331" r="3" fill="#6027ff" class="iso-led" />
+
+      <!-- 3 Isometric Neutral Cool-Gray Server Racks -->
+      <g>
+        <polygon points="348,292 384,312 362,325 326,305" fill="#cfd4df" />
+        <polygon points="326,305 362,325 362,354 326,334" fill="#6b7285" />
+        <polygon points="384,312 362,325 362,354 384,341" fill="#3a4052" />
+
+        <polygon points="324,308 360,328 338,341 302,321" fill="#dce0e9" />
+        <polygon points="302,321 338,341 338,370 302,350" fill="#7b8296" />
+        <polygon points="360,328 338,341 338,370 360,357" fill="#454b5e" />
+
+        <polygon points="300,324 336,344 314,357 278,337" fill="#eef0f4" />
+        <polygon points="278,337 314,357 314,386 278,366" fill="#8f97ab" />
+        <polygon points="336,344 314,357 314,386 336,373" fill="#52596d" />
+
+        <circle cx="286" cy="352" r="2.2" fill="#eef0f4" class="iso-led" />
+        <circle cx="286" cy="360" r="2.2" fill="#eef0f4" class="iso-led" style="animation-delay:0.5s" />
+        <circle cx="286" cy="368" r="2.2" fill="#6027ff" class="iso-led" style="animation-delay:1s" />
+      </g>
+    </g>
+
+    <!-- LAYER 2 (MIDDLE): 01 SOFTWARE — Systems & Apps -->
+    <g class="iso-float-2">
+      <polygon points="295,180 415,248 295,316 175,248" fill="url(#isoMidSlab)" />
+      <polygon points="175,248 295,316 295,332 175,264" fill="#232734" />
+      <polygon points="415,248 295,316 295,332 415,264" fill="#130c2d" />
+
+      <!-- Isometric Code Panel -->
+      <polygon points="248,214 298,242 252,268 202,240" fill="#130c2d" stroke="#eef0f4" stroke-opacity="0.2" />
+      <circle cx="246" cy="226" r="2.8" fill="#6027ff" />
+      <circle cx="236" cy="232" r="2.8" fill="#9aa1b3" />
+      <circle cx="226" cy="238" r="2.8" fill="#eef0f4" />
+      <line x1="252" y1="234" x2="278" y2="249" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" />
+      <line x1="238" y1="242" x2="266" y2="258" stroke="#9aa1b3" stroke-width="2.6" stroke-linecap="round" />
+      <line x1="226" y1="248" x2="248" y2="260" stroke="#6027ff" stroke-width="2.6" stroke-linecap="round" />
+
+      <!-- 4 Clean Architectural 3D Bar Prisms (Neutral Silver + Brand Accent) -->
+      <g class="dash-bar-wave" style="animation-delay:0s">
+        <polygon points="296,226 308,233 296,240 284,233" fill="#ffffff" />
+        <polygon points="284,233 296,240 296,282 284,275" fill="#eef0f4" />
+        <polygon points="308,233 296,240 296,282 308,275" fill="#cfd4df" />
+      </g>
+      <g class="dash-bar-wave" style="animation-delay:0.25s">
+        <polygon points="318,228 330,235 318,242 306,235" fill="#ffffff" />
+        <polygon points="306,235 318,242 318,270 306,263" fill="#eef0f4" />
+        <polygon points="330,235 318,242 318,270 330,263" fill="#cfd4df" />
+      </g>
+      <g class="dash-bar-wave" style="animation-delay:0.5s">
+        <polygon points="340,202 352,209 340,216 328,209" fill="#7c4dff" />
+        <polygon points="328,209 340,216 340,258 328,251" fill="#6027ff" />
+        <polygon points="352,209 340,216 340,258 352,251" fill="#4316bf" />
+      </g>
+      <g class="dash-bar-wave" style="animation-delay:0.75s">
+        <polygon points="362,208 374,215 362,222 350,215" fill="#ffffff" />
+        <polygon points="350,215 362,222 362,246 350,239" fill="#eef0f4" />
+        <polygon points="374,215 362,222 362,246 374,239" fill="#cfd4df" />
+      </g>
+    </g>
+
+    <!-- LAYER 1 (TOP): 02 CREATIVE — Signature Brand Accent Slab (#6027ff) -->
+    <g class="iso-float-1">
+      <polygon points="295,86 415,154 295,222 175,154" fill="url(#isoTopSlab)" />
+      <polygon points="175,154 295,222 295,238 175,170" fill="#491ac7" />
+      <polygon points="415,154 295,222 295,238 415,170" fill="#320f96" />
+
+      <!-- Crisp White Brand Artboard -->
+      <polygon points="286,102 346,136 304,160 244,126" fill="#ffffff" />
+      <polygon points="244,126 304,160 304,166 244,132" fill="#eef0f4" />
+      <circle cx="288" cy="122" r="10" fill="none" stroke="#000000" stroke-width="2.2" />
+      <circle cx="295" cy="124" r="3" fill="#6027ff" />
+      <line x1="302" y1="128" x2="328" y2="142" stroke="#130c2d" stroke-width="3" stroke-linecap="round" />
+      <line x1="296" y1="134" x2="316" y2="145" stroke="#9aa1b3" stroke-width="2.5" stroke-linecap="round" />
+      <polygon points="266,126 274,131 268,135 260,130" fill="#6027ff" />
+      <polygon points="274,131 282,136 276,140 268,135" fill="#000000" />
+
+      <!-- 3 Brand Palette Cylinders (#130c2d, #ffffff, #eef0f4) -->
+      <g>
+        <path d="M352 146 v18 c0 6 8 10 17 10 s17-4 17-10 v-18 z" fill="#130c2d" />
+        <ellipse cx="369" cy="146" rx="17" ry="9" fill="#2c2448" />
+
+        <path d="M326 158 v18 c0 6 8 10 17 10 s17-4 17-10 v-18 z" fill="#eef0f4" />
+        <ellipse cx="343" cy="158" rx="17" ry="9" fill="#ffffff" />
+
+        <path d="M300 172 v18 c0 6 8 10 17 10 s17-4 17-10 v-18 z" fill="#000000" />
+        <ellipse cx="317" cy="172" rx="17" ry="9" fill="#262936" />
+      </g>
+    </g>
+
+    <!-- Crisp Neutral Callout Pointers -->
+    <g>
+      <line x1="146" y1="252" x2="171" y2="252" stroke="#130c2d" stroke-opacity="0.3" stroke-width="1.2" />
+      <circle cx="171" cy="252" r="2.6" fill="#6027ff" />
+    </g>
+    <g>
+      <line x1="419" y1="158" x2="444" y2="158" stroke="#130c2d" stroke-opacity="0.3" stroke-width="1.2" />
+      <circle cx="419" cy="158" r="2.6" fill="#6027ff" />
+    </g>
+    <g>
+      <line x1="419" y1="346" x2="444" y2="346" stroke="#130c2d" stroke-opacity="0.3" stroke-width="1.2" />
+      <circle cx="419" cy="346" r="2.6" fill="#6027ff" />
+    </g>
+  </svg>
+
+  <a
+    href="/products"
+    class="hidden sm:block absolute left-0 top-[48%] -translate-y-1/2 text-right pr-2 group"
+  >
+    <span class="block text-[11px] font-bold tracking-widest uppercase">
+      <span class="text-primary">01</span>
+      <span class="text-heading-2 group-hover:text-primary transition"> SOFTWARE</span>
+    </span>
+    <span class="block text-xs text-heading-3 mt-0.5">Systems &amp; apps</span>
+  </a>
+
+  <a
+    href="/services"
+    class="hidden sm:block absolute right-0 top-[29%] -translate-y-1/2 text-left pl-2 group"
+  >
+    <span class="block text-[11px] font-bold tracking-widest uppercase">
+      <span class="text-primary">02</span>
+      <span class="text-heading-2 group-hover:text-primary transition"> CREATIVE</span>
+    </span>
+    <span class="block text-xs text-heading-3 mt-0.5">Brands &amp; campaigns</span>
+  </a>
+
+  <a
+    href="/services"
+    class="hidden sm:block absolute right-0 top-[71%] -translate-y-1/2 text-left pl-2 group"
+  >
+    <span class="block text-[11px] font-bold tracking-widest uppercase">
+      <span class="text-primary">03</span>
+      <span class="text-heading-2 group-hover:text-primary transition"> CLOUD</span>
+    </span>
+    <span class="block text-xs text-heading-3 mt-0.5">Hosting &amp; domains</span>
+  </a>
+</div>

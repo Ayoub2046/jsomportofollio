@@ -14,6 +14,7 @@ import {
 } from "../utils/data";
 import { resolveHighlightLink } from "../utils/highlights";
 import { getArticleReadHref } from "../utils/articles";
+import { renderServicePillar3DHtml } from "../utils/isometric-services-3d";
 import {
   getMegaMenuCards,
   getMegaMenuColumns,
@@ -21,6 +22,7 @@ import {
   withRequiredNavItems,
 } from "../utils/nav";
 import { slugifyProductName } from "../utils/product-tours";
+import { drawAllHubConnectors, renderSystemsHubHtml } from "../utils/systems-hub";
 import { resolveSiteHref } from "../utils/routes";
 import { refreshImageAnimations } from "./animations";
 
@@ -56,6 +58,85 @@ const socialIcons: Record<string, string> = {
   whatsapp: `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-5 h-5" viewBox="0 0 24 24"><path d="M12.031 2C6.508 2 2.023 6.485 2.023 12.007c0 1.766.461 3.49 1.337 5.012L2 22l5.125-1.344a9.97 9.97 0 004.906 1.292h.004c5.522 0 10.007-4.485 10.007-10.007 0-2.674-1.041-5.188-2.932-7.079A9.944 9.944 0 0012.031 2zm5.822 14.129c-.246.693-1.434 1.326-1.997 1.41-.51.076-1.155.108-1.864-.117-.43-.136-.982-.319-1.69-.624-2.976-1.284-4.918-4.279-5.067-4.478-.148-.199-1.21-1.61-1.21-3.071 0-1.461.765-2.18 1.037-2.478.272-.298.593-.373.791-.373.198 0 .395.002.568.01.182.009.426-.069.667.509.247.594.84 2.053.914 2.201.074.149.123.322.025.52-.099.198-.148.322-.296.495-.149.174-.313.388-.446.52-.148.148-.303.309-.13.606.173.297.768 1.267 1.649 2.052 1.133 1.01 2.088 1.323 2.385 1.472.297.148.47.123.643-.075.173-.198.742-.866.939-1.163.198-.297.396-.248.668-.149.272.099 1.73.816 2.027.965.297.148.494.222.569.346.074.124.074.718-.172 1.411z"/></svg>`,
 };
 
+function isActiveAdminBrowser(): boolean {
+  try {
+    if (sessionStorage.getItem("jsom_admin_unlocked") === "1") return true;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || "";
+      if (/^sb-.*-auth-token$/i.test(k)) {
+        const raw = localStorage.getItem(k) || "";
+        if (raw.includes("access_token")) return true;
+      }
+    }
+  } catch {}
+  return false;
+}
+
+function applyMaintenanceMode(settings: FullSiteData["settings"]) {
+  const overlay = document.getElementById("jsom-maintenance-overlay");
+  const adminBar = document.getElementById("jsom-maintenance-admin-bar");
+  if (!overlay) return;
+
+  const isMaint = Boolean(settings.maintenance_mode);
+  const title = (settings.maintenance_title || "").trim() || "We're Upgrading Our Website";
+  const msg =
+    (settings.maintenance_message || "").trim() ||
+    "Jsomtech is currently undergoing scheduled maintenance and updates. We'll be back online shortly.";
+  const eta = (settings.maintenance_eta || "").trim() || "Back online shortly";
+  const email = (settings.contact_email || "").trim() || DEFAULT_CONTACT_EMAIL;
+  const waUrl = buildWhatsAppUrl(
+    settings.whatsapp_number,
+    `Hello ${settings.brand_name}! I saw your site is under maintenance and wanted to get in touch.`
+  );
+
+  setText("[data-maint-title]", title);
+  setText("[data-maint-message]", msg);
+  setText("[data-maint-eta]", eta);
+  const waEl = overlay.querySelector<HTMLAnchorElement>("[data-maint-wa]");
+  if (waEl) {
+    if (waUrl) {
+      waEl.href = waUrl;
+      waEl.classList.remove("hidden");
+      waEl.classList.add("inline-flex");
+    } else {
+      waEl.classList.add("hidden");
+      waEl.classList.remove("inline-flex");
+    }
+  }
+  const emailEl = overlay.querySelector<HTMLAnchorElement>("[data-maint-email]");
+  if (emailEl) emailEl.href = `mailto:${email}`;
+
+  if (!isMaint) {
+    overlay.classList.add("hidden");
+    overlay.classList.remove("flex");
+    if (adminBar) {
+      adminBar.classList.add("hidden");
+      adminBar.classList.remove("flex");
+    }
+    document.body.classList.remove("!overflow-hidden");
+    return;
+  }
+
+  if (isActiveAdminBrowser()) {
+    overlay.classList.add("hidden");
+    overlay.classList.remove("flex");
+    if (adminBar) {
+      adminBar.classList.remove("hidden");
+      adminBar.classList.add("flex");
+    }
+    document.body.classList.remove("!overflow-hidden");
+  } else {
+    overlay.classList.remove("hidden");
+    overlay.classList.add("flex");
+    if (adminBar) {
+      adminBar.classList.add("hidden");
+      adminBar.classList.remove("flex");
+    }
+    document.body.classList.add("!overflow-hidden");
+    document.title = `${settings.brand_name} - Scheduled Maintenance`;
+  }
+}
+
 function applyLiveData(data: FullSiteData) {
   const {
     settings,
@@ -79,6 +160,7 @@ function applyLiveData(data: FullSiteData) {
   } = data;
 
   document.title = `${settings.brand_name} - ${settings.site_title}`;
+  applyMaintenanceMode(settings);
   setText("[data-site-brand-name]", settings.brand_name);
   setSrc("[data-site-logo]", settings.logo_url);
 
@@ -378,15 +460,16 @@ function applyLiveData(data: FullSiteData) {
     servicePillarsEl.innerHTML = livePillars
       .map(
         (pillar) => `
-      <div class="jsom-card-glow rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col justify-between group hover:-translate-y-1 hover:border-primary/40 transition duration-300">
+      <div class="rounded-3xl border border-box-border bg-box-bg shadow-sm overflow-hidden flex flex-col justify-between group hover:-translate-y-1 hover:border-heading-1/30 transition duration-300">
         <div>
           ${
             pillar.image_url
-              ? `<div class="h-36 bg-[#130c2d] border-b border-box-border overflow-hidden relative"><img src="${escapeHtml(pillar.image_url)}" alt="${escapeHtml(pillar.title)}" width="480" height="220" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" /></div>`
-              : `<div class="h-32 bg-gradient-to-br from-[#eef0f4] via-primary/10 to-[#eef0f4] dark:from-[#130c2d] dark:via-primary/20 dark:to-[#000000] border-b border-box-border flex items-center justify-center relative overflow-hidden"><div class="w-16 h-16 rounded-2xl bg-box-bg border border-box-border text-primary flex items-center justify-center shadow-md group-hover:scale-110 group-hover:bg-primary group-hover:text-white transition duration-300 relative z-10">${resolvePillarIconSvg(pillar.icon)}</div><span aria-hidden="true" class="absolute w-32 h-32 rounded-full bg-primary/15 blur-2xl -bottom-12 -right-8"></span></div>`
+              ? `<div class="h-48 bg-[#130c2d] border-b border-box-border overflow-hidden relative"><img src="${escapeHtml(pillar.image_url)}" alt="${escapeHtml(pillar.title)}" width="480" height="240" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" /></div>`
+              : `<div class="h-48 bg-[#eef0f4] dark:bg-[#130c2d] border-b border-box-border flex items-center justify-center p-3 relative overflow-hidden"><div class="w-full relative z-10 group-hover:scale-105 transition duration-500">${renderServicePillar3DHtml(pillar.icon)}</div></div>`
           }
           <div class="p-6 space-y-4">
             <div>
+              <div class="w-9 h-9 rounded-xl bg-[#eef0f4] dark:bg-white/10 text-heading-1 flex items-center justify-center mb-3" aria-hidden="true">${resolvePillarIconSvg(pillar.icon)}</div>
               <h3 class="text-xl font-bold text-heading-1">${escapeHtml(pillar.title)}</h3>
               <p class="mt-2 text-sm text-heading-3 leading-relaxed">${escapeHtml(pillar.description)}</p>
             </div>
@@ -450,73 +533,9 @@ function applyLiveData(data: FullSiteData) {
   setText("[data-products-title]", settings.products_title);
   setText("[data-products-subtitle]", settings.products_subtitle);
   const productsHub = document.querySelector("[data-products-hub]");
-  if (productsHub && Array.isArray(products) && products.length > 0) {
-    const ringTone = (i: number) => {
-      if (i % 4 === 0) return { card: "bg-[#130c2d] text-[#eef0f4] border-white/10", sub: "text-[#eef0f4]/75" };
-      if (i % 4 === 1) return { card: "bg-primary/10 dark:bg-primary/15 text-heading-1 border-primary/20", sub: "text-heading-3" };
-      if (i % 4 === 2) return { card: "bg-primary text-white border-primary", sub: "text-white/85" };
-      return { card: "bg-box-bg text-heading-1 border-box-border", sub: "text-heading-3" };
-    };
-    const renderHubCard = (prod: (typeof products)[number], idx: number) => {
-      const tone = ringTone(idx);
-      const slug = slugifyProductName(prod.name);
-      return `
-        <a href="/products/view?slug=${encodeURIComponent(slug)}" class="group rounded-3xl border p-5 flex items-center gap-4 hover:-translate-y-1 transition duration-300 shadow-lg shadow-box-shadow ${tone.card}">
-          <img src="${escapeHtml(prod.image_url || "/images/image1.webp")}" alt="${escapeHtml(prod.name)}" width="112" height="84" loading="lazy" decoding="async" class="w-24 h-20 rounded-2xl object-cover border border-white/15 shrink-0 group-hover:scale-105 transition duration-300" />
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="font-bold text-base sm:text-lg truncate">${escapeHtml(prod.name)}</h3>
-              <span aria-hidden="true" class="font-bold group-hover:translate-x-1 transition shrink-0">&rarr;</span>
-            </div>
-            <p class="text-xs sm:text-sm mt-1 line-clamp-2 ${tone.sub}">${escapeHtml(prod.tagline || prod.description)}</p>
-          </div>
-        </a>`;
-    };
-    const leftPair = products.slice(0, 2);
-    const rightPair = products.slice(2, 4);
-    const extraProds = products.slice(4);
-    productsHub.innerHTML = `
-      <div class="grid lg:grid-cols-12 gap-5 items-center">
-        <div class="lg:col-span-5 space-y-5">${leftPair.map((p, i) => renderHubCard(p, i)).join("")}</div>
-        <div class="hidden lg:flex lg:col-span-2 items-center justify-center relative h-64">
-          <svg aria-hidden="true" viewBox="0 0 180 240" class="absolute inset-0 w-full h-full pointer-events-none">
-            <path d="M90 120 C52 120 32 62 0 58" fill="none" stroke="#6027ff" stroke-opacity="0.45" stroke-width="2" />
-            <path d="M90 120 C52 120 32 178 0 182" fill="none" stroke="#6027ff" stroke-opacity="0.45" stroke-width="2" />
-            <path d="M90 120 C128 120 148 62 180 58" fill="none" stroke="#6027ff" stroke-opacity="0.45" stroke-width="2" />
-            <path d="M90 120 C128 120 148 178 180 182" fill="none" stroke="#6027ff" stroke-opacity="0.45" stroke-width="2" />
-            <circle cx="4" cy="58" r="3.5" fill="#6027ff" />
-            <circle cx="4" cy="182" r="3.5" fill="#6027ff" />
-            <circle cx="176" cy="58" r="3.5" fill="#6027ff" />
-            <circle cx="176" cy="182" r="3.5" fill="#6027ff" />
-          </svg>
-          <div class="relative z-10 w-28 h-28 rounded-full bg-box-bg border-2 border-primary/35 shadow-2xl shadow-primary/20 flex flex-col items-center justify-center gap-1">
-            <img src="${escapeHtml(settings.logo_url || "/images/jsomtech-logo.webp")}" alt="${escapeHtml(settings.brand_name)}" width="48" height="48" class="w-12 h-12 rounded-full object-cover border border-box-border" />
-            <span class="text-[10px] font-bold tracking-widest text-primary uppercase">${escapeHtml(settings.brand_name)}</span>
-          </div>
-        </div>
-        <div class="lg:col-span-5 space-y-5">${rightPair.map((p, i) => renderHubCard(p, i + 2)).join("")}</div>
-      </div>
-      ${
-        extraProds.length > 0
-          ? `<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">${extraProds
-              .map((p, i) => {
-                const tone = ringTone(i);
-                const slug = slugifyProductName(p.name);
-                return `
-                  <a href="/products/view?slug=${encodeURIComponent(slug)}" class="group rounded-3xl border p-5 flex flex-col justify-between gap-4 hover:-translate-y-1 transition duration-300 shadow-lg shadow-box-shadow ${tone.card}">
-                    <img src="${escapeHtml(p.image_url || "/images/image1.webp")}" alt="${escapeHtml(p.name)}" width="320" height="180" loading="lazy" decoding="async" class="w-full aspect-[16/10] rounded-2xl object-cover border border-white/15 group-hover:scale-105 transition duration-300" />
-                    <div>
-                      <div class="flex items-center justify-between gap-2">
-                        <h3 class="font-bold text-base truncate">${escapeHtml(p.name)}</h3>
-                        <span aria-hidden="true" class="font-bold group-hover:translate-x-1 transition">&rarr;</span>
-                      </div>
-                      <p class="text-xs mt-1 line-clamp-2 ${tone.sub}">${escapeHtml(p.tagline || p.description)}</p>
-                    </div>
-                  </a>`;
-              })
-              .join("")}</div>`
-          : ""
-      }`;
+  if (productsHub && ((Array.isArray(products) && products.length > 0) || (Array.isArray(projects) && projects.length > 0))) {
+    productsHub.innerHTML = renderSystemsHubHtml(settings, products || [], projects || []);
+    requestAnimationFrame(() => drawAllHubConnectors(productsHub));
   }
 
   const productsFilters = document.querySelector("[data-products-filters]");
@@ -622,7 +641,7 @@ function applyLiveData(data: FullSiteData) {
             <div class="absolute inset-0 bg-gradient-to-t from-[#130c2d]/85 via-transparent to-transparent"></div>
             <span class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 text-[#130c2d] flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow-md">&#x26F6;</span>
             <div class="absolute bottom-4 left-5 right-5 text-white">
-              <span class="text-[11px] font-bold uppercase tracking-widest text-[#8f67ff]">${escapeHtml(heroTile.category)}</span>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-[#eef0f4]/80">${escapeHtml(heroTile.category)}</span>
               <div class="text-lg sm:text-xl font-bold mt-0.5 truncate">${escapeHtml(heroTile.title)}</div>
             </div>
           </button>
@@ -914,7 +933,7 @@ function applyLiveData(data: FullSiteData) {
     const cleanSocials = footer.social_links.filter((s) => {
       const plat = String(s.platform || "").toLowerCase();
       const url = String(s.url || "").toLowerCase();
-      return plat !== "github" && !url.includes("github.com");
+      return !plat.startsWith("__") && plat !== "github" && !url.includes("github.com");
     });
     if (liveBehanceUrl && !cleanSocials.some((s) => s.platform.toLowerCase() === "behance")) {
       cleanSocials.unshift({ platform: "behance", url: liveBehanceUrl });

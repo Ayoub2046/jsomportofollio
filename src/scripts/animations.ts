@@ -2,6 +2,7 @@ let revealObserver: IntersectionObserver | null = null;
 let statsObserver: IntersectionObserver | null = null;
 let scrollBound = false;
 let pointerGlowBound = false;
+let tilt3DBound = false;
 let filterAnimBound = false;
 
 /**
@@ -39,8 +40,9 @@ function tagPageElementsForAnimation() {
     }
   });
 
-  // 3. Staggered cards & interactive spotlight across all grids
+  // 3. Staggered cards & interactive spotlight across all grids (including Tour Bento, Features & Services 3D Pillars)
   const gridSelectors = [
+    "[data-service-pillars] > *",
     "[data-services-grid] > *",
     "[data-products-hub] > *",
     "[data-products-grid] > *",
@@ -52,6 +54,9 @@ function tagPageElementsForAnimation() {
     "[data-figures-bento] > *",
     "[data-talk-switcher] > *",
     "[data-about-cards] > *",
+    "[data-bento-grid] > *",
+    "[data-team-features] > *",
+    "[data-workflow-steps] > *",
     "[data-faq-list] > details",
     "[data-features-list] > li",
   ];
@@ -62,13 +67,38 @@ function tagPageElementsForAnimation() {
         el.classList.add("jsom-reveal");
       }
       if (!el.dataset.animateDelay) {
-        el.dataset.animateDelay = String((idx % 6) * 70);
+        el.dataset.animateDelay = String((idx % 6) * 75);
       }
       if (el.tagName !== "LI") {
         el.classList.add("jsom-card-glow");
       }
     });
   });
+
+  // 3b. Tour Floor Chapters (Left copy glides from left, Right 3D Cutaway Room glides from right + 3D tilt!)
+  document.querySelectorAll<HTMLElement>("[data-tour-floor]").forEach((article) => {
+    const cols = Array.from(article.children) as HTMLElement[];
+    if (cols[0] && !cols[0].classList.contains("jsom-reveal-left")) {
+      cols[0].classList.add("jsom-reveal-left");
+      cols[0].dataset.animateDelay = "40";
+    }
+    if (cols[1] && !cols[1].classList.contains("jsom-reveal-right")) {
+      cols[1].classList.add("jsom-reveal-right");
+      cols[1].dataset.animateDelay = "140";
+    }
+  });
+
+  // 3c. Tour Spotlight Dashboard, Calculator, Workflow Skyline, FAQ & Bottom Orbit CTA
+  document
+    .querySelectorAll<HTMLElement>(
+      "[data-interactive-dashboard], [data-workflow-banner], [data-product-calc] > *, [data-tour-faq] > *, [data-cta-orbit]"
+    )
+    .forEach((el, idx) => {
+      if (!el.classList.contains("jsom-reveal")) {
+        el.classList.add("jsom-reveal");
+        el.dataset.animateDelay = String((idx % 4) * 80);
+      }
+    });
 
   // 4. Stats bar, About text column, Features text column, CTA banner, and Footer columns
   document
@@ -315,10 +345,60 @@ function bindFilterPopAnimations() {
   });
 }
 
+function bind3DMouseTilt() {
+  if (tilt3DBound) return;
+  tilt3DBound = true;
+
+  if (
+    !window.matchMedia("(pointer: fine)").matches ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return;
+  }
+
+  let activeEl: HTMLElement | null = null;
+
+  const resetEl = (el: HTMLElement | null) => {
+    if (!el) return;
+    el.style.transform = "";
+  };
+
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      const target = (e.target as HTMLElement | null)?.closest?.("[data-tilt-3d]") as HTMLElement | null;
+      if (activeEl && activeEl !== target) {
+        resetEl(activeEl);
+      }
+      activeEl = target;
+      if (!target) return;
+
+      const rect = target.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const maxTilt = Math.min(3, Number(target.dataset.tiltMax || "3"));
+      const px = (e.clientX - rect.left) / rect.width - 0.5;
+      const py = (e.clientY - rect.top) / rect.height - 0.5;
+      const rotY = (px * maxTilt * 2).toFixed(2);
+      const rotX = (-py * maxTilt * 2).toFixed(2);
+
+      target.style.willChange = "transform";
+      target.style.transform = `perspective(1200px) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+    },
+    { passive: true }
+  );
+
+  document.addEventListener("pointerleave", () => {
+    resetEl(activeEl);
+    activeEl = null;
+  });
+}
+
 export function initPortfolioAnimations() {
   refreshImageAnimations();
   bindScrollAndHeaderEffects();
   bindCardPointerSpotlight();
+  bind3DMouseTilt();
   bindFilterPopAnimations();
 }
 

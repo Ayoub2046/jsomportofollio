@@ -36,11 +36,11 @@ const sanitizedNavGroups = (footer.nav_groups || []).map((grp) => ({
 const leftGroups = sanitizedNavGroups.slice(0, 2);
 const rightGroups = sanitizedNavGroups.slice(2, 4);
 
-// Sanitize social links: hide GitHub and guarantee Behance account appears prominently
+// Sanitize social links: hide GitHub & internal metadata keys, guarantee Behance appears prominently
 const filteredSocials: SocialLink[] = (footer.social_links || []).filter((s) => {
   const plat = String(s.platform || "").toLowerCase();
   const url = String(s.url || "").toLowerCase();
-  return plat !== "github" && !url.includes("github.com");
+  return !plat.startsWith("__") && plat !== "github" && !url.includes("github.com");
 });
 
 if (behanceUrl && !filteredSocials.some((s) => s.platform.toLowerCase() === "behance")) {
@@ -56,25 +56,8 @@ const socialIcons: Record<string, string> = {
   whatsapp: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-5 h-5" viewBox="0 0 24 24"><path d="M12.031 2C6.508 2 2.023 6.485 2.023 12.007c0 1.766.461 3.49 1.337 5.012L2 22l5.125-1.344a9.97 9.97 0 004.906 1.292h.004c5.522 0 10.007-4.485 10.007-10.007 0-2.674-1.041-5.188-2.932-7.079A9.944 9.944 0 0012.031 2zm5.822 14.129c-.246.693-1.434 1.326-1.997 1.41-.51.076-1.155.108-1.864-.117-.43-.136-.982-.319-1.69-.624-2.976-1.284-4.918-4.279-5.067-4.478-.148-.199-1.21-1.61-1.21-3.071 0-1.461.765-2.18 1.037-2.478.272-.298.593-.373.791-.373.198 0 .395.002.568.01.182.009.426-.069.667.509.247.594.84 2.053.914 2.201.074.149.123.322.025.52-.099.198-.148.322-.296.495-.149.174-.313.388-.446.52-.148.148-.303.309-.13.606.173.297.768 1.267 1.649 2.052 1.133 1.01 2.088 1.323 2.385 1.472.297.148.47.123.643-.075.173-.198.742-.866.939-1.163.198-.297.396-.248.668-.149.272.099 1.73.816 2.027.965.297.148.494.222.569.346.074.124.074.718-.172 1.411z"/></svg>`,
 };
 ---
-<footer class="relative bg-gradient-to-tr from-white to-[#eef0f4] dark:from-[#000000] dark:to-[#130c2d]/70 border-t border-box-border pt-12 md:pt-14 rounded-t-3xl">
-  <div class="absolute right-0 top-0 h-full w-full flex justify-end pointer-events-none">
-    <div class="w-28 h-28 overflow-auto flex rounded-xl relative blur-2xl">
-      <span class="absolute w-16 h-16 -top-1 -right-1 bg-[#6027ff] rounded-md rotate-45"></span>
-      <span class="absolute w-16 h-16 -bottom-1 -right-1 bg-[#8f67ff] rounded-md rotate-45"></span>
-      <span class="absolute w-16 h-16 -bottom-1 -left-1 bg-primary rounded-md rotate-45"></span>
-    </div>
-  </div>
-
-  <div class="absolute left-0 bottom-0 h-full w-full flex items-end pointer-events-none">
-    <div class="w-28 h-28 overflow-auto flex rounded-xl relative blur-2xl">
-      <span class="absolute w-16 h-16 -top-1 -right-1 bg-[#6027ff] rounded-md rotate-45"></span>
-      <span class="absolute w-16 h-16 -bottom-1 -right-1 bg-[#8f67ff] rounded-md rotate-45"></span>
-      <span class="absolute w-16 h-16 -bottom-1 -left-1 bg-primary rounded-md rotate-45"></span>
-    </div>
-  </div>
-
+<footer class="relative bg-[#eef0f4] dark:bg-[#130c2d] border-t border-box-border pt-12 md:pt-14 rounded-t-3xl">
   <Container className="pb-8 relative overflow-auto">
-    <span class="absolute top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 blur-2xl opacity-20 w-24 h-16 sm:w-48 sm:h-36 rounded-full rotate-12 skew-x-6 bg-primary pointer-events-none"></span>
     <div class="grid grid-cols-2 lg:grid-cols-3 lg:items-stretch gap-8 relative">
       <div class="col-span-2 lg:col-span-1 h-auto flex flex-col">
         <div class="h-full">

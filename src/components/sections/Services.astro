@@ -9,6 +9,7 @@ import {
   resolvePillarIconSvg,
   type FullSiteData,
 } from "../../utils/data";
+import { renderServicePillar3DHtml } from "../../utils/isometric-services-3d";
 import { resolveSiteHref } from "../../utils/routes";
 
 export interface Props {
@@ -53,32 +54,34 @@ const pillars = getServicePillars(settings);
       class={`grid gap-6 ${pillars.length === 2 ? "md:grid-cols-2" : pillars.length >= 4 ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"}`}
     >
       {pillars.map((pillar) => (
-        <div class="jsom-card-glow rounded-3xl border border-box-border bg-box-bg shadow-lg shadow-box-shadow overflow-hidden flex flex-col justify-between group hover:-translate-y-1 hover:border-primary/40 transition duration-300">
+        <div class="rounded-3xl border border-box-border bg-box-bg shadow-sm overflow-hidden flex flex-col justify-between group hover:-translate-y-1 hover:border-heading-1/30 transition duration-300">
           <div>
-            <!-- Branded Header Panel (Custom Uploaded Image OR Animated Icon) -->
+            <!-- Clean Neutral Studio Header Panel (or Custom Uploaded Image) -->
             {pillar.image_url ? (
-              <div class="h-36 bg-[#130c2d] border-b border-box-border overflow-hidden relative">
+              <div class="h-48 bg-[#130c2d] border-b border-box-border overflow-hidden relative">
                 <img
                   src={pillar.image_url}
                   alt={pillar.title}
                   width="480"
-                  height="220"
+                  height="240"
                   loading="lazy"
                   decoding="async"
                   class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                 />
               </div>
             ) : (
-              <div class="h-32 bg-gradient-to-br from-[#eef0f4] via-primary/10 to-[#eef0f4] dark:from-[#130c2d] dark:via-primary/20 dark:to-[#000000] border-b border-box-border flex items-center justify-center relative overflow-hidden">
-                <div class="w-16 h-16 rounded-2xl bg-box-bg border border-box-border text-primary flex items-center justify-center shadow-md group-hover:scale-110 group-hover:bg-primary group-hover:text-white transition duration-300 relative z-10">
-                  <Fragment set:html={resolvePillarIconSvg(pillar.icon)} />
+              <div class="h-48 bg-[#eef0f4] dark:bg-[#130c2d] border-b border-box-border flex items-center justify-center p-3 relative overflow-hidden">
+                <div class="w-full relative z-10 group-hover:scale-105 transition duration-500">
+                  <Fragment set:html={renderServicePillar3DHtml(pillar.icon)} />
                 </div>
-                <span aria-hidden="true" class="absolute w-32 h-32 rounded-full bg-primary/15 blur-2xl -bottom-12 -right-8"></span>
               </div>
             )}
 
             <div class="p-6 space-y-4">
               <div>
+                <div class="w-9 h-9 rounded-xl bg-[#eef0f4] dark:bg-white/10 text-heading-1 flex items-center justify-center mb-3" aria-hidden="true">
+                  <Fragment set:html={resolvePillarIconSvg(pillar.icon)} />
+                </div>
                 <h3 class="text-xl font-bold text-heading-1">{pillar.title}</h3>
                 <p class="mt-2 text-sm text-heading-3 leading-relaxed">{pillar.description}</p>
               </div>

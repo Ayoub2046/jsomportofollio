@@ -191,8 +191,8 @@ async function mountArticleReader() {
               </div>
               <div class="p-6 flex-1 flex flex-col justify-between gap-4">
                 <div class="space-y-2.5">
-                  <p class="text-[11px] font-bold uppercase tracking-wider text-[#8f67ff]">${esc(keepFeatured.category)}</p>
-                  <h3 class="text-xl sm:text-2xl font-bold text-white group-hover:text-[#8f67ff] transition leading-snug">${esc(keepFeatured.title)}</h3>
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-[#eef0f4]/70">${esc(keepFeatured.category)}</p>
+                  <h3 class="text-xl sm:text-2xl font-bold text-white group-hover:text-[#eef0f4] transition leading-snug">${esc(keepFeatured.title)}</h3>
                   <p class="text-xs sm:text-sm text-[#eef0f4]/75 line-clamp-3 leading-relaxed">${esc(keepFeatured.excerpt)}</p>
                 </div>
                 <div class="text-xs text-[#eef0f4]/60 font-medium pt-2 border-t border-white/10">
@@ -225,10 +225,8 @@ async function mountArticleReader() {
         : ""
     }
 
-    <!-- Section 4: Full-Width Brand-Colored Conversion Banner (Screenshot 2 bottom) -->
-    <section class="bg-gradient-to-r from-[#6027ff] via-[#5220e0] to-[#3914a8] text-white py-16 md:py-20 relative overflow-hidden">
-      <div aria-hidden="true" class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/10 blur-3xl pointer-events-none"></div>
-      <div aria-hidden="true" class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#130c2d]/40 blur-3xl pointer-events-none"></div>
+    <!-- Section 4: Full-Width Solid Brand Conversion Banner -->
+    <section class="bg-[#130c2d] text-white py-16 md:py-20 relative overflow-hidden">
       <div class="mx-auto max-w-3xl w-full px-5 text-center space-y-5 relative z-10">
         <p class="inline-flex items-center gap-2 text-white/85 text-xs font-bold uppercase tracking-widest">
           <span class="w-2 h-2 rounded-sm bg-white"></span>

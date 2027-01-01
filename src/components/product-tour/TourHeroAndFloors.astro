@@ -3,6 +3,10 @@ import Container from "../shared/Container.astro";
 import { buildWhatsAppUrl, type FullSiteData, type ProductItem } from "../../utils/data";
 import type { ProductTourContent } from "../../utils/product-tours";
 import { renderStageVisualHtml } from "../../utils/animated-dashboards";
+import {
+  renderIsometricRoom3DHtml,
+  renderProjectBuilding3DHtml,
+} from "../../utils/isometric-building-3d";
 
 export interface Props {
   siteData: FullSiteData;
@@ -21,50 +25,64 @@ const floorsTopDown = [...tour.floors].reverse();
 const backHref = tour.itemType === "project" ? "/projects" : "/products";
 const backLabel = tour.itemType === "project" ? "Our Work" : "Products";
 
+/**
+ * Use the signature Maareeye ERP 4-floor 3D building + sticky elevator layout
+ * by default across all products and projects unless Admin explicitly chose
+ * uploaded dashboard images / animated UI cards only.
+ */
+const useMaareeyeLayout =
+  tour.template === "building_floors" ||
+  (tour.visualMode !== "images" && tour.visualMode !== "animated");
+
 function stageCardStyle(idx: number) {
   if (idx === 0) {
     return {
-      card: "bg-primary/10 dark:bg-primary/15 border-primary/20 text-heading-1",
+      card: "bg-[#eef0f4] dark:bg-[#130c2d] border-box-border text-heading-1",
       sub: "text-heading-3",
-      badge: "bg-primary text-white",
-      chip: "bg-box-bg/90 border-box-border text-heading-2",
+      badge: "bg-[#130c2d] text-white",
+      chip: "bg-box-bg border-box-border text-heading-2",
     };
   }
   if (idx === 1) {
     return {
-      card: "bg-[#8f67ff]/15 dark:bg-[#8f67ff]/20 border-[#8f67ff]/30 text-heading-1",
+      card: "bg-white dark:bg-[#000000] border-box-border text-heading-1",
       sub: "text-heading-3",
       badge: "bg-[#130c2d] text-white",
-      chip: "bg-box-bg/90 border-box-border text-heading-2",
+      chip: "bg-[#eef0f4] dark:bg-white/10 border-box-border text-heading-2",
     };
   }
   if (idx === 2) {
     return {
       card: "bg-[#130c2d] border-white/10 text-[#eef0f4]",
       sub: "text-[#eef0f4]/75",
-      badge: "bg-primary text-white",
+      badge: "bg-[#6027ff] text-white",
       chip: "bg-white/10 border-white/15 text-white",
     };
   }
   return {
-    card: "bg-primary border-primary text-white",
+    card: "bg-[#6027ff] border-[#6027ff] text-white",
     sub: "text-white/85",
-    badge: "bg-white text-primary",
+    badge: "bg-white text-[#130c2d]",
     chip: "bg-white/15 border-white/25 text-white",
   };
 }
 ---
 
-{tour.template === "building_floors" ? (
+{useMaareeyeLayout ? (
   <>
-    <!-- TEMPLATE: BUILDING & FLOORS (Maareeye Style) -->
-    <section class="relative pt-28 sm:pt-32 pb-14 md:pb-16 overflow-hidden">
-      <div aria-hidden="true" class="absolute inset-0 pointer-events-none opacity-40 dark:opacity-20" style="background-image: radial-gradient(rgba(96, 39, 255, 0.16) 1px, transparent 1px); background-size: 26px 26px;"></div>
+    <!-- SECTION 1: CLEAN STUDIO HERO + FLOATING 4-FLOOR 3D ANIMATED ISOMETRIC BUILDING -->
+    <section class="relative pt-28 sm:pt-32 pb-16 md:pb-20 overflow-hidden">
+      <div
+        aria-hidden="true"
+        class="absolute inset-0 pointer-events-none opacity-45 dark:opacity-15"
+        style="background-image: radial-gradient(rgba(19, 12, 45, 0.12) 1px, transparent 1px); background-size: 24px 24px;"
+      ></div>
+
       <Container className="relative z-10">
         <div class="grid lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           <div class="lg:col-span-6 space-y-5">
             <div class="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-widest text-heading-3">
-              <span class="w-7 h-7 rounded-lg bg-[#130c2d] text-white inline-flex items-center justify-center text-[11px] font-bold">
+              <span class="w-8 h-8 rounded-xl bg-[#130c2d] text-white inline-flex items-center justify-center text-[11px] font-bold shadow-sm">
                 {product.name.slice(0, 2).toUpperCase()}
               </span>
               <a href={backHref} class="hover:text-primary transition">{backLabel}</a>
@@ -72,139 +90,138 @@ function stageCardStyle(idx: number) {
               <span class="text-primary">{product.name}</span>
             </div>
 
-            <h1 class="text-4xl sm:text-5xl lg:text-[3.4rem] font-bold leading-[1.08] tracking-tight text-heading-1">
+            <h1 class="text-4xl sm:text-5xl lg:text-[3.6rem] font-bold leading-[1.06] tracking-tight text-heading-1">
               <span class="block">{tour.heroPrefix}</span>
-              <span class="block text-gradient-animate text-transparent bg-clip-text bg-gradient-to-r from-[#6027ff] via-[#8f67ff] to-[#6027ff]">
+              <span class="block text-[#6027ff]">
                 {tour.heroHighlight}
               </span>
             </h1>
 
-            <p class="text-base sm:text-lg text-heading-3 leading-relaxed max-w-xl">{tour.heroSubtitle}</p>
+            <p class="text-base sm:text-lg text-heading-3 leading-relaxed max-w-xl">
+              {tour.heroSubtitle}
+            </p>
 
             <div class="pt-2 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                data-open-inquiry
-                data-inquiry-topic={`Product Demo: ${product.name}`}
-                class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-lg shadow-primary/25 cursor-pointer"
-              >
-                <span>Ask for a demo</span>
-                <span aria-hidden="true">&rarr;</span>
-              </button>
-
-              {waDemoUrl && (
+              {waDemoUrl ? (
                 <a
                   data-whatsapp-topic={`Hello ${settings.brand_name}! I would like to ask for a live demo of ${product.name}.`}
                   href={waDemoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-primary/35 bg-primary/10 text-primary text-sm font-semibold hover:bg-primary hover:text-white transition"
+                  class="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-lg shadow-primary/25"
                 >
-                  <span>WhatsApp Demo</span>
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current shrink-0" aria-hidden="true">
+                    <path d="M12.03 2C6.51 2 2.04 6.47 2.04 11.99c0 1.76.46 3.48 1.33 4.99L2 22l5.16-1.35a9.96 9.96 0 004.87 1.26h.01c5.52 0 9.99-4.47 9.99-9.99S17.55 2 12.03 2zm5.82 14.16c-.25.7-1.45 1.34-2 1.42-.51.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.77-2.18 1.04-2.47c.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.25.6.84 2.05.91 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.05 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.64-.07.18-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.49.22.57.34.07.13.07.72-.18 1.42z" />
+                  </svg>
+                  <span>Ask for a demo</span>
                 </a>
+              ) : (
+                <button
+                  type="button"
+                  data-open-inquiry
+                  data-inquiry-topic={`Product Demo: ${product.name}`}
+                  class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-lg shadow-primary/25 cursor-pointer"
+                >
+                  <span>Ask for a demo</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
               )}
 
-              <a href="#inside-the-system" class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline px-1">
+              <a
+                href="#inside-the-system"
+                class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline px-2 py-2"
+              >
                 <span>Take the tour</span>
                 <span aria-hidden="true">&darr;</span>
               </a>
             </div>
           </div>
 
+          <!-- Floating Borderless 4-Floor 3D Isometric Building -->
           <div class="lg:col-span-6 flex justify-center lg:justify-end">
-            <div class="w-full max-w-lg rounded-3xl border border-box-border bg-box-bg/85 backdrop-blur-sm p-5 sm:p-7 shadow-xl shadow-box-shadow relative">
-              <div class="flex items-center justify-between pb-4 mb-4 border-b border-box-border">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#130c2d] text-white text-xs font-bold">
-                  <span class="w-2 h-2 rounded-full bg-[#8f67ff]"></span>
-                  <span>{product.name}</span>
-                </div>
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-heading-3">4 Connected Floors</span>
-              </div>
-              <div class="space-y-2.5">
-                {floorsTopDown.map((fl, idx) => (
-                  <a
-                    href={`#floor-${fl.code.toLowerCase()}`}
-                    class="group flex items-center justify-between gap-4 p-3.5 rounded-2xl border border-box-border bg-body/75 hover:border-primary hover:bg-primary/10 transition duration-200"
-                  >
-                    <div class="flex items-center gap-3.5 min-w-0">
-                      <span class={`w-10 h-10 rounded-xl font-bold text-sm flex items-center justify-center shrink-0 transition ${idx === 0 ? "bg-primary text-white" : "bg-[#130c2d] text-[#eef0f4] group-hover:bg-primary"}`}>
-                        {fl.code}
-                      </span>
-                      <div class="min-w-0">
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-primary">{fl.code} &middot; {fl.shortName}</div>
-                        <div class="text-sm font-semibold text-heading-1 truncate">{fl.title}</div>
-                      </div>
-                    </div>
-                    <span class="text-heading-3 group-hover:text-primary group-hover:translate-x-0.5 transition text-sm shrink-0">&rarr;</span>
-                  </a>
-                ))}
-              </div>
+            <div data-parallax-wrapper data-parallax-speed="0.04" class="w-full">
+              <Fragment set:html={renderProjectBuilding3DHtml(product.name, tour.floors, tour.scene3d)} />
             </div>
           </div>
         </div>
       </Container>
     </section>
 
-    <section id="inside-the-system" class="bg-[#130c2d] text-[#eef0f4] py-16 md:py-20 scroll-mt-20">
-      <Container className="space-y-10">
-        <div class="max-w-2xl space-y-2">
-          <p class="inline-flex items-center gap-2 text-[#8f67ff] text-xs font-bold uppercase tracking-widest">
+    <!-- SECTION 2: INSIDE THE BUILDING — GO UP ONE FLOOR AT A TIME (FLAT #130c2d + STICKY ELEVATOR) -->
+    <section id="inside-the-system" class="bg-[#130c2d] text-[#eef0f4] py-16 md:py-24 scroll-mt-16">
+      <Container className="space-y-14">
+        <div class="max-w-2xl space-y-2.5 lg:pl-24">
+          <p class="inline-flex items-center gap-2 text-[#eef0f4]/75 text-xs font-bold uppercase tracking-widest">
             <span class="w-2 h-2 rounded-sm bg-[#6027ff]"></span>
             <span>Inside the building</span>
           </p>
-          <h2 class="text-3xl sm:text-4xl font-bold text-white">Go up one floor at a time</h2>
-          <p class="text-sm sm:text-base text-[#eef0f4]/75">
-            Each floor is a connected department inside {product.name}. They share the exact same live records so nothing gets typed twice.
+          <h2 class="text-3xl sm:text-4xl lg:text-[2.6rem] font-bold text-white tracking-tight">
+            Go up one floor at a time
+          </h2>
+          <p class="text-sm sm:text-base text-[#eef0f4]/70 leading-relaxed">
+            Each floor is a connected part of {product.name}. They share the exact same live records, so work moves upstairs without anyone typing it twice.
           </p>
         </div>
 
-        <div class="grid lg:grid-cols-12 gap-8 items-start">
-          <div class="lg:col-span-2 lg:sticky lg:top-28 flex lg:flex-col items-center gap-2 z-10">
-            <div data-elevator-nav class="inline-flex lg:flex-col items-center gap-1.5 p-2 rounded-2xl border border-white/15 bg-black/30 backdrop-blur-md">
+        <div class="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          <!-- Sticky Vertical Elevator Floor Indicator (3 / 2 / 1 / G) -->
+          <div class="lg:col-span-2 lg:sticky lg:top-28 flex lg:flex-col items-center gap-2.5 z-10">
+            <div
+              data-elevator-nav
+              class="inline-flex lg:flex-col items-center gap-1.5 p-2 rounded-2xl border border-white/15 bg-[#000000]/45 backdrop-blur-md shadow-xl"
+            >
               {floorsTopDown.map((fl) => (
                 <a
                   href={`#floor-${fl.code.toLowerCase()}`}
                   data-elevator-btn={fl.code}
-                  class={`w-10 h-10 rounded-xl font-bold text-sm flex items-center justify-center transition duration-200 ${fl.code === "G" ? "bg-[#6027ff] text-white shadow-md" : "text-[#eef0f4]/70 hover:bg-white/10 hover:text-white"}`}
+                  class={`w-10 h-10 rounded-xl font-bold text-sm flex items-center justify-center transition duration-200 ${
+                    fl.code === "G"
+                      ? "bg-[#6027ff] text-white"
+                      : "text-[#eef0f4]/70 hover:bg-white/10 hover:text-white"
+                  }`}
                 >
                   {fl.code}
                 </a>
               ))}
             </div>
-            <span class="text-[10px] font-bold uppercase tracking-widest text-[#eef0f4]/50">Floor</span>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-[#eef0f4]/45">Floor</span>
           </div>
 
-          <div class="lg:col-span-10 space-y-12 md:space-y-16">
+          <!-- 4 Floor Chapters with Floating Borderless 3D Cutaway Rooms -->
+          <div class="lg:col-span-10 space-y-16 md:space-y-24">
             {tour.floors.map((fl, fIdx) => (
               <article
                 id={`floor-${fl.code.toLowerCase()}`}
                 data-tour-floor={fl.code}
-                class="scroll-mt-28 grid md:grid-cols-12 gap-8 items-center pb-10 border-b border-white/10 last:border-b-0 last:pb-0"
+                class="scroll-mt-28 grid md:grid-cols-12 gap-8 lg:gap-12 items-center"
               >
-                <div class="md:col-span-7 space-y-4">
-                  <p class="text-xs font-bold uppercase tracking-widest text-[#8f67ff]">{fl.floorLabel}</p>
-                  <h3 class="text-2xl sm:text-3xl font-bold text-white">{fl.title}</h3>
-                  <p class="text-sm sm:text-base text-[#eef0f4]/75 leading-relaxed">{fl.summary}</p>
-                  <div class="pt-3 divide-y divide-white/10 border-t border-white/10">
+                <div class="md:col-span-6 space-y-4">
+                  <p class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[#eef0f4]/70">
+                    <span class="w-1.5 h-1.5 rounded-sm bg-[#6027ff]"></span>
+                    <span>{fl.floorLabel}</span>
+                  </p>
+                  <h3 class="text-2xl sm:text-3xl font-bold text-white leading-snug">
+                    {fl.title}
+                  </h3>
+                  <p class="text-sm sm:text-base text-[#eef0f4]/70 leading-relaxed">
+                    {fl.summary}
+                  </p>
+                  <div class="pt-4 divide-y divide-white/10 border-t border-white/10">
                     {fl.modules.map((mod) => (
                       <div class="py-3.5 grid sm:grid-cols-12 gap-2 sm:gap-4">
                         <div class="sm:col-span-4 font-bold text-sm text-white">{mod.name}</div>
-                        <div class="sm:col-span-8 text-xs sm:text-sm text-[#eef0f4]/75 leading-relaxed">{mod.description}</div>
+                        <div class="sm:col-span-8 text-xs sm:text-sm text-[#eef0f4]/70 leading-relaxed">
+                          {mod.description}
+                        </div>
                       </div>
                     ))}
                   </div>
                 </div>
-                <div class="md:col-span-5">
-                  <div class="rounded-3xl border border-white/10 bg-white/5 p-4 space-y-3 shadow-xl">
-                    <div class="flex items-center justify-between text-xs px-1">
-                      <span class="px-2.5 py-1 rounded-full bg-[#6027ff] text-white font-bold">Floor {fl.code}</span>
-                      <span class="text-[#eef0f4]/60 font-mono text-[11px]">{fl.shortName}</span>
-                    </div>
-                    <Fragment set:html={renderStageVisualHtml(fl, fIdx, product, tour.visualMode)} />
-                    <div class="flex items-center justify-between text-xs text-[#eef0f4]/70 px-1">
-                      <span>Shared live workspace</span>
-                      <span class="text-[#8f67ff] font-semibold">Module {fIdx + 1} of 4</span>
-                    </div>
+
+                <!-- Floating Borderless 3D Isometric Cutaway Room -->
+                <div class="md:col-span-6 flex items-center justify-center">
+                  <div class="w-full max-w-[440px] drop-shadow-[0_24px_32px_rgba(0,0,0,0.45)]">
+                    <Fragment set:html={renderIsometricRoom3DHtml(fl, fIdx, tour.scene3d)} />
                   </div>
                 </div>
               </article>
@@ -214,139 +231,29 @@ function stageCardStyle(idx: number) {
       </Container>
     </section>
   </>
-) : tour.template === "visual_showcase" ? (
-  <>
-    <!-- TEMPLATE: VISUAL PORTFOLIO & CASE STUDY SHOWCASE -->
-    <section class="relative pt-28 sm:pt-32 pb-12 overflow-hidden">
-      <Container className="space-y-8">
-        <div class="grid lg:grid-cols-12 gap-6 items-end">
-          <div class="lg:col-span-7 space-y-4">
-            <div class="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-widest text-heading-3">
-              <a href={backHref} class="hover:text-primary transition">{backLabel}</a>
-              <span>/</span>
-              <span class="text-primary">{product.category}</span>
-            </div>
-            <h1 class="text-4xl sm:text-5xl font-bold leading-[1.08] tracking-tight text-heading-1">
-              <span class="block">{tour.heroPrefix}</span>
-              <span class="block text-gradient-animate text-transparent bg-clip-text bg-gradient-to-r from-[#6027ff] via-[#8f67ff] to-[#6027ff]">
-                {tour.heroHighlight}
-              </span>
-            </h1>
-          </div>
-          <div class="lg:col-span-5 space-y-4">
-            <p class="text-sm sm:text-base text-heading-3 leading-relaxed">{tour.heroSubtitle}</p>
-            <div class="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                data-open-inquiry
-                data-inquiry-topic={`Similar Project Inquiry: ${product.name}`}
-                class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90 transition shadow-lg shadow-primary/25 cursor-pointer"
-              >
-                <span>Start a Similar Project</span>
-                <span aria-hidden="true">&rarr;</span>
-              </button>
-              {waDemoUrl && (
-                <a
-                  href={waDemoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-primary/35 bg-primary/10 text-primary text-sm font-semibold hover:bg-primary hover:text-white transition"
-                >
-                  <span>WhatsApp Us</span>
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <!-- Visual Showcase Hero Gallery Frame -->
-        <div class="rounded-3xl border border-box-border bg-[#130c2d] p-4 sm:p-6 shadow-2xl overflow-hidden">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 text-xs text-[#eef0f4]/75">
-            <span class="font-bold uppercase tracking-widest text-[#8f67ff]">{product.name} &middot; Case Study</span>
-            <span class="px-3 py-1 rounded-full bg-white/10 text-white font-semibold">{tour.adoptionCount} {tour.adoptionLabel}</span>
-          </div>
-          <img
-            src={tour.dashboardImage}
-            alt={product.name}
-            width="1200"
-            height="680"
-            class="w-full aspect-[16/9] object-cover rounded-2xl border border-white/10"
-          />
-          {Array.isArray(product.features) && product.features.length > 0 && (
-            <div class="flex flex-wrap gap-2 pt-4">
-              {product.features.map((tag) => (
-                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-white border border-white/15">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </Container>
-    </section>
-
-    <section id="inside-the-system" class="py-12 md:py-16 scroll-mt-20">
-      <Container className="space-y-8">
-        <div class="max-w-2xl space-y-2">
-          <p class="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
-            <span class="w-2 h-2 rounded-sm bg-primary"></span>
-            <span>Project Breakdown</span>
-          </p>
-          <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">How we crafted {product.name}</h2>
-          <p class="text-sm sm:text-base text-heading-3">Four focused phases from brand strategy to live performance launch.</p>
-        </div>
-
-        <div class="grid md:grid-cols-2 gap-6">
-          {tour.floors.map((fl, idx) => {
-            const st = stageCardStyle(idx);
-            return (
-              <article class={`rounded-3xl border p-6 sm:p-7 space-y-4 shadow-lg shadow-box-shadow flex flex-col justify-between ${st.card}`}>
-                <div class="space-y-3">
-                  <div class="flex items-center gap-2.5 text-xs font-bold uppercase tracking-widest">
-                    <span class={`w-7 h-7 rounded-lg inline-flex items-center justify-center font-bold ${st.badge}`}>{fl.code}</span>
-                    <span>{fl.floorLabel}</span>
-                  </div>
-                  <h3 class="text-xl sm:text-2xl font-bold">{fl.title}</h3>
-                  <p class={`text-sm leading-relaxed ${st.sub}`}>{fl.summary}</p>
-                </div>
-                <div class="flex flex-wrap gap-2 pt-3">
-                  {fl.modules.map((mod) => (
-                    <span class={`px-3 py-1 rounded-full text-xs font-semibold border ${st.chip}`}>{mod.name}</span>
-                  ))}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </Container>
-    </section>
-  </>
 ) : (
   <>
-    <!-- TEMPLATE: DASHBOARD SHOWCASE + 2x2 COLORED CARDS (Screenshots 4-7 Style) -->
+    <!-- FALLBACK WHEN ADMIN EXPLICITLY SELECTS UPLOADED SCREENSHOTS / DASHBOARD CARDS ONLY -->
     <section class="relative pt-28 sm:pt-32 pb-12 overflow-hidden">
-      <div aria-hidden="true" class="absolute inset-0 pointer-events-none opacity-40 dark:opacity-20" style="background-image: radial-gradient(rgba(96, 39, 255, 0.14) 1px, transparent 1px); background-size: 26px 26px;"></div>
+      <div aria-hidden="true" class="absolute inset-0 pointer-events-none opacity-40 dark:opacity-15" style="background-image: radial-gradient(rgba(19, 12, 45, 0.12) 1px, transparent 1px); background-size: 26px 26px;"></div>
       <Container className="relative z-10 space-y-10">
-        <!-- Split Top Row -->
         <div class="grid lg:grid-cols-12 gap-6 lg:gap-10 items-end">
           <div class="lg:col-span-6 space-y-4">
             <div class="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-widest text-heading-3">
-              <span class="w-7 h-7 rounded-lg bg-primary text-white inline-flex items-center justify-center text-[11px] font-bold">
+              <span class="w-7 h-7 rounded-lg bg-[#130c2d] text-white inline-flex items-center justify-center text-[11px] font-bold">
                 {product.name.slice(0, 2).toUpperCase()}
               </span>
               <a href={backHref} class="hover:text-primary transition">{backLabel}</a>
               <span>/</span>
               <span class="text-primary">{product.name}</span>
             </div>
-
             <h1 class="text-4xl sm:text-5xl lg:text-[3.3rem] font-bold leading-[1.08] tracking-tight text-heading-1">
               <span class="block">{tour.heroPrefix}</span>
-              <span class="block text-gradient-animate text-transparent bg-clip-text bg-gradient-to-r from-[#6027ff] via-[#8f67ff] to-[#6027ff]">
+              <span class="block text-[#6027ff]">
                 {tour.heroHighlight}
               </span>
             </h1>
           </div>
-
           <div class="lg:col-span-6 space-y-5">
             <p class="text-base sm:text-lg text-heading-3 leading-relaxed">{tour.heroSubtitle}</p>
             <div class="flex flex-wrap items-center gap-4">
@@ -359,17 +266,6 @@ function stageCardStyle(idx: number) {
                 <span>Ask for a demo</span>
                 <span aria-hidden="true">&rarr;</span>
               </button>
-              {waDemoUrl && (
-                <a
-                  data-whatsapp-topic={`Hello ${settings.brand_name}! I would like to ask for a live demo of ${product.name}.`}
-                  href={waDemoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-primary/35 bg-primary/10 text-primary text-sm font-semibold hover:bg-primary hover:text-white transition"
-                >
-                  <span>WhatsApp Demo</span>
-                </a>
-              )}
               <a href="#inside-the-system" class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline px-1">
                 <span>Take the tour</span>
                 <span aria-hidden="true">&darr;</span>
@@ -378,56 +274,20 @@ function stageCardStyle(idx: number) {
           </div>
         </div>
 
-        <!-- Full-Width Dark Framed Dashboard Banner (Screenshot 4) -->
-        <div class="rounded-3xl bg-[#130c2d] border border-white/10 p-5 sm:p-8 lg:p-10 shadow-2xl relative overflow-hidden">
-          <div aria-hidden="true" class="absolute -top-20 left-1/2 -translate-x-1/2 w-96 h-56 rounded-full bg-primary/25 blur-3xl pointer-events-none"></div>
-          <div class="text-center mb-5 relative z-10">
-            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-white">
-              <span class="text-[#8f67ff] font-bold">{tour.adoptionCount}</span>
-              <span>{tour.adoptionLabel}</span>
-            </span>
-          </div>
-
-          <div class="relative z-10 max-w-4xl mx-auto">
-            <div class="rounded-2xl border border-white/15 bg-black/50 p-2 sm:p-3 shadow-2xl">
-              <div class="flex items-center gap-1.5 px-2 pb-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-400/80"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
-                <span class="ml-2 text-[11px] text-white/55 font-mono truncate">
-                  {tour.slug}.jsomtech.com/dashboard
-                </span>
-              </div>
-              <img
-                src={tour.dashboardImage}
-                alt={`${product.name} live dashboard interface`}
-                width="1040"
-                height="600"
-                class="w-full aspect-[16/9] object-cover rounded-xl"
-              />
-            </div>
-
-            <!-- Floating Corner Accent Badges -->
-            <div class="hidden md:flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-box-bg border border-box-border shadow-xl absolute -bottom-4 -left-4">
-              <span class="w-8 h-8 rounded-xl bg-primary text-white text-xs font-bold flex items-center justify-center">G</span>
-              <div class="text-xs">
-                <div class="font-bold text-heading-1">{tour.floors[0]?.shortName || "CORE"}</div>
-                <div class="text-[11px] text-heading-3">Live synced</div>
-              </div>
-            </div>
-            <div class="hidden md:flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-primary text-white shadow-xl absolute -bottom-4 -right-4">
-              <span class="w-8 h-8 rounded-xl bg-white/15 text-white text-xs font-bold flex items-center justify-center">3</span>
-              <div class="text-xs">
-                <div class="font-bold">{tour.floors[3]?.shortName || "REPORTS"}</div>
-                <div class="text-[11px] text-white/80">Real-time KPIs</div>
-              </div>
-            </div>
+        <div class="rounded-3xl bg-[#130c2d] border border-white/10 p-5 sm:p-8 lg:p-10 shadow-2xl">
+          <div class="max-w-4xl mx-auto rounded-2xl border border-white/15 bg-black/50 p-2 sm:p-3">
+            <img
+              src={tour.dashboardImage}
+              alt={`${product.name} live dashboard interface`}
+              width="1040"
+              height="600"
+              class="w-full aspect-[16/9] object-cover rounded-xl"
+            />
           </div>
         </div>
       </Container>
     </section>
 
-    <!-- Inside the System: 2x2 Vibrant Brand-Toned Cards (Screenshot 4 bottom) -->
     <section id="inside-the-system" class="py-12 md:py-16 scroll-mt-20">
       <Container className="space-y-8">
         <div class="max-w-2xl space-y-2">
@@ -435,37 +295,26 @@ function stageCardStyle(idx: number) {
             <span class="w-2 h-2 rounded-sm bg-primary"></span>
             <span>Inside {product.name}</span>
           </p>
-          <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">
-            Follow the workflow across every team
-          </h2>
-          <p class="text-sm sm:text-base text-heading-3">
-            Every stage connects cleanly to the next so your staff never retype data across spreadsheets.
-          </p>
+          <h2 class="text-3xl sm:text-4xl font-bold text-heading-1">Follow the workflow across every team</h2>
         </div>
 
         <div class="grid md:grid-cols-2 gap-6">
           {tour.floors.map((fl, idx) => {
             const st = stageCardStyle(idx);
             return (
-              <article class={`group rounded-3xl border p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-lg shadow-box-shadow hover:-translate-y-1 transition duration-300 ${st.card}`}>
-                <Fragment set:html={renderStageVisualHtml(fl, idx, product, tour.visualMode)} />
-
+              <article id={`floor-${fl.code.toLowerCase()}`} class={`scroll-mt-28 group rounded-3xl border p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-lg shadow-box-shadow hover:-translate-y-1 transition duration-300 ${st.card}`}>
+                <Fragment set:html={renderStageVisualHtml(fl, idx, product, tour.visualMode, tour.scene3d)} />
                 <div class="space-y-3">
                   <div class="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-widest">
-                    <span class={`w-6 h-6 rounded-md inline-flex items-center justify-center font-bold ${st.badge}`}>
-                      {fl.code}
-                    </span>
+                    <span class={`w-6 h-6 rounded-md inline-flex items-center justify-center font-bold ${st.badge}`}>{fl.code}</span>
                     <span>{fl.floorLabel}</span>
                   </div>
                   <h3 class="text-xl sm:text-2xl font-bold">{fl.title}</h3>
                   <p class={`text-sm leading-relaxed ${st.sub}`}>{fl.summary}</p>
                 </div>
-
                 <div class="flex flex-wrap gap-2 pt-1">
                   {fl.modules.map((mod) => (
-                    <span class={`px-3 py-1 rounded-full text-xs font-semibold border ${st.chip}`}>
-                      {mod.name}
-                    </span>
+                    <span class={`px-3 py-1 rounded-full text-xs font-semibold border ${st.chip}`}>{mod.name}</span>
                   ))}
                 </div>
               </article>

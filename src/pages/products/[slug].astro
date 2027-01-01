@@ -5,24 +5,28 @@ import TourBentoAndDemo from "../../components/product-tour/TourBentoAndDemo.ast
 import TourFeaturesAndFaq from "../../components/product-tour/TourFeaturesAndFaq.astro";
 import { fetchFullSiteData } from "../../lib/supabase";
 import { DEFAULT_SITE_DATA, type FullSiteData, type ProductItem } from "../../utils/data";
-import { getProductTourContent, slugifyProductName } from "../../utils/product-tours";
+import { getProductTourContent, projectToProductItem, slugifyProductName } from "../../utils/product-tours";
 
 export async function getStaticPaths() {
   const siteData = await fetchFullSiteData();
   const seen = new Set<string>();
-  const combined: ProductItem[] = [...siteData.products, ...DEFAULT_SITE_DATA.products];
+  const combined: Array<{ item: ProductItem; itemType: "product" | "project" }> = [
+    ...siteData.products.map((item) => ({ item, itemType: "product" as const })),
+    ...siteData.projects.map((p) => ({ item: projectToProductItem(p), itemType: "project" as const })),
+    ...DEFAULT_SITE_DATA.products.map((item) => ({ item, itemType: "product" as const })),
+  ];
   const paths: Array<{
     params: { slug: string };
-    props: { product: ProductItem; siteData: FullSiteData };
+    props: { product: ProductItem; itemType: "product" | "project"; siteData: FullSiteData };
   }> = [];
 
-  for (const product of combined) {
-    const slug = slugifyProductName(product.name);
+  for (const entry of combined) {
+    const slug = slugifyProductName(entry.item.name);
     if (!slug || seen.has(slug)) continue;
     seen.add(slug);
     paths.push({
       params: { slug },
-      props: { product, siteData },
+      props: { product: entry.item, itemType: entry.itemType, siteData },
     });
   }
 
@@ -31,11 +35,12 @@ export async function getStaticPaths() {
 
 export interface Props {
   product: ProductItem;
+  itemType?: "product" | "project";
   siteData: FullSiteData;
 }
 
-const { product, siteData } = Astro.props;
-const tour = getProductTourContent(product);
+const { product, itemType = "product", siteData } = Astro.props;
+const tour = getProductTourContent(product, itemType);
 ---
 
 <Layout title={`${product.name} — Interactive Tour`} siteData={siteData}>
